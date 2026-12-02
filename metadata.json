@@ -1,0 +1,6 @@
+{
+  "name": "Sites para Profissionais Autônomos — Paulo Cesar Pedroso",
+  "description": "Demonstração interativa e portfólio de criação de sites leves e responsivos para profissionais autônomos por Paulo Cesar Pedroso (Marau/RS).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="advogado">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sites para Profissionais Autônomos | Demonstração por Paulo Cesar Pedroso</title>
+<meta name="description" content="Veja na prática como fica um site profissional leve, rápido e pronto para o celular na sua área de atuação. Criação de sites por Paulo Cesar Pedroso, Marau/RS.">
+<meta name="theme-color" content="#0F2744" id="meta-theme-color">
+<!-- Open Graph / WhatsApp Preview -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Sites para Profissionais Autônomos | Veja como fica na sua área">
+<meta property="og:description" content="Demonstração interativa de site rápido e pronto para celular. Troque de profissão em 1 toque. Por Paulo Cesar Pedroso (Marau/RS).">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sites para Profissionais Autônomos | Demonstração">
+<meta name="twitter:description" content="Veja na prática como fica o site da sua profissão no celular. Por Paulo Cesar Pedroso.">
+<!-- Favicon SVG Data URI (zero requisições extras) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💼</text></svg>">
+<!-- Google Fonts: 2 famílias, 4 pesos totais, swap e fallback equilibrado -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>/* 1. VARIÁVEIS E TEMAS POR PROFISSÃO (CLARO + ESCURO AUTOMÁTICO) */:root{--font-sans:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-serif:'Fraunces',Georgia,'Times New Roman',serif;--font-display:var(--font-serif);--bg:#F8FAFC;--surface:#FFFFFF;--surface-alt:#F1F5F9;--text:#0F172A;--text-muted:#475569;--border:rgba(15,23,42,.12);--accent:#0F2744;--accent-text:#FFFFFF;--accent-soft:rgba(15,39,68,.08);--hero-bg-1:rgba(15,39,68,.11);--hero-bg-2:rgba(180,123,43,.10);--pattern-color:rgba(15,39,68,.045);--radius-card:.75rem;--radius-btn:.5rem;--shadow-card:0 2px 10px rgba(15,23,42,.06);--bar-bg:#0F172A;--bar-text:#F8FAFC;--bar-border:rgba(255,255,255,.14);--own-bg:#0B1220;--own-surface:#111A2E;--own-surface-2:#16223B;--own-text:#F8FAFC;--own-muted:#CBD5E1;--own-border:rgba(148,163,184,.22);--own-accent:#10B981;--own-accent-text:#052E16;--tap-highlight:rgba(15,23,42,.08)}
+html[data-theme="advogado"]{--font-display:var(--font-serif);--accent:#0F2744;--accent-soft:rgba(15,39,68,.08);--hero-bg-1:rgba(15,39,68,.11);--hero-bg-2:rgba(154,103,30,.10);--pattern-color:rgba(15,39,68,.045);--radius-card:.625rem;--radius-btn:.5rem}
+html[data-theme="engenheiro"]{--font-display:var(--font-sans);--accent:#0369A1;--accent-soft:rgba(3,105,161,.09);--hero-bg-1:rgba(3,105,161,.12);--hero-bg-2:rgba(30,41,59,.07);--pattern-color:rgba(3,105,161,.055);--radius-card:.5rem;--radius-btn:.375rem}
+html[data-theme="fisioterapeuta"]{--font-display:var(--font-sans);--accent:#0F766E;--accent-soft:rgba(15,118,110,.09);--hero-bg-1:rgba(15,118,110,.11);--hero-bg-2:rgba(20,184,166,.10);--pattern-color:rgba(15,118,110,.045);--radius-card:1rem;--radius-btn:.75rem}
+html[data-theme="personal"]{--font-display:var(--font-sans);--accent:#C2410C;--accent-soft:rgba(194,65,12,.10);--hero-bg-1:rgba(234,88,12,.14);--hero-bg-2:rgba(24,24,27,.07);--pattern-color:rgba(194,65,12,.055);--radius-card:.875rem;--radius-btn:.625rem}
+html[data-theme="nutricionista"]{--font-display:var(--font-sans);--accent:#15803D;--accent-soft:rgba(21,128,61,.09);--hero-bg-1:rgba(21,128,61,.11);--hero-bg-2:rgba(101,163,13,.10);--pattern-color:rgba(21,128,61,.045);--radius-card:1.125rem;--radius-btn:.75rem}
+html[data-theme="psicologo"]{--font-display:var(--font-serif);--bg:#FAF9F7;--surface-alt:#F3EFEA;--accent:#475569;--accent-soft:rgba(124,82,124,.10);--hero-bg-1:rgba(124,82,124,.10);--hero-bg-2:rgba(71,85,105,.09);--pattern-color:rgba(124,82,124,.045);--radius-card:1.125rem;--radius-btn:.75rem}
+html[data-theme="arquiteto"]{--font-display:var(--font-serif);--bg:#FAFAF9;--surface-alt:#F5F5F4;--accent:#292524;--accent-soft:rgba(41,37,36,.08);--hero-bg-1:rgba(154,52,18,.10);--hero-bg-2:rgba(41,37,36,.07);--pattern-color:rgba(41,37,36,.045);--radius-card:.375rem;--radius-btn:.25rem}
+html[data-theme="contador"]{--font-display:var(--font-serif);--accent:#0F4C5C;--accent-soft:rgba(15,76,92,.09);--hero-bg-1:rgba(15,76,92,.11);--hero-bg-2:rgba(154,103,30,.09);--pattern-color:rgba(15,76,92,.045);--radius-card:.625rem;--radius-btn:.5rem}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1120;--surface:#131C31;--surface-alt:#1A2540;--text:#F1F5F9;--text-muted:#CBD5E1;--border:rgba(241,245,249,.14);--accent-soft:rgba(255,255,255,.09);--shadow-card:0 2px 12px rgba(0,0,0,.35);--tap-highlight:rgba(255,255,255,.12)}
+html[data-theme="advogado"]{--accent:#D49A42;--accent-text:#0F172A;--hero-bg-1:rgba(212,154,66,.14);--hero-bg-2:rgba(59,130,246,.12);--pattern-color:rgba(212,154,66,.06)}
+html[data-theme="engenheiro"]{--accent:#38BDF8;--accent-text:#082F49;--hero-bg-1:rgba(56,189,248,.14);--hero-bg-2:rgba(148,163,184,.08);--pattern-color:rgba(56,189,248,.06)}
+html[data-theme="fisioterapeuta"]{--accent:#2DD4BF;--accent-text:#042F2E;--hero-bg-1:rgba(45,212,191,.13);--hero-bg-2:rgba(15,118,110,.14);--pattern-color:rgba(45,212,191,.055)}
+html[data-theme="personal"]{--accent:#FB923C;--accent-text:#431407;--hero-bg-1:rgba(251,146,60,.15);--hero-bg-2:rgba(234,88,12,.12);--pattern-color:rgba(251,146,60,.06)}
+html[data-theme="nutricionista"]{--accent:#4ADE80;--accent-text:#052E16;--hero-bg-1:rgba(74,222,128,.13);--hero-bg-2:rgba(163,230,53,.10);--pattern-color:rgba(74,222,128,.055)}
+html[data-theme="psicologo"]{--bg:#121118;--surface:#1B1924;--surface-alt:#242130;--accent:#C4A7D7;--accent-text:#1F122B;--hero-bg-1:rgba(196,167,215,.13);--hero-bg-2:rgba(148,163,184,.10);--pattern-color:rgba(196,167,215,.05)}
+html[data-theme="arquiteto"]{--bg:#121110;--surface:#1C1A18;--surface-alt:#262320;--accent:#E79B6B;--accent-text:#271307;--hero-bg-1:rgba(231,155,107,.13);--hero-bg-2:rgba(214,211,209,.07);--pattern-color:rgba(231,155,107,.05)}
+html[data-theme="contador"]{--accent:#38BDF8;--accent-text:#082F49;--hero-bg-1:rgba(56,189,248,.12);--hero-bg-2:rgba(251,191,36,.10);--pattern-color:rgba(56,189,248,.055)}}
+/* 2. BASE E LAYOUT MOBILE-FIRST */ *,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip;max-width:100%}
+body{margin:0;padding:0;font-family:var(--font-sans);font-size:clamp(1rem,.96rem + .25vw,1.125rem);line-height:1.55;color:var(--text);background-color:var(--bg);overflow-x:clip;max-width:100%;-webkit-tap-highlight-color:var(--tap-highlight);touch-action:manipulation;transition:background-color .25s ease,color .25s ease}
+img,svg{display:block;max-width:100%}
+a,button,summary,input,textarea{font:inherit;touch-action:manipulation}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.container{width:100%;max-width:70rem;margin:0 auto;padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
+.tabular{font-variant-numeric:tabular-nums}
+/* 3. BARRA SUPERIOR FIXA DE DEMONSTRAÇÃO (MÁX. 56 PX) */ .demo-bar{position:sticky;top:0;z-index:50;background-color:var(--bar-bg);color:var(--bar-text);border-bottom:1px solid var(--bar-border);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.demo-bar-inner{display:flex;align-items:center;gap:.5rem;height:54px;max-height:56px;max-width:72rem;margin:0 auto;padding:0 .75rem}
+.demo-label{flex:0 0 auto;font-size:.72rem;font-weight:600;line-height:1.15;color:#CBD5E1;max-width:5.5rem}
+.chip-strip-wrap{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center}
+.chip-strip{display:flex;align-items:center;gap:.5rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;padding:.1875rem 1.25rem .1875rem .5rem;-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 .75rem,#000 calc(100% - 1.5rem),transparent 100%);mask-image:linear-gradient(to right,transparent 0%,#000 .75rem,#000 calc(100% - 1.5rem),transparent 100%)}
+.chip-strip::-webkit-scrollbar{display:none}
+.prof-chip{flex:0 0 auto;scroll-snap-align:center;min-height:48px;min-width:48px;padding:0 .875rem;border-radius:999px;border:1px solid rgba(255,255,255,.18);background-color:rgba(255,255,255,.06);color:#E2E8F0;font-size:.84rem;font-weight:600;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .15s ease,opacity .15s ease,background-color .2s ease,color .2s ease}
+.prof-chip[aria-pressed="true"]{background-color:#FFFFFF;color:#0F172A;border-color:#FFFFFF}
+.prof-chip:active{transform:scale(.96);opacity:.9}
+/* 4. CABEÇALHO DO SITE DE EXEMPLO */ .site-header{border-bottom:1px solid var(--border);background-color:var(--surface)}
+.site-header-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:50px;padding:.15rem 0}
+.site-brand{font-family:var(--font-display);font-weight:700;font-size:1.05rem;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.desktop-nav{display:none;align-items:center;gap:1.25rem}
+.desktop-nav a{color:var(--text-muted);text-decoration:none;font-size:.92rem;font-weight:600;white-space:nowrap;min-height:48px;display:inline-flex;align-items:center}
+.header-actions{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.header-cta{display:none}
+.menu-toggle{min-width:48px;min-height:48px;border:1px solid var(--border);background-color:var(--surface-alt);color:var(--text);border-radius:var(--radius-btn);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.menu-toggle:active{transform:scale(.96)}
+.mobile-drawer{display:none;border-top:1px solid var(--border);background-color:var(--surface);padding:.35rem 0 .75rem}
+.mobile-drawer.is-open{display:block}
+.mobile-drawer a{display:flex;align-items:center;min-height:48px;padding:.5rem 0;color:var(--text);text-decoration:none;font-weight:600;border-bottom:1px solid var(--border)}
+.mobile-drawer a:last-child{border-bottom:0}
+/* 5. HERO + FUNDO GEOMÉTRICO + MOCKUP CSS PURO */ .hero{position:relative;overflow:hidden;padding:.9rem 0 1.75rem;background-color:var(--bg);border-bottom:1px solid var(--border);min-height:510px;min-height:calc(100svh - 106px);min-height:calc(100dvh - 106px);display:flex;align-items:center}
+.hero-backdrop{position:absolute;inset:-12%;pointer-events:none;z-index:0;background-image:radial-gradient(circle at 18% 20%,var(--hero-bg-1) 0%,transparent 52%),radial-gradient(circle at 82% 76%,var(--hero-bg-2) 0%,transparent 54%),linear-gradient(to right,var(--pattern-color) 1px,transparent 1px),linear-gradient(to bottom,var(--pattern-color) 1px,transparent 1px);background-size:100% 100%,100% 100%,36px 36px,36px 36px}
+html[data-theme="fisioterapeuta"] .hero-backdrop,html[data-theme="nutricionista"] .hero-backdrop,html[data-theme="psicologo"] .hero-backdrop{background-image:radial-gradient(circle at 20% 25%,var(--hero-bg-1) 0%,transparent 55%),radial-gradient(circle at 80% 70%,var(--hero-bg-2) 0%,transparent 55%),radial-gradient(var(--pattern-color) 1.5px,transparent 1.5px);background-size:100% 100%,100% 100%,26px 26px}
+html[data-theme="personal"] .hero-backdrop{background-image:radial-gradient(circle at 15% 20%,var(--hero-bg-1) 0%,transparent 52%),radial-gradient(circle at 88% 75%,var(--hero-bg-2) 0%,transparent 52%),repeating-linear-gradient(-45deg,var(--pattern-color) 0 1px,transparent 1px 22px);background-size:100% 100%,100% 100%,auto}
+.hero-inner{position:relative;z-index:1;width:100%}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;align-items:center}
+.hero-kicker{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;font-size:.875rem;font-weight:600;color:var(--accent);margin-bottom:.45rem}
+.hero-title{font-family:var(--font-display);font-size:clamp(1.55rem,1.1rem + 2.4vw,2.95rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 .65rem;color:var(--text);text-wrap:balance}
+.hero-sub{margin:0 0 1rem;color:var(--text-muted);font-size:clamp(.96rem,.9rem + .35vw,1.125rem);max-width:52ch}
+.hero-actions{display:flex;flex-direction:column;gap:.625rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.7rem 1.2rem;border-radius:var(--radius-btn);font-weight:700;font-size:.98rem;text-decoration:none;border:1px solid transparent;cursor:pointer;text-align:center;transition:transform .16s cubic-bezier(.16,1,.3,1),opacity .16s ease,background-color .2s ease}
+.btn:active{transform:scale(.98);opacity:.92}
+.btn-primary{background-color:var(--accent);color:var(--accent-text)}
+.btn-secondary{background-color:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-full-mobile{width:100%}
+/* Mockup de celular em CSS puro */ .phone-wrap{display:flex;justify-content:center;margin-top:.25rem}
+.phone-mockup{width:55%;max-width:13rem;min-width:10rem;background-color:#0F172A;border-radius:1.45rem;padding:.42rem;border:2px solid rgba(148,163,184,.35);box-shadow:var(--shadow-card)}
+.phone-notch{width:36%;height:.36rem;background-color:#1E293B;border-radius:999px;margin:.12rem auto .36rem}
+.phone-screen{background-color:var(--surface);color:var(--text);border-radius:1.05rem;overflow:hidden;border:1px solid var(--border)}
+.phone-topbar{background-color:var(--accent);color:var(--accent-text);padding:.45rem .6rem;font-size:.64rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.phone-body{padding:.55rem;display:grid;gap:.4rem}
+.phone-mini-title{font-family:var(--font-display);font-size:.76rem;font-weight:700;line-height:1.2;margin:0}
+.phone-mini-sub{font-size:.62rem;color:var(--text-muted);line-height:1.3;margin:0}
+.phone-mini-card{background-color:var(--surface-alt);border:1px solid var(--border);border-radius:.4rem;padding:.32rem .42rem;font-size:.62rem;font-weight:600;display:flex;align-items:center;gap:.32rem}
+.phone-mini-btn{background-color:var(--accent);color:var(--accent-text);border-radius:.375rem;padding:.36rem;font-size:.62rem;font-weight:700;text-align:center}
+.hero-stats{margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.stat-item{min-width:0}
+.stat-num{font-family:var(--font-display);font-size:clamp(1.05rem,.9rem + .9vw,1.75rem);font-weight:700;color:var(--accent);line-height:1.15}
+.stat-label{font-size:.78rem;color:var(--text-muted);line-height:1.3;margin-top:.2rem}
+/* 6. SEÇÕES DO SITE DE EXEMPLO (COM ALTURA MÍNIMA PARA ZERO SALTO) */ .section{padding:2.5rem 0;content-visibility:auto;contain-intrinsic-size:auto 460px}
+.section-alt{background-color:var(--surface-alt);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.section-head{margin-bottom:1.35rem;max-width:44rem}
+.section-eyebrow{font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:.3rem}
+.section-title{font-family:var(--font-display);font-size:clamp(1.38rem,1.1rem + 1.3vw,2.1rem);line-height:1.2;margin:0 0 .45rem;text-wrap:balance}
+.section-desc{margin:0;color:var(--text-muted)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .4s cubic-bezier(.16,1,.3,1),transform .4s cubic-bezier(.16,1,.3,1)}
+.reveal.is-visible{opacity:1;transform:none}
+.about-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.4rem;align-items:center}
+.photo-slot{border:1.5px dashed var(--border);background:linear-gradient(145deg,var(--surface) 0%,var(--accent-soft) 100%);border-radius:var(--radius-card);padding:1.4rem 1.2rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:13.5rem;gap:.6rem}
+.photo-avatar{width:4.4rem;height:4.4rem;border-radius:999px;background-color:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.45rem;font-weight:700}
+.photo-slot-title{font-weight:700;font-size:.95rem;color:var(--text)}
+.photo-slot-note{font-size:.85rem;color:var(--text-muted);max-width:28ch}
+.about-meta{font-weight:700;color:var(--accent);font-size:.95rem;margin-bottom:.65rem}
+.about-list{list-style:none;padding:0;margin:1.15rem 0 0;display:grid;gap:.6rem}
+.about-list li{display:flex;align-items:flex-start;gap:.6rem;padding-top:.6rem;border-top:1px solid var(--border);font-size:.95rem}
+.cards-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-height:12rem}
+.card{position:relative;overflow:hidden;background-color:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.2rem;box-shadow:var(--shadow-card);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.card-icon{width:2.5rem;height:2.5rem;border-radius:var(--radius-btn);background-color:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;margin-bottom:.8rem}
+.card-title{font-family:var(--font-display);font-size:1.08rem;font-weight:700;margin:0 0 .35rem}
+.card-text{margin:0;color:var(--text-muted);font-size:.95rem}
+.steps-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-height:10rem}
+.step-card{background-color:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.2rem}
+.step-num{font-family:var(--font-display);font-size:1.35rem;font-weight:700;color:var(--accent);margin-bottom:.3rem}
+.quote-head{display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem}
+.initials{width:2.75rem;height:2.75rem;border-radius:999px;background-color:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.quote-author{font-weight:700;font-size:.95rem}
+.quote-context{font-size:.82rem;color:var(--text-muted)}
+.faq-list{display:grid;gap:.75rem;max-width:48rem;min-height:12rem}
+.faq-item{background-color:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden}
+.faq-item summary{list-style:none;cursor:pointer;min-height:48px;padding:.85rem 1.1rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";font-size:1.25rem;line-height:1;color:var(--accent);flex-shrink:0}
+.faq-item[open] summary::after{content:"−"}
+.faq-answer{padding:0 1.1rem 1rem;color:var(--text-muted);font-size:.95rem;margin:0}
+.contact-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.35rem}
+.form-card,.info-card{background-color:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem}
+.info-card{display:grid;gap:1rem;align-content:start}
+.form-group{margin-bottom:.95rem}
+.form-group label{display:block;font-weight:600;font-size:.92rem;margin-bottom:.3rem}
+.form-control{width:100%;min-height:48px;padding:.65rem .85rem;font-size:1rem;color:var(--text);background-color:var(--bg);border:1px solid var(--border);border-radius:var(--radius-btn)}
+textarea.form-control{min-height:6rem;resize:vertical}
+.lgpd-note{font-size:.82rem;color:var(--text-muted);margin:.75rem 0 0}
+.form-feedback{margin-top:.85rem;padding:.75rem;border-radius:var(--radius-btn);background-color:var(--accent-soft);color:var(--text);font-size:.92rem;font-weight:600;display:none}
+.form-feedback.is-shown{display:block}
+.info-row strong{display:block;font-size:.9rem;margin-bottom:.12rem}
+.info-row span{color:var(--text-muted);font-size:.95rem}
+/* Mapa estilizado em CSS puro (sem iframe) */ .css-map{position:relative;height:10rem;border-radius:var(--radius-btn);border:1px solid var(--border);background-color:var(--surface-alt);background-image:linear-gradient(to right,var(--border) 1px,transparent 1px),linear-gradient(to bottom,var(--border) 1px,transparent 1px);background-size:28px 28px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.css-map-avenue{position:absolute;width:140%;height:.85rem;background-color:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(-16deg)}
+.css-map-street{position:absolute;width:.65rem;height:140%;background-color:var(--surface);border-left:1px solid var(--border);border-right:1px solid var(--border);transform:rotate(18deg) translateX(2.5rem)}
+.css-map-pin{position:relative;z-index:1;background-color:var(--accent);color:var(--accent-text);padding:.45rem .75rem;border-radius:999px;font-size:.82rem;font-weight:700;box-shadow:var(--shadow-card)}
+.contact-quick-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:.625rem}
+.demo-footer{padding:1.4rem 0;border-top:1px solid var(--border);background-color:var(--surface);text-align:center;font-size:.85rem;color:var(--text-muted)}
+/* 7. SEÇÃO "QUERO O MEU SITE" (PORTFÓLIO PAULO CESAR PEDROSO) */ .own-section{background-color:var(--own-bg);color:var(--own-text);padding:3.25rem 0 calc(5.25rem + env(safe-area-inset-bottom));border-top:3px solid var(--own-accent);content-visibility:auto;contain-intrinsic-size:auto 800px}
+.own-eyebrow{font-size:.88rem;font-weight:700;color:var(--own-accent);margin-bottom:.4rem}
+.own-title{font-family:var(--font-serif);font-size:clamp(1.55rem,1.2rem + 1.8vw,2.45rem);line-height:1.18;margin:0 0 .7rem;max-width:24ch;text-wrap:balance}
+.own-lead{color:var(--own-muted);max-width:56ch;margin:0 0 1.4rem}
+.proof-box{background-color:var(--own-surface);border:1px solid var(--own-border);border-radius:.875rem;padding:1.2rem;margin-bottom:1.75rem}
+.proof-box strong{color:var(--own-accent);display:block;margin-bottom:.3rem}
+.proof-box p{margin:0;color:var(--own-muted);font-size:.95rem}
+.benefits-list{list-style:none;padding:0;margin:0 0 2rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
+.benefits-list li{background-color:var(--own-surface);border:1px solid var(--own-border);border-radius:.75rem;padding:.9rem 1.05rem;display:flex;align-items:flex-start;gap:.65rem;font-size:.95rem}
+.own-check{color:var(--own-accent);flex-shrink:0;margin-top:.1rem}
+.packages-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-bottom:2rem}
+.pkg-card{background-color:var(--own-surface);border:1px solid var(--own-border);border-radius:.875rem;padding:1.3rem 1.2rem;display:flex;flex-direction:column;gap:.8rem}
+.pkg-card--featured{background-color:var(--own-surface-2);border:2px solid var(--own-accent)}
+.pkg-kicker{font-size:.8rem;font-weight:700;color:var(--own-accent)}
+.pkg-name{font-family:var(--font-serif);font-size:1.35rem;margin:0}
+.pkg-price{font-size:1.45rem;font-weight:700;color:var(--own-text)}
+.pkg-price small{display:block;font-size:.8rem;font-weight:400;color:var(--own-muted)}
+.pkg-list{list-style:none;padding:0;margin:0;display:grid;gap:.5rem;font-size:.92rem;color:var(--own-muted)}
+.pkg-list li{display:flex;align-items:flex-start;gap:.5rem}
+.own-meta-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;margin-bottom:1.85rem}
+.own-subcard{background-color:var(--own-surface);border:1px solid var(--own-border);border-radius:.875rem;padding:1.2rem}
+.own-subcard h3{margin:0 0 .55rem;font-size:1.05rem}
+.own-steps-line{margin:0;color:var(--own-muted);font-size:.95rem}
+.own-cta-group{display:flex;flex-direction:column;gap:.75rem;margin-bottom:1.85rem}
+.btn-own-primary{background-color:var(--own-accent);color:var(--own-accent-text);min-height:52px;font-size:1.02rem}
+.btn-own-secondary{background-color:var(--own-surface-2);color:var(--own-text);border:1px solid var(--own-border);min-height:48px}
+.share-fallback{display:none;background-color:var(--own-surface);border:1px solid var(--own-border);border-radius:.75rem;padding:.875rem;gap:.5rem;margin-bottom:1.25rem}
+.share-fallback.is-open{display:grid}
+.share-fallback label{font-size:.85rem;color:var(--own-muted)}
+.share-fallback input{width:100%;min-height:48px;font-size:1rem;padding:.5rem .75rem;border-radius:.5rem;border:1px solid var(--own-border);background-color:var(--own-bg);color:var(--own-text)}
+.owner-card{border-top:1px solid var(--own-border);padding-top:1.35rem;display:grid;gap:.35rem;font-size:.95rem;color:var(--own-muted);overflow-wrap:anywhere}
+.owner-card strong{color:var(--own-text);font-size:1.08rem}
+.owner-card a{color:var(--own-accent);text-decoration:underline;display:inline-flex;align-items:center;min-height:48px}
+/* 8. ÚNICA BARRA FIXA INFERIOR (APÓS A PRIMEIRA TELA) */ .sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:45;padding:.35rem max(1rem,env(safe-area-inset-right)) calc(.35rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));background-color:rgba(11,18,32,.96);border-top:1px solid var(--own-border);display:flex;justify-content:center;transform:translateY(105%);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.16,1,.3,1),opacity .25s ease}
+.sticky-cta.is-visible{transform:translateY(0);opacity:1;pointer-events:auto}
+.sticky-cta-btn{width:100%;max-width:28rem;min-height:48px;border-radius:.625rem;background-color:var(--own-accent);color:var(--own-accent-text);font-weight:700;font-size:.96rem;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
+.sticky-cta-btn:active{transform:scale(.98)}
+/* 9. MODAL DE DEMONSTRAÇÃO */ .demo-modal-backdrop{position:fixed;inset:0;z-index:80;background-color:rgba(2,6,23,.72);display:none;align-items:flex-end;justify-content:center;padding:1rem max(1rem,env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+.demo-modal-backdrop.is-open{display:flex}
+.demo-modal{width:100%;max-width:26rem;background-color:#FFFFFF;color:#0F172A;border-radius:1rem;padding:1.35rem;border:1px solid rgba(15,23,42,.12)}
+@media (prefers-color-scheme:dark){.demo-modal{background-color:#131C31;color:#F1F5F9;border-color:rgba(241,245,249,.16)}}
+.demo-modal h2{font-family:var(--font-serif);font-size:1.25rem;margin:0 0 .5rem}
+.demo-modal p{margin:0 0 1.1rem;font-size:.95rem;opacity:.88}
+.demo-modal-actions{display:grid;gap:.625rem}
+.demo-modal-close{min-height:48px;border-radius:.5rem;border:1px solid var(--border);background:transparent;color:inherit;font-weight:600;cursor:pointer}
+/* 10. MEDIA QUERIES PROGRESSIVAS (TABLET E DESKTOP) */ @media (min-width:640px){.demo-label{max-width:none;font-size:.82rem}
+.hero-actions{flex-direction:row;align-items:center}
+.btn-full-mobile{width:auto}
+.cards-grid,.steps-grid,.contact-quick-actions,.benefits-list,.own-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.own-cta-group{flex-direction:row;align-items:center}
+.demo-modal-backdrop{align-items:center}}
+@media (min-width:768px){.desktop-nav{display:flex}
+.header-cta{display:inline-flex}
+.menu-toggle,.mobile-drawer{display:none !important}
+.about-grid{grid-template-columns:.8fr 1.2fr;gap:2.25rem}
+.contact-grid{grid-template-columns:1.1fr .9fr}
+.packages-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}}
+@media (min-width:920px){.hero{padding:2.5rem 0 3rem}
+.hero-grid{grid-template-columns:1.25fr .75fr;gap:2.5rem}
+.phone-wrap{margin-top:0;justify-content:flex-end}
+.phone-mockup{width:100%;max-width:17.5rem}
+.cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.steps-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@keyframes heroDrift{0%,100%{transform:translate3d(0,0,0) scale(1)}
+50%{transform:translate3d(1.5%,-1.5%,0) scale(1.02)}}
+@media (min-width:768px) and (prefers-reduced-motion:no-preference){.hero-backdrop{animation:heroDrift 18s ease-in-out infinite;will-change:transform}
+.hero-backdrop.is-paused{animation-play-state:paused}}
+/* Hover e brilho apenas em dispositivos com cursor fino */ @media (hover:hover) and (pointer:fine){.card{--mx:50%;--my:50%}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(240px circle at var(--mx) var(--my),var(--accent-soft),transparent 70%);transition:opacity .2s ease}
+.card:hover{transform:translateY(-3px)}
+.card:hover::before{opacity:1}
+.prof-chip:hover{background-color:rgba(255,255,255,.16)}
+.prof-chip[aria-pressed="true"]:hover{background-color:#FFFFFF}
+.btn:hover,.sticky-cta-btn:hover{opacity:.92}}
+@media (max-height:480px) and (orientation:landscape){.demo-bar{position:static}
+.sticky-cta{display:none}
+.hero{min-height:auto;padding:1rem 0 1.5rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+.reveal{opacity:1;transform:none}}</style>
+</head>
+<body>
+<!-- SPRITE SVG INLINE LEVE (<symbol>/<use>, zero filtros) -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<defs>
+<symbol id="ico-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="ico-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.2-4.8A8.5 8.5 0 1 1 21 11.5z"/></symbol>
+<symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/></symbol>
+<symbol id="ico-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="ico-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+<symbol id="ico-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+<symbol id="ico-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-8.5-9A4.8 4.8 0 0 1 12 6.8 4.8 4.8 0 0 1 20.5 11C19 15.4 12 20 12 20z"/></symbol>
+<symbol id="ico-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+<symbol id="ico-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 11a3 3 0 1 0 0-6M21 19a5 5 0 0 0-4-4.9"/></symbol>
+<symbol id="ico-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="ico-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.7-6-10.5a6 6 0 1 1 12 0C18 15.3 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></symbol>
+<symbol id="ico-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.8l7.4-4.6M8.3 13.2l7.4 4.6"/></symbol>
+<symbol id="ico-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+</defs>
+</svg>
+<!-- 1. BARRA SUPERIOR: MODO DEMONSTRAÇÃO -->
+<aside class="demo-bar" aria-label="Seletor de profissão em demonstração">
+<div class="demo-bar-inner">
+<span class="demo-label">Veja como ficaria para:</span>
+<div class="chip-strip-wrap">
+<div class="chip-strip" id="chip-strip" role="group" aria-label="Escolha uma profissão"></div>
+</div>
+</div>
+</aside>
+<!-- 2. SITE DE EXEMPLO -->
+<div id="demo-site">
+<header class="site-header">
+<div class="container site-header-inner">
+<a href="#inicio" class="site-brand" id="site-brand">Dr. Henrique Valença</a>
+<nav class="desktop-nav" aria-label="Navegação do site de exemplo">
+<a href="#sobre">Sobre</a>
+<a href="#servicos">Serviços</a>
+<a href="#como-funciona">Como funciona</a>
+<a href="#duvidas">Dúvidas</a>
+<a href="#contato">Contato</a>
+</nav>
+<div class="header-actions">
+<button type="button" class="btn btn-primary header-cta js-demo-wa">Agendar</button>
+<button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Abrir menu">
+<svg width="22" height="22"><use href="#ico-menu"/></svg>
+</button>
+</div>
+</div>
+<nav class="container mobile-drawer" id="mobile-drawer" aria-label="Menu móvel do site de exemplo">
+<a href="#sobre">Sobre</a>
+<a href="#servicos">Serviços</a>
+<a href="#como-funciona">Como funciona</a>
+<a href="#duvidas">Dúvidas</a>
+<a href="#contato">Contato</a>
+<a href="#quero-meu-site">Quero um site assim</a>
+</nav>
+</header>
+<main>
+<section class="hero" id="inicio">
+<div class="hero-backdrop" id="hero-backdrop" aria-hidden="true"></div>
+<div class="container hero-inner">
+<div class="hero-grid">
+<div>
+<div class="hero-kicker">
+<span id="hero-prof-label">Advogado</span>
+<span aria-hidden="true">·</span>
+<span id="hero-city">Campinas/SP</span>
+</div>
+<h1 class="hero-title" id="hero-title">Dr. Henrique Valença — Orientação jurídica clara e próxima para você</h1>
+<p class="hero-sub" id="hero-sub">Atendimento acolhedor e técnico em Direito de Família, Contratos e Questões Cíveis, com explicações simples em cada etapa.</p>
+<div class="hero-actions">
+<button type="button" class="btn btn-primary btn-full-mobile js-demo-wa" id="hero-cta">
+<svg width="19" height="19" aria-hidden="true"><use href="#ico-chat"/></svg>
+<span>Agendar pelo WhatsApp</span>
+</button>
+<a href="#servicos" class="btn btn-secondary btn-full-mobile">Ver serviços</a>
+</div>
+</div>
+<div class="phone-wrap" aria-hidden="true">
+<div class="phone-mockup">
+<div class="phone-notch"></div>
+<div class="phone-screen">
+<div class="phone-topbar">
+<span id="mock-brand">Dr. Henrique</span>
+<span id="mock-reg">OAB/SP</span>
+</div>
+<div class="phone-body">
+<p class="phone-mini-title" id="mock-title">Orientação jurídica com clareza</p>
+<p class="phone-mini-sub" id="mock-sub">Atendimento presencial e online com hora marcada.</p>
+<div class="phone-mini-card"><svg width="12" height="12"><use href="#ico-check"/></svg><span id="mock-s1">Direito de Família</span></div>
+<div class="phone-mini-card"><svg width="12" height="12"><use href="#ico-check"/></svg><span id="mock-s2">Consulta Inicial</span></div>
+<div class="phone-mini-btn">Agendar pelo WhatsApp</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="hero-stats" id="hero-stats">
+<div class="stat-item"><div class="stat-num tabular" id="stat-0-val">+12 anos</div><div class="stat-label" id="stat-0-lbl">de atuação</div></div>
+<div class="stat-item"><div class="stat-num tabular" id="stat-1-val">+480</div><div class="stat-label" id="stat-1-lbl">atendimentos</div></div>
+<div class="stat-item"><div class="stat-num tabular" id="stat-2-val">24h</div><div class="stat-label" id="stat-2-lbl">retorno inicial</div></div>
+</div>
+</div>
+</section>
+<section class="section" id="sobre">
+<div class="container about-grid reveal">
+<div class="photo-slot" aria-label="Área reservada para foto real do profissional">
+<div class="photo-avatar" id="about-initials">HV</div>
+<div class="photo-slot-title">Espaço reservado para sua foto real</div>
+<div class="photo-slot-note" id="photo-tip">No seu site definitivo, entra aqui uma foto sua de boa qualidade.</div>
+</div>
+<div>
+<div class="section-eyebrow">Sobre o profissional</div>
+<h2 class="section-title" id="about-heading">Atendimento humano, técnico e transparente</h2>
+<div class="about-meta" id="about-reg">OAB/SP 312.480</div>
+<p class="section-desc" id="about-bio"></p>
+<ul class="about-list" id="about-highlights"></ul>
+</div>
+</div>
+</section>
+<section class="section section-alt" id="servicos">
+<div class="container">
+<div class="section-head reveal">
+<div class="section-eyebrow">Áreas de atuação</div>
+<h2 class="section-title">Como posso ajudar você</h2>
+<p class="section-desc" id="services-intro"></p>
+</div>
+<div class="cards-grid" id="services-grid"></div>
+</div>
+</section>
+<section class="section" id="como-funciona">
+<div class="container">
+<div class="section-head reveal">
+<div class="section-eyebrow">Passo a passo</div>
+<h2 class="section-title">Como funciona o atendimento</h2>
+<p class="section-desc">Um processo organizado para você saber exatamente o que esperar desde o primeiro contato.</p>
+</div>
+<div class="steps-grid" id="steps-grid"></div>
+</div>
+</section>
+<section class="section section-alt" id="depoimentos">
+<div class="container">
+<div class="section-head reveal">
+<div class="section-eyebrow">Experiências de quem já passou por aqui</div>
+<h2 class="section-title">Relatos de atendimento</h2>
+<p class="section-desc">Depoimentos ilustrativos demonstrando como a confiança dos seus clientes aparece no site.</p>
+</div>
+<div class="cards-grid" id="testimonials-grid"></div>
+</div>
+</section>
+<section class="section" id="duvidas">
+<div class="container">
+<div class="section-head reveal">
+<div class="section-eyebrow">Perguntas frequentes</div>
+<h2 class="section-title">Dúvidas comuns antes de agendar</h2>
+</div>
+<div class="faq-list" id="faq-list"></div>
+</div>
+</section>
+<section class="section section-alt" id="contato">
+<div class="container">
+<div class="section-head reveal">
+<div class="section-eyebrow">Agendamento e localização</div>
+<h2 class="section-title">Fale diretamente com o atendimento</h2>
+<p class="section-desc">Escolha o canal mais prático para tirar dúvidas ou combinar um horário.</p>
+</div>
+<div class="contact-grid">
+<form class="form-card reveal" id="demo-form" novalidate>
+<div class="form-group">
+<label for="f-nome">Seu nome completo</label>
+<input class="form-control" id="f-nome" name="nome" type="text" autocomplete="name" enterkeyhint="next" placeholder="Ex.: Maria Aparecida" required>
+</div>
+<div class="form-group">
+<label for="f-tel">WhatsApp ou telefone</label>
+<input class="form-control" id="f-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(00) 90000-0000" required>
+</div>
+<div class="form-group">
+<label for="f-email">E-mail</label>
+<input class="form-control" id="f-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="next" placeholder="seuemail@exemplo.com">
+</div>
+<div class="form-group">
+<label for="f-msg">Como posso ajudar?</label>
+<textarea class="form-control" id="f-msg" name="msg" enterkeyhint="send" placeholder="Conte brevemente sua necessidade..."></textarea>
+</div>
+<button type="submit" class="btn btn-primary" style="width:100%">Enviar mensagem de demonstração</button>
+<p class="lgpd-note">Aviso de privacidade (LGPD): formulário ilustrativo. No seu site real, os dados são usados apenas para retornar o contato do cliente.</p>
+<div class="form-feedback" id="form-feedback" role="status" aria-live="polite"></div>
+</form>
+<div class="info-card reveal">
+<button type="button" class="btn btn-primary js-demo-wa" style="width:100%">
+<svg width="19" height="19" aria-hidden="true"><use href="#ico-chat"/></svg>
+<span>Chamar no WhatsApp</span>
+</button>
+<div class="info-row"><strong>Horário de atendimento</strong><span id="contact-hours"></span></div>
+<div class="info-row"><strong>Endereço ilustrativo</strong><span id="contact-address"></span></div>
+<div class="css-map" aria-label="Representação visual de localização no mapa">
+<div class="css-map-avenue"></div>
+<div class="css-map-street"></div>
+<div class="css-map-pin" id="map-pin-label">Atendimento Presencial</div>
+</div>
+<div class="contact-quick-actions">
+<a class="btn btn-secondary" id="contact-tel-link" href="tel:+5519900000000"><svg width="18" height="18" aria-hidden="true"><use href="#ico-phone"/></svg><span>Ligar agora</span></a>
+<a class="btn btn-secondary" id="contact-map-link" href="https://www.google.com/maps/search/?api=1&query=Campinas+SP" target="_blank" rel="noopener"><svg width="18" height="18" aria-hidden="true"><use href="#ico-pin"/></svg><span>Abrir rota</span></a>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer class="demo-footer">
+<div class="container">Conteúdo ilustrativo para demonstração · Nomes, registros e endereços fictícios · Conformidade com a LGPD (Lei 13.709/2018)</div>
+</footer>
+</div>
+<!-- 3. SEÇÃO PRÓPRIA DO PORTFÓLIO: "QUERO O MEU SITE" -->
+<section class="own-section" id="quero-meu-site" aria-labelledby="own-title">
+<div class="container">
+<div class="own-eyebrow">Criação de sites para profissionais autônomos</div>
+<h2 class="own-title" id="own-title">Seu consultório, escritório ou estúdio merece ser encontrado.</h2>
+<p class="own-lead">Quando alguém busca pelo seu nome ou pela sua especialidade na sua cidade, precisa encontrar uma página séria, clara e fácil de chamar no WhatsApp.</p>
+<div class="proof-box">
+<strong>Esta própria página é a prova na prática</strong>
+<p>Ela foi construída sem plataformas pesadas, pesa menos de 90 KB e abre rápido até no 4G de um celular simples. É exatamente esse nível de leveza, clareza e velocidade que entrego no site do seu negócio.</p>
+</div>
+<ul class="benefits-list">
+<li><svg class="own-check" width="20" height="20" aria-hidden="true"><use href="#ico-check"/></svg><span>Aparecer melhor no Google para quem procura atendimento na sua região</span></li>
+<li><svg class="own-check" width="20" height="20" aria-hidden="true"><use href="#ico-check"/></svg><span>Passar credibilidade imediata antes mesmo da primeira mensagem</span></li>
+<li><svg class="own-check" width="20" height="20" aria-hidden="true"><use href="#ico-check"/></svg><span>Receber contatos direto no seu WhatsApp, sem intermediários</span></li>
+<li><svg class="own-check" width="20" height="20" aria-hidden="true"><use href="#ico-check"/></svg><span>Funcionar perfeitamente no celular de qualquer cliente</span></li>
+<li><svg class="own-check" width="20" height="20" aria-hidden="true"><use href="#ico-check"/></svg><span>Atualização simples quando seus horários ou serviços mudarem</span></li>
+</ul>
+<div class="packages-grid">
+<article class="pkg-card">
+<div class="pkg-kicker">Para começar com presença</div>
+<h3 class="pkg-name">Essencial</h3>
+<div class="pkg-price">R$ ___<small>Valor editável conforme escopo</small></div>
+<ul class="pkg-list">
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Página única objetiva e rápida</span></li>
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Apresentação, serviços e botão de WhatsApp</span></li>
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Endereço com link direto para rotas</span></li>
+</ul>
+</article>
+<article class="pkg-card pkg-card--featured">
+<div class="pkg-kicker">Mais escolhido</div>
+<h3 class="pkg-name">Profissional</h3>
+<div class="pkg-price">R$ ___<small>Valor editável conforme escopo</small></div>
+<ul class="pkg-list">
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Até 5 seções completas (como esta demo)</span></li>
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Formulário de contato + aviso LGPD + FAQ</span></li>
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>SEO local estruturado para Google</span></li>
+</ul>
+</article>
+<article class="pkg-card">
+<div class="pkg-kicker">Para estrutura completa</div>
+<h3 class="pkg-name">Completo</h3>
+<div class="pkg-price">R$ ___<small>Valor editável conforme escopo</small></div>
+<ul class="pkg-list">
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Tudo do pacote Profissional</span></li>
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Área de artigos/blog para autoridade</span></li>
+<li><svg class="own-check" width="17" height="17" aria-hidden="true"><use href="#ico-check"/></svg><span>Link de agendamento e integrações extras</span></li>
+</ul>
+</article>
+</div>
+<div class="own-meta-grid">
+<div class="own-subcard">
+<h3>Já incluso em todos os projetos</h3>
+<p class="own-steps-line">Orientação de domínio (.com.br), configuração de hospedagem, certificado de segurança (HTTPS), otimização total para celular e prazo de entrega combinado desde o início.</p>
+</div>
+<div class="own-subcard">
+<h3>Passo a passo simples</h3>
+<p class="own-steps-line">1. Conversa rápida → 2. Proposta clara → 3. Aprovação do visual → 4. Site publicado no ar.</p>
+</div>
+</div>
+<div class="own-cta-group">
+<a class="btn btn-own-primary btn-full-mobile" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Vi%20a%20demonstra%C3%A7%C3%A3o%20de%20sites%20e%20quero%20um%20or%C3%A7amento%20para%20o%20meu%20site." target="_blank" rel="noopener">
+<svg width="20" height="20" aria-hidden="true"><use href="#ico-chat"/></svg>
+<span>Falar comigo no WhatsApp</span>
+</a>
+<button type="button" class="btn btn-own-secondary btn-full-mobile" id="share-btn">
+<svg width="18" height="18" aria-hidden="true"><use href="#ico-share"/></svg>
+<span id="share-btn-label">Compartilhar esta demonstração</span>
+</button>
+</div>
+<div class="share-fallback" id="share-fallback">
+<label for="share-url-input">Copie o link abaixo para enviar no WhatsApp:</label>
+<input id="share-url-input" type="text" readonly>
+</div>
+<div class="owner-card">
+<strong>Paulo Cesar Pedroso</strong>
+<span>Marau/RS · Desenvolvimento de sites para profissionais autônomos</span>
+<span>WhatsApp: <a href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Gostaria%20de%20conversar%20sobre%20a%20cria%C3%A7%C3%A3o%20de%20um%20site." target="_blank" rel="noopener">(54) 99263-7981</a></span>
+<span>E-mail: <a href="mailto:pclpedroso@gmail.com">pclpedroso@gmail.com</a></span>
+</div>
+</div>
+</section>
+<!-- 4. ÚNICA BARRA FIXA INFERIOR -->
+<div class="sticky-cta" id="sticky-cta">
+<a class="sticky-cta-btn" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Estava%20vendo%20a%20demonstra%C3%A7%C3%A3o%20e%20quero%20meu%20site." target="_blank" rel="noopener">
+<svg width="18" height="18" aria-hidden="true"><use href="#ico-chat"/></svg>
+<span>Quero meu site</span>
+</a>
+</div>
+<!-- 5. AVISO DE DEMONSTRAÇÃO -->
+<div class="demo-modal-backdrop" id="demo-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+<div class="demo-modal">
+<h2 id="demo-modal-title">Isto é uma demonstração</h2>
+<p>Este botão representa o WhatsApp do profissional fictício. Quer um site igual a este, com o seu nome e o seu WhatsApp funcionando de verdade?</p>
+<div class="demo-modal-actions">
+<a class="btn btn-primary" id="modal-real-wa" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Vi%20a%20demonstra%C3%A7%C3%A3o%20e%20quero%20um%20site%20igual%20para%20a%20minha%20profiss%C3%A3o." target="_blank" rel="noopener">
+Quero um igual para mim (WhatsApp)
+</a>
+<button type="button" class="demo-modal-close" id="demo-modal-close">Continuar vendo a demonstração</button>
+</div>
+</div>
+</div>
+<script>
+/* ==========================================================================
+DADOS DAS PROFISSÕES — EDITE OU ADICIONE NOVAS PROFISSÕES AQUI
+COMO ADICIONAR UMA NOVA PROFISSÃO:
+1. Copie um bloco dentro de PROFESSIONS (ex.: "advogado": { ... }).
+2. Use uma chave sem espaços/acentos (ex.: "dentista") — vira #dentista.
+3. Opcional: adicione html[data-theme="dentista"] no <style> para paleta própria.
+========================================================================== */
+var PROFESSIONS = {
+advogado: {
+chip: "Advogado(a)", themeColor: "#0F2744", brand: "Dr. Henrique Valença", shortBrand: "Dr. Henrique",
+profLabel: "Advocacia Cível e de Família", city: "Campinas/SP", regShort: "OAB/SP",
+reg: "OAB/SP 312.480 · Atendimento presencial e por videoconferência", initials: "HV",
+photoTip: "Espaço para foto profissional em escritório ou retrato sóbrio.",
+heroTitle: "Dr. Henrique Valença — Orientação jurídica clara e próxima para você",
+heroSub: "Atuação em Direito de Família, Contratos e Questões Cíveis, com explicações diretas em cada etapa.",
+mockTitle: "Orientação jurídica com clareza", mockSub: "Atendimento presencial e online com hora marcada.",
+stats: [
+{ target: 12, prefix: "+", suffix: " anos", label: "de atuação jurídica" },
+{ target: 480, prefix: "+", suffix: "", label: "atendimentos" },
+{ target: 24, prefix: "", suffix: "h", label: "retorno inicial" }
+],
+aboutHeading: "Compromisso ético, escuta atenta e transparência",
+aboutBio: "Graduado em Direito e especialista em Direito Civil e de Família, atuo de forma próxima para que cada cliente entenda seus direitos, prazos e caminhos possíveis antes de decidir.",
+highlights: [
+"Atendimento sigiloso e individualizado desde a primeira consulta",
+"Atualizações em linguagem acessível, sem juridiquês",
+"Reuniões presenciais em Campinas ou por chamada de vídeo"
+],
+servicesIntro: "Serviços organizados para atender demandas familiares, patrimoniais e contratuais com responsabilidade.",
+services: [
+{ icon: "ico-chat", title: "Consulta Inicial de Orientação", desc: "Análise cuidadosa do seu caso para esclarecer direitos, documentos e caminhos jurídicos." },
+{ icon: "ico-users", title: "Direito de Família", desc: "Acompanhamento sensível em divórcios, guarda, pensão alimentícia e acordos familiares." },
+{ icon: "ico-doc", title: "Inventários e Sucessões", desc: "Condução de inventários em cartório ou judiciais com organização documental." },
+{ icon: "ico-brief", title: "Contratos Civis e Locação", desc: "Elaboração e revisão de contratos particulares, compra e venda e locações." },
+{ icon: "ico-shield", title: "Assessoria Preventiva", desc: "Orientação prévia para evitar conflitos judiciais e proteger relações patrimoniais." },
+{ icon: "ico-compass", title: "Mediação e Acordos", desc: "Busca de soluções consensuais sempre que viável, reduzindo desgaste e tempo." }
+],
+steps: [
+{ title: "Primeiro contato", desc: "Você envia uma mensagem breve pelo WhatsApp informando o assunto." },
+{ title: "Agendamento", desc: "Definimos o melhor horário presencial ou por videochamada." },
+{ title: "Análise detalhada", desc: "Avaliamos documentos, prazos e possibilidades legais com clareza." },
+{ title: "Condução acompanhada", desc: "Você recebe atualizações objetivas sobre cada etapa do atendimento." }
+],
+testimonials: [
+{ init: "M.S.", name: "Mariana S.", ctx: "Inventário em cartório", text: "Tudo foi explicado de forma calma. Sabíamos exatamente quais documentos reunir em cada semana." },
+{ init: "R.A.", name: "Rafael A.", ctx: "Revisão de contrato", text: "A análise prévia evitou cláusulas confusas no contrato do imóvel comercial. Atendimento pontual." },
+{ init: "C.F.", name: "Camila F.", ctx: "Direito de Família", text: "Me senti ouvida com respeito em um momento delicado, sem promessas irreais e com muita clareza." }
+],
+faq: [
+{ q: "Como funciona a consulta inicial?", a: "É uma conversa de cerca de 50 minutos, presencial ou online, para entender sua situação, revisar documentos iniciais e orientar os caminhos cabíveis." },
+{ q: "Atende clientes de outras cidades?", a: "Sim. Com processos eletrônicos e reuniões por vídeo, atendemos demandas cíveis e contratuais à distância." },
+{ q: "Os valores são informados antes?", a: "Sim. Após compreender o caso na consulta inicial, apresentamos proposta clara conforme a tabela da OAB." }
+],
+hours: "Segunda a sexta, das 08h30 às 18h00",
+address: "Av. Barão de Itapura, 950 — Sala 402 · Campinas/SP",
+mapQuery: "Campinas+SP", tel: "+5519900000000"
+},
+engenheiro: {
+chip: "Engenheiro(a)", themeColor: "#0369A1", brand: "Eng. Marcelo Tavares", shortBrand: "Eng. Marcelo",
+profLabel: "Engenharia Civil e Laudos", city: "Curitiba/PR", regShort: "CREA-PR",
+reg: "CREA-PR 148.920/D · Projetos, Laudos e Regularizações", initials: "MT",
+photoTip: "Espaço para foto profissional em obra ou escritório de engenharia.",
+heroTitle: "Eng. Marcelo Tavares — Segurança técnica e precisão para sua obra",
+heroSub: "Projetos estruturais, laudos com ART e regularização de imóveis seguindo rigorosamente as normas da ABNT.",
+mockTitle: "Engenharia clara e segura", mockSub: "Laudos, ART e projetos dentro das normas técnicas.",
+stats: [
+{ target: 11, prefix: "+", suffix: " anos", label: "de engenharia civil" },
+{ target: 230, prefix: "+", suffix: "", label: "laudos e projetos" },
+{ target: 48, prefix: "", suffix: "h", label: "vistoria agendada" }
+],
+aboutHeading: "Rigor técnico com comunicação simples para o cliente",
+aboutBio: "Engenheiro Civil com foco em projetos residenciais, inspeção predial e regularização. Traduzo exigências técnicas em decisões práticas para evitar retrabalhos e gastos desnecessários.",
+highlights: [
+"Emissão regular de ART registrada junto ao CREA-PR",
+"Projetos compatibilizados conforme NBR 6118 e normas vigentes",
+"Relatórios fotográficos claros e objetivos"
+],
+servicesIntro: "Soluções técnicas para quem vai construir, reformar, regularizar um imóvel ou precisa de parecer oficial.",
+services: [
+{ icon: "ico-doc", title: "Laudos Técnicos e Vistorias", desc: "Vistoria cautelar de vizinhança, diagnóstico de patologias e pareceres documentados." },
+{ icon: "ico-compass", title: "Projetos Estruturais", desc: "Dimensionamento racional em concreto armado e alvenaria para residências e comércios." },
+{ icon: "ico-shield", title: "ART para Reforma", desc: "Plano técnico e emissão de ART conforme NBR 16280 exigida por condomínios." },
+{ icon: "ico-brief", title: "Regularização de Imóveis", desc: "Levantamento cadastral, plantas e documentação para prefeitura e cartório." },
+{ icon: "ico-activity", title: "Inspeção Predial", desc: "Avaliação preventiva de fachadas, impermeabilização e instalações para síndicos." },
+{ icon: "ico-users", title: "Acompanhamento de Obra", desc: "Visitas técnicas programadas para conferir execução e fidelidade ao projeto." }
+],
+steps: [
+{ title: "Briefing do imóvel", desc: "Você informa a necessidade, endereço e documentos já disponíveis." },
+{ title: "Visita ou análise", desc: "Realizamos vistoria no local ou estudo técnico dos arquivos." },
+{ title: "Proposta com prazo", desc: "Apresentamos escopo, valor fechado e data de entrega com ART." },
+{ title: "Entrega documentada", desc: "Arquivos digitais, memoriais e documentos assinados prontos para uso." }
+],
+testimonials: [
+{ init: "F.L.", name: "Fernando L.", ctx: "ART de reforma", text: "Precisava liberar a reforma do apartamento com o síndico e o documento saiu dentro do prazo." },
+{ init: "P.R.", name: "Patrícia R.", ctx: "Projeto estrutural", text: "O detalhamento das ferragens facilitou muito o trabalho na obra e evitou desperdício." },
+{ init: "J.C.", name: "João C.", ctx: "Vistoria de imóvel", text: "A inspeção antes da compra apontou pontos importantes que ajudaram na negociação." }
+],
+faq: [
+{ q: "Preciso de engenheiro para reformar apartamento?", a: "Sim, sempre que houver alteração de parede, piso, elétrica ou hidráulica, a NBR 16280 exige plano com ART." },
+{ q: "Quanto tempo leva um laudo técnico?", a: "Após a vistoria no local, laudos objetivos costumam ser entregues em poucos dias úteis." },
+{ q: "Atende fora de Curitiba?", a: "Vistorias presenciais em Curitiba e região; projetos estruturais para todo o país." }
+],
+hours: "Segunda a sexta, das 08h00 às 18h00",
+address: "Rua Sete de Setembro, 4210 — Batel · Curitiba/PR",
+mapQuery: "Curitiba+PR", tel: "+5541900000000"
+},
+fisioterapeuta: {
+chip: "Fisioterapeuta", themeColor: "#0F766E", brand: "Dra. Camila Nogueira", shortBrand: "Dra. Camila",
+profLabel: "Fisioterapia e Pilates Clínico", city: "Ribeirão Preto/SP", regShort: "CREFITO-3",
+reg: "CREFITO-3 218.490-F · Atendimento individualizado", initials: "CN",
+photoTip: "Espaço para foto sua no estúdio ou consultório.",
+heroTitle: "Dra. Camila Nogueira — Movimento funcional com cuidado individual",
+heroSub: "Avaliação postural, reabilitação ortopédica e Pilates clínico em sessões individuais focadas no seu conforto.",
+mockTitle: "Cuidado com o seu movimento", mockSub: "Avaliação minuciosa e atendimento individual sem pressa.",
+stats: [
+{ target: 9, prefix: "+", suffix: " anos", label: "de prática clínica" },
+{ target: 50, prefix: "", suffix: " min", label: "por sessão individual" },
+{ target: 100, prefix: "", suffix: "%", label: "atenção dedicada" }
+],
+aboutHeading: "Escuta clínica para cuidar da causa do desconforto",
+aboutBio: "Fisioterapeuta pós-graduada em Reabilitação Musculoesquelética. Realizo atendimentos individuais calmos, baseados em avaliação física detalhada e respeito ao ritmo de cada paciente.",
+highlights: [
+"Sessões individuais com acompanhamento integral da fisioterapeuta",
+"Plano terapêutico ajustado conforme a resposta do seu corpo",
+"Orientações práticas de ergonomia e exercícios para o dia a dia"
+],
+servicesIntro: "Atendimentos pensados para aliviar sobrecargas, recuperar mobilidade e fortalecer com segurança.",
+services: [
+{ icon: "ico-activity", title: "Avaliação Postural Completa", desc: "Exame físico funcional para mapear limitações de movimento e sobrecargas musculares." },
+{ icon: "ico-heart", title: "Pilates Clínico Individual", desc: "Exercícios adaptados em aparelhos e solo para estabilidade e consciência corporal." },
+{ icon: "ico-shield", title: "Reabilitação Ortopédica", desc: "Acompanhamento cuidadoso para ombro, joelho, quadril e pós-operatório." },
+{ icon: "ico-compass", title: "Cuidados com a Coluna", desc: "Terapia manual e fortalecimento progressivo para dores lombares e cervicais." },
+{ icon: "ico-users", title: "Fisioterapia para Idosos", desc: "Estímulo de equilíbrio, força funcional e autonomia nas atividades diárias." },
+{ icon: "ico-pin", title: "Atendimento Domiciliar", desc: "Sessões em casa para pacientes com restrição temporária de deslocamento." }
+],
+steps: [
+{ title: "Agendamento", desc: "Escolha seu horário pelo WhatsApp com praticidade." },
+{ title: "Avaliação inicial", desc: "Conversamos sobre rotina, histórico e fazemos testes funcionais." },
+{ title: "Plano personalizado", desc: "Definimos frequência e técnicas mais indicadas para sua fase." },
+{ title: "Evolução acompanhada", desc: "Reavaliações constantes para ajustar cargas com segurança." }
+],
+testimonials: [
+{ init: "A.M.", name: "Adriana M.", ctx: "Pilates clínico", text: "Comecei com receio por conta da lombar e encontrei acompanhamento atento em cada movimento." },
+{ init: "L.B.", name: "Lucas B.", ctx: "Reabilitação de joelho", text: "O atendimento individual fez diferença porque ela corrige cada detalhe durante a sessão." },
+{ init: "S.P.", name: "Sônia P.", ctx: "Avaliação postural", text: "As orientações para meu posto de trabalho ajudaram bastante a reduzir a tensão no pescoço." }
+],
+faq: [
+{ q: "Preciso de pedido médico?", a: "Não é obrigatório para avaliação fisioterapêutica. Se tiver exames recentes, vale levá-los na consulta." },
+{ q: "O Pilates clínico é em grupo?", a: "Não. As sessões são individuais ou em dupla com supervisão contínua." },
+{ q: "Que roupa usar na avaliação?", a: "Roupas leves e confortáveis que permitam movimentar braços e pernas." }
+],
+hours: "Segunda a sexta, das 07h30 às 19h30",
+address: "Av. Independência, 1840 — Jardim Sumaré · Ribeirão Preto/SP",
+mapQuery: "Ribeirao+Preto+SP", tel: "+5516900000000"
+},
+personal: {
+chip: "Personal Trainer", themeColor: "#C2410C", brand: "Lucas Mendonça", shortBrand: "Lucas Personal",
+profLabel: "Treinamento Personalizado", city: "Belo Horizonte/MG", regShort: "CREF-MG",
+reg: "CREF 094.122-G/MG · Presencial e Consultoria Online", initials: "LM",
+photoTip: "Espaço para foto sua em ambiente de treino ou retrato ativo.",
+heroTitle: "Lucas Mendonça — Treino inteligente adaptado à sua rotina real",
+heroSub: "Acompanhamento presencial e treino online estruturado para você ganhar consistência, força e disposição.",
+mockTitle: "Treino feito para sua rotina", mockSub: "Presencial em academia ou consultoria online com suporte.",
+stats: [
+{ target: 8, prefix: "+", suffix: " anos", label: "prescrevendo treinos" },
+{ target: 190, prefix: "+", suffix: "", label: "alunos atendidos" },
+{ target: 4, prefix: "", suffix: " sem", label: "ciclos de ajuste" }
+],
+aboutHeading: "Consistência vale mais do que treino extremo",
+aboutBio: "Profissional de Educação Física focado em ajudar iniciantes e praticantes experientes a manter uma rotina sustentável de exercícios, com técnica correta e progressão realista.",
+highlights: [
+"Periodização montada conforme seus dias e tempo disponíveis",
+"Correção técnica de postura e execução para treinar com segurança",
+"Feedback próximo via aplicativo e WhatsApp na consultoria online"
+],
+servicesIntro: "Formatos flexíveis para treinar na academia, em casa ou ao ar livre com orientação.",
+services: [
+{ icon: "ico-activity", title: "Treino Presencial Individual", desc: "Sessões acompanhadas do início ao fim, ajustando cargas e cadência em tempo real." },
+{ icon: "ico-chat", title: "Treino Online", desc: "Planilha mensal no celular com vídeos de execução e análise dos seus movimentos." },
+{ icon: "ico-compass", title: "Consultoria de Hábitos", desc: "Organização prática da rotina semanal de movimento e metas alcançáveis." },
+{ icon: "ico-heart", title: "Condicionamento para Iniciantes", desc: "Adaptação gradual para quem está parado e quer começar sem sobrecarga." },
+{ icon: "ico-users", title: "Treino em Dupla", desc: "Sessões compartilhadas com parceiro ou amigo mantendo o foco técnico." },
+{ icon: "ico-shield", title: "Avaliação Funcional", desc: "Testes de mobilidade e força para acompanhar sua evolução com critério." }
+],
+steps: [
+{ title: "Conversa inicial", desc: "Alinhamos objetivo, histórico, horários e local onde você treina." },
+{ title: "Avaliação física", desc: "Mapeamos mobilidade e nível atual para definir o ponto de partida." },
+{ title: "Montagem do treino", desc: "Você recebe seu plano claro e ajustado à sua semana." },
+{ title: "Ajustes mensais", desc: "A cada 4 semanas revisamos cargas e feedback para evoluir." }
+],
+testimonials: [
+{ init: "G.T.", name: "Gabriel T.", ctx: "Treino online", text: "Com treinos de 40 minutos ajustados ao meu horário, consegui manter a frequência o ano inteiro." },
+{ init: "D.V.", name: "Daniela V.", ctx: "Personal presencial", text: "Voltei a treinar depois de dois anos parada com segurança nos movimentos e sem dores." },
+{ init: "H.N.", name: "Henrique N.", ctx: "Consultoria", text: "As correções por vídeo no WhatsApp melhoraram muito minha execução nos exercícios básicos." }
+],
+faq: [
+{ q: "Nunca treinei antes, posso começar?", a: "Sim! O início é gradual, priorizando aprendizado dos movimentos e adaptação confortável." },
+{ q: "Como funciona o treino online?", a: "Você responde à anamnese, recebe o plano com vídeos e envia execuções para correção pelo WhatsApp." },
+{ q: "Preciso de academia completa?", a: "Não. O treino se adapta à academia, condomínio ou exercícios em casa." }
+],
+hours: "Segunda a sábado, das 06h00 às 21h00",
+address: "Rua da Bahia, 2140 — Lourdes · Belo Horizonte/MG",
+mapQuery: "Belo+Horizonte+MG", tel: "+5531900000000"
+},
+nutricionista: {
+chip: "Nutricionista", themeColor: "#15803D", brand: "Marina Duarte", shortBrand: "Marina Nutri",
+profLabel: "Nutrição Clínica e Comportamental", city: "Londrina/PR", regShort: "CRN-8",
+reg: "CRN-8 14.320 · Atendimento presencial e online", initials: "MD",
+photoTip: "Espaço para foto acolhedora no consultório com luz natural.",
+heroTitle: "Marina Duarte — Alimentação equilibrada que cabe na sua vida",
+heroSub: "Plano alimentar individualizado sem terrorismo nutricional, pensado para seus gostos, orçamento e rotina.",
+mockTitle: "Nutrição possível e sem radicalismos", mockSub: "Consultas presenciais e online com plano adaptado à sua rotina.",
+stats: [
+{ target: 7, prefix: "+", suffix: " anos", label: "de consultório" },
+{ target: 60, prefix: "", suffix: " min", label: "de consulta" },
+{ target: 30, prefix: "", suffix: " dias", label: "suporte de dúvidas" }
+],
+aboutHeading: "Comida de verdade, planejamento realista e escuta",
+aboutBio: "Nutricionista clínica com foco em reeducação alimentar e saúde metabólica. Acredito que o melhor plano alimentar é aquele que você consegue sustentar no dia a dia com prazer.",
+highlights: [
+"Cardápios flexíveis respeitando preferências e orçamento",
+"Análise cuidadosa de exames laboratoriais e sinais clínicos",
+"Guias práticos com lista de compras e substituições"
+],
+servicesIntro: "Acompanhamento nutricional para diferentes fases da vida e objetivos de saúde.",
+services: [
+{ icon: "ico-heart", title: "Reeducação Alimentar", desc: "Construção gradual de hábitos saudáveis sem restrições extremas ou culpa." },
+{ icon: "ico-activity", title: "Nutrição Clínica", desc: "Cuidado alimentar voltado a colesterol, glicemia, intestino e disposição." },
+{ icon: "ico-compass", title: "Nutrição Esportiva", desc: "Ajuste de energia e recuperação para quem corre, treina ou pratica esportes." },
+{ icon: "ico-doc", title: "Planejamento de Rotina", desc: "Estratégias de organização de marmitas, lanches e refeições fora de casa." },
+{ icon: "ico-users", title: "Acompanhamento Familiar", desc: "Orientação prática para melhorar o prato da família com alimentos acessíveis." },
+{ icon: "ico-chat", title: "Consulta Online Completa", desc: "Mesma atenção da consulta presencial, com plano digital fácil de ler no celular." }
+],
+steps: [
+{ title: "Pré-consulta leve", desc: "Questionário curto sobre rotina e preferências antes da consulta." },
+{ title: "Consulta de 1 hora", desc: "Conversamos com calma sobre horários, exames e relação com a comida." },
+{ title: "Plano personalizado", desc: "Opções variadas de refeições e substituições práticas." },
+{ title: "Acompanhamento", desc: "Canal de dúvidas e retornos para ajustar o que for preciso." }
+],
+testimonials: [
+{ init: "T.O.", name: "Tatiane O.", ctx: "Reeducação alimentar", text: "Não me senti julgada na consulta. O cardápio usou exatamente o que já compro no mercado." },
+{ init: "B.C.", name: "Bruno C.", ctx: "Nutrição esportiva", text: "Ajustando os lanches pré-treino e o jantar, minha disposição pela manhã melhorou muito." },
+{ init: "E.R.", name: "Elaine R.", ctx: "Consulta online", text: "A consulta por vídeo foi super completa, com materiais fáceis de consultar no celular." }
+],
+faq: [
+{ q: "Vou receber dieta pronta igual para todos?", a: "Não. O plano é montado com você durante a consulta, respeitando horários e gostos." },
+{ q: "Preciso levar exames?", a: "Se tiver exames dos últimos 6 meses, leve ou envie antes; senão avaliamos na consulta." },
+{ q: "Quando recebo meu plano?", a: "Em até 48 horas após a consulta, organizado para leitura rápida no celular." }
+],
+hours: "Segunda a sexta, das 08h30 às 18h30",
+address: "Av. Higienópolis, 1400 — Centro · Londrina/PR",
+mapQuery: "Londrina+PR", tel: "+5543900000000"
+},
+psicologo: {
+chip: "Psicólogo(a)", themeColor: "#475569", brand: "Dra. Beatriz Vasconcelos", shortBrand: "Dra. Beatriz",
+profLabel: "Psicologia Clínica", city: "São José dos Campos/SP", regShort: "CRP 06",
+reg: "CRP 06/148.720 · Psicoterapia Presencial e Online", initials: "BV",
+photoTip: "Espaço para foto serena e acolhedora no consultório.",
+heroTitle: "Dra. Beatriz Vasconcelos — Um espaço seguro para escuta e autoconhecimento",
+heroSub: "Psicoterapia individual para adultos com acolhimento ético, sigilo absoluto e prática baseada em evidências.",
+mockTitle: "Escuta ética e acolhedora", mockSub: "Sessões presenciais e online com sigilo profissional.",
+stats: [
+{ target: 10, prefix: "+", suffix: " anos", label: "em psicologia clínica" },
+{ target: 50, prefix: "", suffix: " min", label: "por sessão" },
+{ target: 100, prefix: "", suffix: "%", label: "sigilo ético (CRP)" }
+],
+aboutHeading: "Acolhimento sem julgamentos no seu tempo",
+aboutBio: "Psicóloga clínica com formação em Terapia Cognitivo-Comportamental. Ofereço um ambiente ético e estruturado para compreender emoções, lidar com mudanças e construir escolhas conscientes.",
+highlights: [
+"Atendimento pautado pelo Código de Ética Profissional do Psicólogo",
+"Sessões online em ambiente privativo ou presenciais no consultório",
+"Respeito integral à singularidade de cada pessoa"
+],
+servicesIntro: "Áreas de cuidado psicológico voltadas para jovens e adultos em diferentes momentos da vida.",
+services: [
+{ icon: "ico-user", title: "Psicoterapia Individual", desc: "Encontros semanais para elaborar questões emocionais e fortalecer o autoconhecimento." },
+{ icon: "ico-chat", title: "Atendimento Online", desc: "Sessões por videoconferência com conforto, pontualidade e privacidade." },
+{ icon: "ico-heart", title: "Ansiedade e Emoções", desc: "Compreensão de sobrecarga mental, estresse e regulação emocional no cotidiano." },
+{ icon: "ico-brief", title: "Carreira e Limites", desc: "Apoio em transições profissionais, esgotamento e decisões de trabalho." },
+{ icon: "ico-users", title: "Relações Interpessoais", desc: "Reflexão sobre vínculos familiares, comunicação assertiva e limites saudáveis." },
+{ icon: "ico-compass", title: "Sessão Inicial", desc: "Primeiro encontro para você conhecer a abordagem e tirar dúvidas com calma." }
+],
+steps: [
+{ title: "Mensagem inicial", desc: "Você entra em contato pelo WhatsApp para consultar horários livres." },
+{ title: "Definição de formato", desc: "Escolhemos entre atendimento presencial ou por videochamada." },
+{ title: "Sessão inicial", desc: "Um espaço tranquilo para falar do que trouxe você até aqui." },
+{ title: "Acompanhamento", desc: "Encontros regulares no mesmo dia e horário combinados." }
+],
+testimonials: [
+{ init: "L.M.", name: "Larissa M.", ctx: "Atendimento online", text: "Encontrei escuta respeitosa e objetiva. As sessões me ajudaram a organizar momentos difíceis." },
+{ init: "V.S.", name: "Vinícius S.", ctx: "Presencial", text: "Desde a primeira sessão me senti à vontade para conversar sem pressa ou julgamento." },
+{ init: "K.P.", name: "Karina P.", ctx: "Acompanhamento", text: "Trabalhar limites saudáveis no trabalho trouxe diferença real para a minha rotina." }
+],
+faq: [
+{ q: "O atendimento online funciona bem?", a: "Sim, é regulamentado pelo CFP e mantém a mesma duração, ética e atenção do presencial." },
+{ q: "Qual a frequência das sessões?", a: "Em geral semanais, com 50 minutos, podendo ser ajustadas ao longo do processo." },
+{ q: "As sessões são sigilosas?", a: "Sim. Todo conteúdo é protegido pelo sigilo profissional previsto no código de ética." }
+],
+hours: "Segunda a sexta, das 09h00 às 20h00",
+address: "Av. Nove de Julho, 680 — Vila Adyana · São José dos Campos/SP",
+mapQuery: "Sao+Jose+dos+Campos+SP", tel: "+5512900000000"
+},
+arquiteto: {
+chip: "Arquiteto(a)", themeColor: "#292524", brand: "Arq. Sofia Almeida", shortBrand: "Arq. Sofia",
+profLabel: "Arquitetura e Interiores", city: "Florianópolis/SC", regShort: "CAU/SC",
+reg: "CAU A194.820-3 · Residencial, Comercial e Reformas", initials: "SA",
+photoTip: "Espaço para retrato editorial no estúdio ou com amostras de materiais.",
+heroTitle: "Arq. Sofia Almeida — Espaços funcionais pensados para quem vive neles",
+heroSub: "Projetos arquitetônicos, interiores e reformas com detalhamento executivo completo para evitar improvisos.",
+mockTitle: "Arquitetura funcional e acolhedora", mockSub: "Projetos executivos claros, 3D realista e acompanhamento.",
+stats: [
+{ target: 9, prefix: "+", suffix: " anos", label: "projetando espaços" },
+{ target: 110, prefix: "+", suffix: "", label: "ambientes entregues" },
+{ target: 100, prefix: "", suffix: "%", label: "detalhamento 3D" }
+],
+aboutHeading: "Estética atemporal aliada ao conforto e ao orçamento",
+aboutBio: "Arquiteta e Urbanista dedicada à iluminação natural, circulação inteligente e materiais duráveis. Cada projeto nasce dos hábitos de quem vai usar o espaço no dia a dia.",
+highlights: [
+"Visualização em 3D antes de iniciar qualquer obra",
+"Caderno executivo completo de marcenaria, elétrica e iluminação",
+"Registro de RRT junto ao CAU em todas as etapas"
+],
+servicesIntro: "Do estudo preliminar ao detalhamento final para casas, apartamentos, consultórios e lojas.",
+services: [
+{ icon: "ico-compass", title: "Projeto Arquitetônico", desc: "Residências térreas ou sobrados com foco em ventilação e iluminação natural." },
+{ icon: "ico-brief", title: "Design de Interiores", desc: "Layout de móveis, marcenaria sob medida, revestimentos e paleta harmônica." },
+{ icon: "ico-doc", title: "Clínicas e Lojas", desc: "Ambientes comerciais alinhados à experiência do cliente e acessibilidade." },
+{ icon: "ico-shield", title: "Reformas e Compatibilização", desc: "Planejamento técnico integrando elétrica, forro de gesso e hidráulica." },
+{ icon: "ico-users", title: "Consultoria de Layout", desc: "Orientação ágil para renovar ambientes sem obra pesada." },
+{ icon: "ico-activity", title: "Acompanhamento de Obra", desc: "Visitas programadas para alinhar execução com os fornecedores." }
+],
+steps: [
+{ title: "Reunião de briefing", desc: "Entendemos rotina, referências e faixa de investimento prevista." },
+{ title: "Estudo de layout", desc: "Apresentamos planta e imagens 3D para ajustes e aprovação." },
+{ title: "Projeto executivo", desc: "Detalhamos medidas, pontos e materiais para orçamento fiel." },
+{ title: "Suporte na execução", desc: "Acompanhamos as definições para sua obra fluir bem." }
+],
+testimonials: [
+{ init: "N.G.", name: "Natália G.", ctx: "Interiores", text: "O detalhamento de marcenaria veio tão bem explicado que os orçamentos ficaram muito claros." },
+{ init: "E.M.", name: "Eduardo M.", ctx: "Clínica", text: "Aproveitamos cada metro da sala comercial com conforto para os pacientes." },
+{ init: "R.B.", name: "Renata B.", ctx: "Consultoria", text: "Em uma sessão resolvemos o layout da sala e evitamos comprar móveis no tamanho errado." }
+],
+faq: [
+{ q: "Quando contratar a arquiteta?", a: "Antes de comprar materiais ou quebrar paredes, evitando erros de medidas e desperdício." },
+{ q: "Projeta para outras cidades?", a: "Sim. Projetos de interiores e arquitetura podem ser feitos 100% online." },
+{ q: "Inclui lista de materiais?", a: "Sim, entregamos especificação de pisos, tintas, louças, metais e luminárias." }
+],
+hours: "Segunda a sexta, das 09h00 às 18h00",
+address: "Rua Bocaiúva, 2125 — Centro · Florianópolis/SC",
+mapQuery: "Florianopolis+SC", tel: "+5548900000000"
+},
+contador: {
+chip: "Contador(a)", themeColor: "#0F4C5C", brand: "Roberto Silveira", shortBrand: "Silveira Cont.",
+profLabel: "Contabilidade Consultiva", city: "Caxias do Sul/RS", regShort: "CRC-RS",
+reg: "CRC-RS 089.412/O-5 · Empresas, Autônomos e IRPF", initials: "RS",
+photoTip: "Espaço para foto profissional no escritório contábil.",
+heroTitle: "Roberto Silveira — Contabilidade clara para sua empresa pagar o imposto justo",
+heroSub: "Abertura de CNPJ, migração de MEI, planejamento tributário e rotina fiscal explicada sem termos difíceis.",
+mockTitle: "Contabilidade próxima do negócio", mockSub: "CNPJ, impostos em dia e atendimento direto no WhatsApp.",
+stats: [
+{ target: 15, prefix: "+", suffix: " anos", label: "de prática contábil" },
+{ target: 260, prefix: "+", suffix: "", label: "empresas atendidas" },
+{ target: 100, prefix: "", suffix: "%", label: "atendimento digital" }
+],
+aboutHeading: "Tranquilidade fiscal para você focar no seu trabalho",
+aboutBio: "Contador registrado no CRC-RS atendendo prestadores de serviço, profissionais da saúde e pequenas empresas. Mantenho sua documentação em dia e oriento decisões tributárias com clareza.",
+highlights: [
+"Estudo tributário anual (Simples Nacional, Fator R e Lucro Presumido)",
+"Envio antecipado de guias e calendário de obrigações organizado",
+"Atendimento humano direto com quem acompanha sua empresa"
+],
+servicesIntro: "Soluções contábeis completas para quem está começando ou quer organizar a gestão fiscal.",
+services: [
+{ icon: "ico-brief", title: "Abertura de CNPJ", desc: "Definição dos CNAEs corretos, natureza jurídica e registro completo sem dor de cabeça." },
+{ icon: "ico-doc", title: "Contabilidade Mensal", desc: "Apuração de impostos, balancetes, emissão de guias e controle fiscal." },
+{ icon: "ico-compass", title: "Planejamento Tributário", desc: "Análise comparativa de regimes para enquadrar sua atividade na menor carga legal." },
+{ icon: "ico-activity", title: "Migração de MEI para ME", desc: "Transição organizada quando seu faturamento cresce, evitando multas." },
+{ icon: "ico-users", title: "Pró-Labore e Folha", desc: "Cálculo de folha, pró-labore, INSS e obrigações trabalhistas no eSocial." },
+{ icon: "ico-shield", title: "Imposto de Renda (IRPF)", desc: "Declaração detalhada para autônomos, investidores e sócios." }
+],
+steps: [
+{ title: "Diagnóstico rápido", desc: "Conversamos sobre sua atividade, faturamento ou plano de abrir empresa." },
+{ title: "Estudo de regime", desc: "Mostramos impostos e custos previstos antes de formalizar." },
+{ title: "Abertura ou troca", desc: "Cuidamos de toda a parte cadastral sem interromper suas notas." },
+{ title: "Rotina tranquila", desc: "Guias no prazo, suporte no WhatsApp e revisões periódicas." }
+],
+testimonials: [
+{ init: "A.K.", name: "André K.", ctx: "Migração de MEI", text: "Estava com receio de passar o limite do MEI e organizaram toda a passagem para ME com calma." },
+{ init: "C.M.", name: "Clarice M.", ctx: "Consultório", text: "O estudo do Fator R fez diferença real na organização mensal. Explicam tudo com paciência." },
+{ init: "D.F.", name: "Diogo F.", ctx: "Serviços", text: "Nunca mais atrasei guia nem fiquei perdido com nota fiscal. Atendimento ágil no WhatsApp." }
+],
+faq: [
+{ q: "Já tenho contador, é difícil trocar?", a: "Não. A transferência é simples e organizada, sem parar suas emissões de notas fiscais." },
+{ q: "Quanto tempo leva para abrir CNPJ?", a: "Na maioria das cidades, poucos dias úteis após a entrega dos documentos." },
+{ q: "Atende outras cidades?", a: "Sim! Toda a rotina contábil e reuniões funcionam de forma digital." }
+],
+hours: "Segunda a sexta, das 08h00 às 18h00",
+address: "Av. Júlio de Castilhos, 1890 — Centro · Caxias do Sul/RS",
+mapQuery: "Caxias+do+Sul+RS", tel: "+5554900000000"
+}
+};
+/* LÓGICA PURO JS (< 15 KB) */
+(function () {
+var keys = Object.keys(PROFESSIONS);
+var currentKey = "advogado";
+var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var htmlEl = document.documentElement;
+var chipStrip = document.getElementById("chip-strip");
+var themeMeta = document.getElementById("meta-theme-color");
+var demoSite = document.getElementById("demo-site");
+var heroSection = document.getElementById("inicio");
+var heroBackdrop = document.getElementById("hero-backdrop");
+var stickyCta = document.getElementById("sticky-cta");
+var menuToggle = document.getElementById("menu-toggle");
+var mobileDrawer = document.getElementById("mobile-drawer");
+var modalBackdrop = document.getElementById("demo-modal-backdrop");
+var modalClose = document.getElementById("demo-modal-close");
+var modalRealWa = document.getElementById("modal-real-wa");
+var demoForm = document.getElementById("demo-form");
+var formFeedback = document.getElementById("form-feedback");
+var shareBtn = document.getElementById("share-btn");
+var shareBtnLabel = document.getElementById("share-btn-label");
+var shareFallback = document.getElementById("share-fallback");
+var shareUrlInput = document.getElementById("share-url-input");
+function el(id) { return document.getElementById(id); }
+function buildChips() {
+var frag = document.createDocumentFragment();
+keys.forEach(function (k) {
+var btn = document.createElement("button");
+btn.type = "button";
+btn.className = "prof-chip";
+btn.setAttribute("data-prof", k);
+btn.setAttribute("aria-pressed", "false");
+btn.textContent = PROFESSIONS[k].chip;
+btn.addEventListener("click", function () { selectProfession(k, true, true); });
+frag.appendChild(btn);
+});
+chipStrip.appendChild(frag);
+}
+function animateCounter(node) {
+var target = parseInt(node.getAttribute("data-target") || "0", 10);
+var prefix = node.getAttribute("data-prefix") || "";
+var suffix = node.getAttribute("data-suffix") || "";
+if (reducedMotion || target <= 0) { node.textContent = prefix + target + suffix; return; }
+var duration = 650, t0 = null;
+function tick(ts) {
+if (!t0) t0 = ts;
+var p = Math.min((ts - t0) / duration, 1);
+var val = Math.round(target * (1 - Math.pow(1 - p, 3)));
+node.textContent = prefix + val + suffix;
+if (p < 1) requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+function renderProfession(key) {
+var p = PROFESSIONS[key];
+if (!p) return;
+htmlEl.setAttribute("data-theme", key);
+if (themeMeta) themeMeta.setAttribute("content", p.themeColor);
+el("site-brand").textContent = p.brand;
+el("hero-prof-label").textContent = p.profLabel;
+el("hero-city").textContent = p.city;
+el("hero-title").textContent = p.heroTitle;
+el("hero-sub").textContent = p.heroSub;
+el("mock-brand").textContent = p.shortBrand;
+el("mock-reg").textContent = p.regShort;
+el("mock-title").textContent = p.mockTitle;
+el("mock-sub").textContent = p.mockSub;
+el("mock-s1").textContent = p.services[0].title;
+el("mock-s2").textContent = p.services[1].title;
+p.stats.forEach(function (st, i) {
+var vNode = el("stat-" + i + "-val");
+vNode.setAttribute("data-target", String(st.target));
+vNode.setAttribute("data-prefix", st.prefix);
+vNode.setAttribute("data-suffix", st.suffix);
+el("stat-" + i + "-lbl").textContent = st.label;
+animateCounter(vNode);
+});
+el("about-initials").textContent = p.initials;
+el("photo-tip").textContent = p.photoTip;
+el("about-heading").textContent = p.aboutHeading;
+el("about-reg").textContent = p.reg;
+el("about-bio").textContent = p.aboutBio;
+el("about-highlights").innerHTML = p.highlights.map(function (item) {
+return '<li><svg width="18" height="18" aria-hidden="true" style="color:var(--accent);flex-shrink:0;margin-top:2px"><use href="#ico-check"/></svg><span>' + item + '</span></li>';
+}).join("");
+el("services-intro").textContent = p.servicesIntro;
+el("services-grid").innerHTML = p.services.map(function (srv) {
+return '<article class="card"><div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#' + srv.icon + '"/></svg></div><h3 class="card-title">' + srv.title + '</h3><p class="card-text">' + srv.desc + '</p></article>';
+}).join("");
+el("steps-grid").innerHTML = p.steps.map(function (st, idx) {
+return '<article class="step-card"><div class="step-num tabular">0' + (idx + 1) + '</div><h3 class="card-title">' + st.title + '</h3><p class="card-text">' + st.desc + '</p></article>';
+}).join("");
+el("testimonials-grid").innerHTML = p.testimonials.map(function (t) {
+return '<article class="card"><div class="quote-head"><div class="initials" aria-hidden="true">' + t.init + '</div><div><div class="quote-author">' + t.name + '</div><div class="quote-context">' + t.ctx + '</div></div></div><p class="card-text">"' + t.text + '"</p></article>';
+}).join("");
+el("faq-list").innerHTML = p.faq.map(function (f, idx) {
+return '<details class="faq-item"' + (idx === 0 ? " open" : "") + '><summary>' + f.q + '</summary><p class="faq-answer">' + f.a + '</p></details>';
+}).join("");
+el("contact-hours").textContent = p.hours;
+el("contact-address").textContent = p.address;
+el("map-pin-label").textContent = p.city;
+el("contact-tel-link").setAttribute("href", "tel:" + p.tel);
+el("contact-map-link").setAttribute("href", "https://www.google.com/maps/search/?api=1&query=" + p.mapQuery);
+var waMsg = encodeURIComponent("Olá Paulo! Vi a demonstração de " + p.chip + " e quero um site profissional para a minha área.");
+modalRealWa.setAttribute("href", "https://wa.me/5554992637981?text=" + waMsg);
+if (formFeedback) { formFeedback.classList.remove("is-shown"); formFeedback.textContent = ""; }
+bindHoverGlow();
+}
+function selectProfession(key, updateHash, scrollToTop) {
+if (!PROFESSIONS[key]) key = "advogado";
+currentKey = key;
+chipStrip.querySelectorAll(".prof-chip").forEach(function (c) {
+var active = c.getAttribute("data-prof") === key;
+c.setAttribute("aria-pressed", active ? "true" : "false");
+if (active && typeof c.scrollIntoView === "function") {
+c.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", inline: "center", block: "nearest" });
+}
+});
+renderProfession(key);
+if (updateHash && window.history && window.history.replaceState) {
+window.history.replaceState(null, "", "#" + key);
+} else if (updateHash) {
+window.location.hash = key;
+}
+if (scrollToTop && demoSite) {
+demoSite.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+}
+}
+var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+function bindHoverGlow() {
+if (!canHover) return;
+document.querySelectorAll("#demo-site .card").forEach(function (card) {
+card.onpointermove = function (e) {
+var r = card.getBoundingClientRect();
+card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+card.style.setProperty("--my", (e.clientY - r.top) + "px");
+};
+});
+}
+function setupObservers() {
+var reveals = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window && !reducedMotion) {
+var revObs = new IntersectionObserver(function (entries, obs) {
+entries.forEach(function (entry) {
+if (entry.isIntersecting) { entry.target.classList.add("is-visible"); obs.unobserve(entry.target); }
+});
+}, { rootMargin: "0px 0px -40px 0px", threshold: 0.05 });
+reveals.forEach(function (r) { revObs.observe(r); });
+} else {
+reveals.forEach(function (r) { r.classList.add("is-visible"); });
+}
+if ("IntersectionObserver" in window && heroSection && stickyCta) {
+var heroObs = new IntersectionObserver(function (entries) {
+entries.forEach(function (entry) {
+stickyCta.classList.toggle("is-visible", !entry.isIntersecting && entry.boundingClientRect.top < 0);
+if (heroBackdrop) heroBackdrop.classList.toggle("is-paused", !entry.isIntersecting || document.hidden);
+});
+}, { threshold: 0.05 });
+heroObs.observe(heroSection);
+}
+}
+document.addEventListener("visibilitychange", function () {
+if (heroBackdrop) heroBackdrop.classList.toggle("is-paused", document.hidden);
+});
+if (menuToggle && mobileDrawer) {
+menuToggle.addEventListener("click", function () {
+var open = mobileDrawer.classList.toggle("is-open");
+menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+});
+mobileDrawer.querySelectorAll("a").forEach(function (link) {
+link.addEventListener("click", function () {
+mobileDrawer.classList.remove("is-open");
+menuToggle.setAttribute("aria-expanded", "false");
+});
+});
+}
+function openDemoModal() { modalBackdrop.classList.add("is-open"); modalClose.focus(); }
+function closeDemoModal() { modalBackdrop.classList.remove("is-open"); }
+document.addEventListener("click", function (e) {
+if (e.target.closest(".js-demo-wa")) { e.preventDefault(); openDemoModal(); }
+});
+modalClose.addEventListener("click", closeDemoModal);
+modalBackdrop.addEventListener("click", function (e) { if (e.target === modalBackdrop) closeDemoModal(); });
+document.addEventListener("keydown", function (e) {
+if (e.key === "Escape" && modalBackdrop.classList.contains("is-open")) closeDemoModal();
+});
+if (demoForm) {
+demoForm.addEventListener("submit", function (e) {
+e.preventDefault();
+var nome = (el("f-nome").value || "").trim();
+formFeedback.textContent = (nome ? nome + ", esta " : "Esta ") + "é uma simulação visual. No seu site real, a mensagem chega direto no seu e-mail ou WhatsApp.";
+formFeedback.classList.add("is-shown");
+});
+}
+function showShareFallback(url) {
+shareUrlInput.value = url;
+shareFallback.classList.add("is-open");
+shareUrlInput.focus();
+shareUrlInput.select();
+}
+if (shareBtn) {
+shareBtn.addEventListener("click", function () {
+var url = window.location.href;
+var p = PROFESSIONS[currentKey];
+var data = { title: "Veja como ficaria um site para " + p.chip, text: "Demonstração interativa de site profissional leve para celular:", url: url };
+if (navigator.share) {
+navigator.share(data).catch(function () { showShareFallback(url); });
+return;
+}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(url).then(function () {
+shareBtnLabel.textContent = "Link copiado!";
+setTimeout(function () { shareBtnLabel.textContent = "Compartilhar esta demonstração"; }, 2600);
+}).catch(function () { showShareFallback(url); });
+return;
+}
+showShareFallback(url);
+});
+}
+function readHash() {
+var h = (window.location.hash || "").replace("#", "").toLowerCase();
+return PROFESSIONS[h] ? h : "advogado";
+}
+window.addEventListener("hashchange", function () {
+var h = (window.location.hash || "").replace("#", "").toLowerCase();
+if (PROFESSIONS[h] && h !== currentKey) selectProfession(h, false, true);
+});
+buildChips();
+selectProfession(readHash(), false, false);
+setupObservers();
+})();
+</script>
+</body>
+</html>

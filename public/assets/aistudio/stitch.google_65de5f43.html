@@ -1,0 +1,3172 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F8F9FB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1420" media="(prefers-color-scheme: dark)">
+  <title>Paulo Cesar Pedroso — Sites Sob Medida para Profissionais Autônomos</title>
+  <meta name="description" content="Veja ao vivo como ficaria o seu site profissional. Criação rápida, elegante e sob medida por Paulo Cesar Pedroso (Marau/RS).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="1347eb94f7defe28===
+    /* ==========================================================================
+       1. DESIGN TOKENS &amp; RESET (Zero frameworks, zero blurs, zero heavy shadows)
+       ========================================================================== */
+    :root {
+      --font-sans: &#39;Plus Jakarta Sans&#39;, -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif;
+      --font-serif: &#39;Fraunces&#39;, Georgia, &#39;Times New Roman&#39;, serif;
+
+      /* Demo Dynamic Tokens (Default: Advogado - Light) */
+      --demo-bg: #F8F9FB;
+      --demo-surface: #FFFFFF;
+      --demo-surface-alt: #EFF2F6;
+      --demo-ink: #101828;
+      --demo-muted: #475467;
+      --demo-accent: #8A5A19;
+      --demo-accent-ink: #FFFFFF;
+      --demo-border: #D0D5DD;
+      --demo-font-head: var(--font-serif);
+
+      /* Commercial Brand Tokens (Paulo Cesar Pedroso - Deep Forest &amp; Ivory) */
+      --brand-bg: #F7F9F7;
+      --brand-surface: #FFFFFF;
+      --brand-surface-alt: #EBF1EC;
+      --brand-ink: #111C18;
+      --brand-muted: #3F5249;
+      --brand-accent: #15803D;
+      --brand-accent-ink: #FFFFFF;
+      --brand-border: #C4D3C8;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --bar-h: 56px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --demo-bg: #0E1420;
+        --demo-surface: #161F30;
+        --demo-surface-alt: #1E293B;
+        --demo-ink: #F1F5F9;
+        --demo-muted: #94A3B8;
+        --demo-accent: #D4A359;
+        --demo-accent-ink: #0E1420;
+        --demo-border: #2C3A52;
+
+        --brand-bg: #0D1512;
+        --brand-surface: #14211C;
+        --brand-surface-alt: #1A2B24;
+        --brand-ink: #ECF2EE;
+        --brand-muted: #A3B8AC;
+        --brand-accent: #4ADE80;
+        --brand-accent-ink: #09140E;
+        --brand-border: #283D34;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--demo-ink);
+      background-color: var(--demo-bg);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img, svg { display: block; max-width: 100%; }
+    button, input, select { font-family: inherit; }
+    a { color: inherit; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right));
+    }
+
+    @media (min-width: 768px) {
+      .container { padding-inline: 28px; }
+    }
+
+    /* ==========================================================================
+       2. TOP DEMO SWITCHER BAR (Max 56px height + safe-area, scroll-snap + fade)
+       ========================================================================== */
+    .demo-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--brand-ink);
+      color: var(--brand-bg);
+      border-bottom: 1px solid var(--brand-border);
+      padding-top: var(--safe-top);
+    }
+
+    .demo-bar-inner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--bar-h);
+      max-height: var(--bar-h);
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-left: max(12px, var(--safe-left));
+      padding-right: max(4px, var(--safe-right));
+      position: relative;
+    }
+
+    .demo-bar-label {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      max-width: 82px;
+    }
+
+    @media (min-width: 640px) {
+      .demo-bar-label {
+        max-width: none;
+        font-size: 12px;
+      }
+    }
+
+    .chips-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: var(--bar-h);
+      display: flex;
+      align-items: center;
+    }
+
+    .chips-wrap::after {
+      content: &#34;&#34;;
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      background: linear-gradient(to right, transparent, var(--brand-ink));
+    }
+
+    .chips-rail {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-right: 28px;
+      height: 100%;
+    }
+
+    .chips-rail::-webkit-scrollbar { display: none; }
+
+    .prof-chip {
+      scroll-snap-align: start;
+      flex-shrink: 0;
+      min-height: 48px;
+      min-width: 48px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background-color: transparent;
+      color: var(--brand-bg);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.16s ease;
+    }
+
+    .prof-chip[aria-pressed=&#34;true&#34;] {
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+      border-color: var(--brand-bg);
+      font-weight: 600;
+    }
+
+    .prof-chip:active {
+      transform: scale(0.97);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .prof-chip:hover:not([aria-pressed=&#34;true&#34;]) {
+        border-color: rgba(255, 255, 255, 0.55);
+      }
+    }
+
+    .prof-chip:focus-visible,
+    .btn:focus-visible,
+    .share-btn:focus-visible,
+    .modal-close:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--demo-accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       3. INTERACTIVE DEMO ZONE (First Fold 360x640 + Mockup + Council Sections)
+       ========================================================================== */
+    .demo-zone {
+      background-color: var(--demo-bg);
+      color: var(--demo-ink);
+      transition: opacity 0.18s ease;
+    }
+
+    .demo-zone.is-swapping .demo-swap-target {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .demo-swap-target {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    /* First Fold: Fits 360x640 cleanly without pushing CTA below fold */
+    .demo-hero {
+      min-height: calc(100dvh - var(--bar-h) - var(--safe-top));
+      min-height: calc(100svh - var(--bar-h) - var(--safe-top));
+      display: flex;
+      align-items: center;
+      padding-block: 14px 20px;
+    }
+
+    .demo-hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: center;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .demo-hero {
+        padding-block: 40px;
+      }
+      .demo-hero-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 40px;
+      }
+    }
+
+    .demo-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      background-color: var(--demo-surface-alt);
+      color: var(--demo-accent);
+      border: 1px solid var(--demo-border);
+    }
+
+    .demo-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--demo-muted);
+    }
+
+    .demo-headline {
+      font-family: var(--demo-font-head);
+      font-size: clamp(1.375rem, 5.4vw, 2.65rem);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px 0;
+      text-wrap: balance;
+    }
+
+    .demo-sub {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--demo-muted);
+      margin: 0 0 14px 0;
+      max-width: 52ch;
+    }
+
+    @media (min-width: 768px) {
+      .demo-sub {
+        font-size: 16px;
+        margin-bottom: 22px;
+      }
+    }
+
+    .demo-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-demo-primary {
+      width: 100%;
+      background-color: var(--demo-accent);
+      color: var(--demo-accent-ink);
+      border-color: var(--demo-accent);
+    }
+
+    @media (min-width: 480px) {
+      .btn-demo-primary { width: auto; }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-demo-primary:hover { opacity: 0.92; }
+    }
+
+    /* CSS-Only Phone Mockup Miniature */
+    .phone-stage {
+      display: flex;
+      justify-content: center;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 248px;
+      border-radius: 22px;
+      border: 2px solid var(--demo-ink);
+      background-color: var(--demo-surface);
+      padding: 8px;
+      position: relative;
+    }
+
+    @media (min-width: 768px) {
+      .phone-frame {
+        max-width: 290px;
+        padding: 10px;
+        border-radius: 26px;
+      }
+    }
+
+    /* Landscape compact adjustment so fold stays clean */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .demo-hero {
+        min-height: auto;
+        padding-block: 16px;
+      }
+      .demo-hero-grid {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+      .phone-frame {
+        max-width: 210px;
+      }
+    }
+
+    .phone-notch {
+      width: 64px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--demo-border);
+      margin: 2px auto 8px auto;
+    }
+
+    .phone-screen {
+      border-radius: 14px;
+      border: 1px solid var(--demo-border);
+      background-color: var(--demo-bg);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid var(--demo-border);
+      padding-bottom: 6px;
+    }
+
+    .mini-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background-color: var(--demo-accent);
+      color: var(--demo-accent-ink);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .mini-id {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-id-name {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-id-reg {
+      font-size: 9px;
+      color: var(--demo-muted);
+    }
+
+    .mini-card {
+      background-color: var(--demo-surface);
+      border: 1px solid var(--demo-border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    .mini-card-title {
+      font-family: var(--demo-font-head);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 4px 0;
+    }
+
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-tag {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: var(--demo-surface-alt);
+      color: var(--demo-ink);
+    }
+
+    .mini-cta {
+      display: block;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background-color: var(--demo-accent);
+      color: var(--demo-accent-ink);
+    }
+
+    /* Demo Below-the-Fold Sections */
+    .demo-section {
+      padding-block: 36px;
+      border-top: 1px solid var(--demo-border);
+    }
+
+    @media (min-width: 768px) {
+      .demo-section { padding-block: 56px; }
+    }
+
+    .section-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--demo-accent);
+      margin: 0 0 6px 0;
+    }
+
+    .section-title {
+      font-family: var(--demo-font-head);
+      font-size: clamp(1.375rem, 3.8vw, 2rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 18px 0;
+    }
+
+    /* About + Future Photo Placeholder */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 768px) {
+      .about-grid {
+        grid-template-columns: 240px 1fr;
+        gap: 32px;
+      }
+    }
+
+    .photo-slot {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 4 / 5;
+      border-radius: var(--radius-md);
+      border: 1.5px dashed var(--demo-border);
+      background-color: var(--demo-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .photo-silhouette {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-pill);
+      background-color: var(--demo-surface-alt);
+      border: 1.5px solid var(--demo-border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .photo-silhouette::before {
+      content: &#34;&#34;;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: var(--demo-muted);
+      opacity: 0.5;
+    }
+
+    .photo-silhouette::after {
+      content: &#34;&#34;;
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 22px;
+      border-radius: 50% 50% 0 0;
+      background-color: var(--demo-muted);
+      opacity: 0.5;
+    }
+
+    .photo-slot-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--demo-muted);
+      line-height: 1.35;
+    }
+
+    /* Services &amp; Steps Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .cards-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+    }
+
+    .demo-card {
+      background-color: var(--demo-surface);
+      border: 1.5px solid var(--demo-border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .demo-card h3 {
+      font-family: var(--demo-font-head);
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .demo-card p {
+      font-size: 14px;
+      color: var(--demo-muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .step-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--demo-accent);
+      letter-spacing: 0.04em;
+    }
+
+    /* Pure CSS Map */
+    .location-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 768px) {
+      .location-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+      }
+    }
+
+    .css-map {
+      position: relative;
+      min-height: 210px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--demo-border);
+      background-color: var(--demo-surface-alt);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .css-map-streets {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--demo-border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--demo-border) 1px, transparent 1px);
+      background-size: 52px 52px;
+      opacity: 0.55;
+    }
+
+    .css-map-avenue {
+      position: absolute;
+      top: 46%;
+      left: -10%;
+      right: -10%;
+      height: 14px;
+      background-color: var(--demo-surface);
+      border-top: 1px solid var(--demo-border);
+      border-bottom: 1px solid var(--demo-border);
+      transform: rotate(-4deg);
+    }
+
+    .css-map-avenue-v {
+      position: absolute;
+      top: -10%;
+      bottom: -10%;
+      left: 48%;
+      width: 12px;
+      background-color: var(--demo-surface);
+      border-left: 1px solid var(--demo-border);
+      border-right: 1px solid var(--demo-border);
+      transform: rotate(3deg);
+    }
+
+    .css-map-pin {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pin-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background-color: var(--demo-accent);
+      border: 2px solid var(--demo-surface);
+    }
+
+    .pin-label {
+      background-color: var(--demo-surface);
+      color: var(--demo-ink);
+      border: 1.5px solid var(--demo-border);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       4. COGNITIVE SEPARATOR + COMMERCIAL SECTION (&#34;QUERO O MEU SITE&#34;)
+       ========================================================================== */
+    .zone-divider {
+      background-color: var(--brand-ink);
+      color: var(--brand-bg);
+      padding-block: 14px;
+      text-align: center;
+      border-top: 2px solid var(--brand-accent);
+      border-bottom: 2px solid var(--brand-accent);
+    }
+
+    .zone-divider p {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .brand-zone {
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+      padding-block: 44px calc(84px + var(--safe-bottom));
+    }
+
+    @media (min-width: 768px) {
+      .brand-zone {
+        padding-block: 68px calc(92px + var(--safe-bottom));
+      }
+    }
+
+    .brand-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand-accent);
+      margin: 0 0 8px 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 4.8vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0 0 12px 0;
+      text-wrap: balance;
+    }
+
+    .brand-lead {
+      font-size: 16px;
+      color: var(--brand-muted);
+      max-width: 60ch;
+      margin: 0 0 24px 0;
+    }
+
+    .proof-banner {
+      background-color: var(--brand-surface-alt);
+      border: 1.5px solid var(--brand-accent);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .proof-banner strong {
+      font-size: 15px;
+      color: var(--brand-ink);
+    }
+
+    .proof-banner span {
+      font-size: 14px;
+      color: var(--brand-muted);
+    }
+
+    .brand-subtitle {
+      font-family: var(--font-serif);
+      font-size: clamp(1.25rem, 3.2vw, 1.65rem);
+      font-weight: 700;
+      margin: 36px 0 16px 0;
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .benefit-item {
+      background-color: var(--brand-surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+
+    .benefit-item h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+    }
+
+    .benefit-item p {
+      font-size: 14px;
+      color: var(--brand-muted);
+      margin: 0;
+    }
+
+    /* Pricing Packages */
+    .packages-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 768px) {
+      .packages-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+
+    .pkg-card {
+      background-color: var(--brand-surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .pkg-card.is-featured {
+      border-color: var(--brand-accent);
+      border-width: 2px;
+      background-color: var(--brand-surface-alt);
+    }
+
+    .pkg-badge {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background-color: var(--brand-accent);
+      color: var(--brand-accent-ink);
+    }
+
+    .pkg-name {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .pkg-price {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--brand-ink);
+    }
+
+    .pkg-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--brand-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .btn-brand-primary {
+      background-color: var(--brand-accent);
+      color: var(--brand-accent-ink);
+      border-color: var(--brand-accent);
+      width: 100%;
+    }
+
+    .btn-brand-secondary {
+      background-color: var(--brand-surface);
+      color: var(--brand-ink);
+      border-color: var(--brand-border);
+      width: 100%;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-brand-primary:hover { opacity: 0.92; }
+      .btn-brand-secondary:hover { border-color: var(--brand-ink); }
+    }
+
+    /* Quick Contact Form (&gt;=16px inputs, visible labels, LGPD note) */
+    .contact-card {
+      margin-top: 36px;
+      background-color: var(--brand-surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .form-full {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--brand-ink);
+    }
+
+    .field input,
+    .field select {
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--brand-border);
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+    }
+
+    .lgpd-note {
+      font-size: 12px;
+      color: var(--brand-muted);
+      margin: 8px 0 0 0;
+      line-height: 1.45;
+    }
+
+    /* Share Box */
+    .share-box {
+      margin-top: 28px;
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--brand-border);
+      background-color: var(--brand-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .share-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .share-fallback {
+      display: none;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .share-fallback.is-visible {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .share-fallback input {
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--brand-border);
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+      width: 100%;
+    }
+
+    .brand-footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--brand-border);
+      font-size: 14px;
+      color: var(--brand-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-footer a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       5. STICKY BOTTOM BAR (Appears ONLY after leaving first fold)
+       ========================================================================== */
+    .sticky-cta {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background-color: var(--brand-ink);
+      color: var(--brand-bg);
+      border-top: 1.5px solid var(--brand-accent);
+      padding: 8px max(16px, var(--safe-right)) calc(8px + var(--safe-bottom)) max(16px, var(--safe-left));
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .sticky-cta.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sticky-cta-inner {
+      max-width: 1120px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sticky-cta-text {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+
+    .sticky-cta-btn {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      background-color: var(--brand-accent);
+      color: var(--brand-accent-ink);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       6. DEMO INTERCEPT MODAL (Zero backdrop-filter, pure opacity/transform)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(17, 28, 24, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--brand-surface);
+      color: var(--brand-ink);
+      border: 2px solid var(--brand-accent);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      transform: translateY(10px);
+      transition: transform 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0);
+    }
+
+    .modal-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brand-accent);
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      color: var(--brand-muted);
+      margin: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-close {
+      min-height: 48px;
+      background-color: transparent;
+      color: var(--brand-ink);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  ">
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (Zero frameworks, zero blurs, zero heavy shadows)
+       ========================================================================== */
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+      /* Demo Dynamic Tokens (Default: Advogado - Light) */
+      --demo-bg: #F8F9FB;
+      --demo-surface: #FFFFFF;
+      --demo-surface-alt: #EFF2F6;
+      --demo-ink: #101828;
+      --demo-muted: #475467;
+      --demo-accent: #8A5A19;
+      --demo-accent-ink: #FFFFFF;
+      --demo-border: #D0D5DD;
+      --demo-font-head: var(--font-serif);
+
+      /* Commercial Brand Tokens (Paulo Cesar Pedroso - Deep Forest & Ivory) */
+      --brand-bg: #F7F9F7;
+      --brand-surface: #FFFFFF;
+      --brand-surface-alt: #EBF1EC;
+      --brand-ink: #111C18;
+      --brand-muted: #3F5249;
+      --brand-accent: #15803D;
+      --brand-accent-ink: #FFFFFF;
+      --brand-border: #C4D3C8;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --bar-h: 56px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --demo-bg: #0E1420;
+        --demo-surface: #161F30;
+        --demo-surface-alt: #1E293B;
+        --demo-ink: #F1F5F9;
+        --demo-muted: #94A3B8;
+        --demo-accent: #D4A359;
+        --demo-accent-ink: #0E1420;
+        --demo-border: #2C3A52;
+
+        --brand-bg: #0D1512;
+        --brand-surface: #14211C;
+        --brand-surface-alt: #1A2B24;
+        --brand-ink: #ECF2EE;
+        --brand-muted: #A3B8AC;
+        --brand-accent: #4ADE80;
+        --brand-accent-ink: #09140E;
+        --brand-border: #283D34;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--demo-ink);
+      background-color: var(--demo-bg);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img, svg { display: block; max-width: 100%; }
+    button, input, select { font-family: inherit; }
+    a { color: inherit; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right));
+    }
+
+    @media (min-width: 768px) {
+      .container { padding-inline: 28px; }
+    }
+
+    /* ==========================================================================
+       2. TOP DEMO SWITCHER BAR (Max 56px height + safe-area, scroll-snap + fade)
+       ========================================================================== */
+    .demo-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--brand-ink);
+      color: var(--brand-bg);
+      border-bottom: 1px solid var(--brand-border);
+      padding-top: var(--safe-top);
+    }
+
+    .demo-bar-inner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--bar-h);
+      max-height: var(--bar-h);
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-left: max(12px, var(--safe-left));
+      padding-right: max(4px, var(--safe-right));
+      position: relative;
+    }
+
+    .demo-bar-label {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      max-width: 82px;
+    }
+
+    @media (min-width: 640px) {
+      .demo-bar-label {
+        max-width: none;
+        font-size: 12px;
+      }
+    }
+
+    .chips-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: var(--bar-h);
+      display: flex;
+      align-items: center;
+    }
+
+    .chips-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      background: linear-gradient(to right, transparent, var(--brand-ink));
+    }
+
+    .chips-rail {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-right: 28px;
+      height: 100%;
+    }
+
+    .chips-rail::-webkit-scrollbar { display: none; }
+
+    .prof-chip {
+      scroll-snap-align: start;
+      flex-shrink: 0;
+      min-height: 48px;
+      min-width: 48px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background-color: transparent;
+      color: var(--brand-bg);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.16s ease;
+    }
+
+    .prof-chip[aria-pressed="true"] {
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+      border-color: var(--brand-bg);
+      font-weight: 600;
+    }
+
+    .prof-chip:active {
+      transform: scale(0.97);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .prof-chip:hover:not([aria-pressed="true"]) {
+        border-color: rgba(255, 255, 255, 0.55);
+      }
+    }
+
+    .prof-chip:focus-visible,
+    .btn:focus-visible,
+    .share-btn:focus-visible,
+    .modal-close:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--demo-accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       3. INTERACTIVE DEMO ZONE (First Fold 360x640 + Mockup + Council Sections)
+       ========================================================================== */
+    .demo-zone {
+      background-color: var(--demo-bg);
+      color: var(--demo-ink);
+      transition: opacity 0.18s ease;
+    }
+
+    .demo-zone.is-swapping .demo-swap-target {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .demo-swap-target {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    /* First Fold: Fits 360x640 cleanly without pushing CTA below fold */
+    .demo-hero {
+      min-height: calc(884px - var(--bar-h) - var(--safe-top));
+      min-height: calc(884px - var(--bar-h) - var(--safe-top));
+      display: flex;
+      align-items: center;
+      padding-block: 14px 20px;
+    }
+
+    .demo-hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: center;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .demo-hero {
+        padding-block: 40px;
+      }
+      .demo-hero-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 40px;
+      }
+    }
+
+    .demo-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      background-color: var(--demo-surface-alt);
+      color: var(--demo-accent);
+      border: 1px solid var(--demo-border);
+    }
+
+    .demo-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--demo-muted);
+    }
+
+    .demo-headline {
+      font-family: var(--demo-font-head);
+      font-size: clamp(1.375rem, 5.4vw, 2.65rem);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px 0;
+      text-wrap: balance;
+    }
+
+    .demo-sub {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--demo-muted);
+      margin: 0 0 14px 0;
+      max-width: 52ch;
+    }
+
+    @media (min-width: 768px) {
+      .demo-sub {
+        font-size: 16px;
+        margin-bottom: 22px;
+      }
+    }
+
+    .demo-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-demo-primary {
+      width: 100%;
+      background-color: var(--demo-accent);
+      color: var(--demo-accent-ink);
+      border-color: var(--demo-accent);
+    }
+
+    @media (min-width: 480px) {
+      .btn-demo-primary { width: auto; }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-demo-primary:hover { opacity: 0.92; }
+    }
+
+    /* CSS-Only Phone Mockup Miniature */
+    .phone-stage {
+      display: flex;
+      justify-content: center;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 248px;
+      border-radius: 22px;
+      border: 2px solid var(--demo-ink);
+      background-color: var(--demo-surface);
+      padding: 8px;
+      position: relative;
+    }
+
+    @media (min-width: 768px) {
+      .phone-frame {
+        max-width: 290px;
+        padding: 10px;
+        border-radius: 26px;
+      }
+    }
+
+    /* Landscape compact adjustment so fold stays clean */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .demo-hero {
+        min-height: auto;
+        padding-block: 16px;
+      }
+      .demo-hero-grid {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+      .phone-frame {
+        max-width: 210px;
+      }
+    }
+
+    .phone-notch {
+      width: 64px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--demo-border);
+      margin: 2px auto 8px auto;
+    }
+
+    .phone-screen {
+      border-radius: 14px;
+      border: 1px solid var(--demo-border);
+      background-color: var(--demo-bg);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid var(--demo-border);
+      padding-bottom: 6px;
+    }
+
+    .mini-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background-color: var(--demo-accent);
+      color: var(--demo-accent-ink);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .mini-id {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-id-name {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-id-reg {
+      font-size: 9px;
+      color: var(--demo-muted);
+    }
+
+    .mini-card {
+      background-color: var(--demo-surface);
+      border: 1px solid var(--demo-border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    .mini-card-title {
+      font-family: var(--demo-font-head);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 4px 0;
+    }
+
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-tag {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: var(--demo-surface-alt);
+      color: var(--demo-ink);
+    }
+
+    .mini-cta {
+      display: block;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background-color: var(--demo-accent);
+      color: var(--demo-accent-ink);
+    }
+
+    /* Demo Below-the-Fold Sections */
+    .demo-section {
+      padding-block: 36px;
+      border-top: 1px solid var(--demo-border);
+    }
+
+    @media (min-width: 768px) {
+      .demo-section { padding-block: 56px; }
+    }
+
+    .section-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--demo-accent);
+      margin: 0 0 6px 0;
+    }
+
+    .section-title {
+      font-family: var(--demo-font-head);
+      font-size: clamp(1.375rem, 3.8vw, 2rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 18px 0;
+    }
+
+    /* About + Future Photo Placeholder */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 768px) {
+      .about-grid {
+        grid-template-columns: 240px 1fr;
+        gap: 32px;
+      }
+    }
+
+    .photo-slot {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 4 / 5;
+      border-radius: var(--radius-md);
+      border: 1.5px dashed var(--demo-border);
+      background-color: var(--demo-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .photo-silhouette {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-pill);
+      background-color: var(--demo-surface-alt);
+      border: 1.5px solid var(--demo-border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .photo-silhouette::before {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: var(--demo-muted);
+      opacity: 0.5;
+    }
+
+    .photo-silhouette::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 22px;
+      border-radius: 50% 50% 0 0;
+      background-color: var(--demo-muted);
+      opacity: 0.5;
+    }
+
+    .photo-slot-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--demo-muted);
+      line-height: 1.35;
+    }
+
+    /* Services & Steps Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .cards-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+    }
+
+    .demo-card {
+      background-color: var(--demo-surface);
+      border: 1.5px solid var(--demo-border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .demo-card h3 {
+      font-family: var(--demo-font-head);
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .demo-card p {
+      font-size: 14px;
+      color: var(--demo-muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .step-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--demo-accent);
+      letter-spacing: 0.04em;
+    }
+
+    /* Pure CSS Map */
+    .location-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 768px) {
+      .location-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+      }
+    }
+
+    .css-map {
+      position: relative;
+      min-height: 210px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--demo-border);
+      background-color: var(--demo-surface-alt);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .css-map-streets {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--demo-border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--demo-border) 1px, transparent 1px);
+      background-size: 52px 52px;
+      opacity: 0.55;
+    }
+
+    .css-map-avenue {
+      position: absolute;
+      top: 46%;
+      left: -10%;
+      right: -10%;
+      height: 14px;
+      background-color: var(--demo-surface);
+      border-top: 1px solid var(--demo-border);
+      border-bottom: 1px solid var(--demo-border);
+      transform: rotate(-4deg);
+    }
+
+    .css-map-avenue-v {
+      position: absolute;
+      top: -10%;
+      bottom: -10%;
+      left: 48%;
+      width: 12px;
+      background-color: var(--demo-surface);
+      border-left: 1px solid var(--demo-border);
+      border-right: 1px solid var(--demo-border);
+      transform: rotate(3deg);
+    }
+
+    .css-map-pin {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pin-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background-color: var(--demo-accent);
+      border: 2px solid var(--demo-surface);
+    }
+
+    .pin-label {
+      background-color: var(--demo-surface);
+      color: var(--demo-ink);
+      border: 1.5px solid var(--demo-border);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       4. COGNITIVE SEPARATOR + COMMERCIAL SECTION ("QUERO O MEU SITE")
+       ========================================================================== */
+    .zone-divider {
+      background-color: var(--brand-ink);
+      color: var(--brand-bg);
+      padding-block: 14px;
+      text-align: center;
+      border-top: 2px solid var(--brand-accent);
+      border-bottom: 2px solid var(--brand-accent);
+    }
+
+    .zone-divider p {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .brand-zone {
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+      padding-block: 44px calc(84px + var(--safe-bottom));
+    }
+
+    @media (min-width: 768px) {
+      .brand-zone {
+        padding-block: 68px calc(92px + var(--safe-bottom));
+      }
+    }
+
+    .brand-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand-accent);
+      margin: 0 0 8px 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 4.8vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0 0 12px 0;
+      text-wrap: balance;
+    }
+
+    .brand-lead {
+      font-size: 16px;
+      color: var(--brand-muted);
+      max-width: 60ch;
+      margin: 0 0 24px 0;
+    }
+
+    .proof-banner {
+      background-color: var(--brand-surface-alt);
+      border: 1.5px solid var(--brand-accent);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .proof-banner strong {
+      font-size: 15px;
+      color: var(--brand-ink);
+    }
+
+    .proof-banner span {
+      font-size: 14px;
+      color: var(--brand-muted);
+    }
+
+    .brand-subtitle {
+      font-family: var(--font-serif);
+      font-size: clamp(1.25rem, 3.2vw, 1.65rem);
+      font-weight: 700;
+      margin: 36px 0 16px 0;
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .benefit-item {
+      background-color: var(--brand-surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+
+    .benefit-item h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+    }
+
+    .benefit-item p {
+      font-size: 14px;
+      color: var(--brand-muted);
+      margin: 0;
+    }
+
+    /* Pricing Packages */
+    .packages-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 768px) {
+      .packages-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+
+    .pkg-card {
+      background-color: var(--brand-surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .pkg-card.is-featured {
+      border-color: var(--brand-accent);
+      border-width: 2px;
+      background-color: var(--brand-surface-alt);
+    }
+
+    .pkg-badge {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background-color: var(--brand-accent);
+      color: var(--brand-accent-ink);
+    }
+
+    .pkg-name {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .pkg-price {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--brand-ink);
+    }
+
+    .pkg-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--brand-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .btn-brand-primary {
+      background-color: var(--brand-accent);
+      color: var(--brand-accent-ink);
+      border-color: var(--brand-accent);
+      width: 100%;
+    }
+
+    .btn-brand-secondary {
+      background-color: var(--brand-surface);
+      color: var(--brand-ink);
+      border-color: var(--brand-border);
+      width: 100%;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-brand-primary:hover { opacity: 0.92; }
+      .btn-brand-secondary:hover { border-color: var(--brand-ink); }
+    }
+
+    /* Quick Contact Form (>=16px inputs, visible labels, LGPD note) */
+    .contact-card {
+      margin-top: 36px;
+      background-color: var(--brand-surface);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .form-full {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--brand-ink);
+    }
+
+    .field input,
+    .field select {
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--brand-border);
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+    }
+
+    .lgpd-note {
+      font-size: 12px;
+      color: var(--brand-muted);
+      margin: 8px 0 0 0;
+      line-height: 1.45;
+    }
+
+    /* Share Box */
+    .share-box {
+      margin-top: 28px;
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--brand-border);
+      background-color: var(--brand-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .share-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .share-fallback {
+      display: none;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .share-fallback.is-visible {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .share-fallback input {
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--brand-border);
+      background-color: var(--brand-bg);
+      color: var(--brand-ink);
+      width: 100%;
+    }
+
+    .brand-footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--brand-border);
+      font-size: 14px;
+      color: var(--brand-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-footer a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       5. STICKY BOTTOM BAR (Appears ONLY after leaving first fold)
+       ========================================================================== */
+    .sticky-cta {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background-color: var(--brand-ink);
+      color: var(--brand-bg);
+      border-top: 1.5px solid var(--brand-accent);
+      padding: 8px max(16px, var(--safe-right)) calc(8px + var(--safe-bottom)) max(16px, var(--safe-left));
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .sticky-cta.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sticky-cta-inner {
+      max-width: 1120px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sticky-cta-text {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+
+    .sticky-cta-btn {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      background-color: var(--brand-accent);
+      color: var(--brand-accent-ink);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       6. DEMO INTERCEPT MODAL (Zero backdrop-filter, pure opacity/transform)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(17, 28, 24, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--brand-surface);
+      color: var(--brand-ink);
+      border: 2px solid var(--brand-accent);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      transform: translateY(10px);
+      transition: transform 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0);
+    }
+
+    .modal-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brand-accent);
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      color: var(--brand-muted);
+      margin: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-close {
+      min-height: 48px;
+      background-color: transparent;
+      color: var(--brand-ink);
+      border: 1.5px solid var(--brand-border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DE DEMONSTRAÇÃO (Máx. 56px + safe-area) -->
+  <header class="demo-bar" aria-label="Seletor de profissão de demonstração">
+    <div class="demo-bar-inner">
+      <span class="demo-bar-label">Veja como ficaria:</span>
+      <div class="chips-wrap">
+        <div class="chips-rail" id="prof-chips" role="group" aria-label="Escolha uma profissão">
+          <button type="button" class="prof-chip" data-prof="advogado" aria-pressed="true">Advogado</button>
+          <button type="button" class="prof-chip" data-prof="engenheiro" aria-pressed="false">Engenheiro</button>
+          <button type="button" class="prof-chip" data-prof="fisioterapeuta" aria-pressed="false">Fisioterapeuta</button>
+          <button type="button" class="prof-chip" data-prof="personal" aria-pressed="false">Personal</button>
+          <button type="button" class="prof-chip" data-prof="nutricionista" aria-pressed="false">Nutricionista</button>
+          <button type="button" class="prof-chip" data-prof="psicologo" aria-pressed="false">Psicólogo</button>
+          <button type="button" class="prof-chip" data-prof="arquiteto" aria-pressed="false">Arquiteto</button>
+          <button type="button" class="prof-chip" data-prof="contador" aria-pressed="false">Contador</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         ZONA 1: SITE DE EXEMPLO INTERATIVO
+         ====================================================================== -->
+    <div id="demo-zone" class="demo-zone">
+      <!-- PRIMEIRA DOBRA (360x640 impecável) -->
+      <section id="demo-hero" class="demo-hero">
+        <div class="container">
+          <div class="demo-hero-grid demo-swap-target">
+            <div>
+              <div class="demo-meta-row">
+                <span class="demo-pill" id="d-council">ADVOCACIA · OAB/RS 00.000</span>
+                <span class="demo-name" id="d-name">Dra. Camila Duarte</span>
+              </div>
+              <h1 class="demo-headline" id="d-headline">Orientação jurídica clara para proteger seu patrimônio e sua família.</h1>
+              <p class="demo-sub" id="d-sub">Atendimento consultivo e contencioso em Direito Civil e de Família, com agendamento organizado e linguagem acessível.</p>
+              <div class="demo-cta-row">
+                <button type="button" class="btn btn-demo-primary js-demo-wa">Agendar pelo WhatsApp</button>
+              </div>
+            </div>
+
+            <!-- Mockup de celular desenhado em CSS puro -->
+            <div class="phone-stage" aria-hidden="true">
+              <div class="phone-frame">
+                <div class="phone-notch"></div>
+                <div class="phone-screen">
+                  <div class="mini-top">
+                    <div class="mini-avatar" id="m-initials">CD</div>
+                    <div class="mini-id">
+                      <div class="mini-id-name" id="m-name">Dra. Camila Duarte</div>
+                      <div class="mini-id-reg" id="m-council">OAB/RS 00.000</div>
+                    </div>
+                  </div>
+                  <div class="mini-card">
+                    <div class="mini-card-title" id="m-title">Direito Civil &amp; Família</div>
+                    <div class="mini-tags" id="m-tags">
+                      <span class="mini-tag">Inventários</span>
+                      <span class="mini-tag">Contratos</span>
+                      <span class="mini-tag">Família</span>
+                    </div>
+                  </div>
+                  <div class="mini-cta">Agendar pelo WhatsApp</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SOBRE + ESPAÇO RESERVADO PARA FOTO -->
+      <section class="demo-section">
+        <div class="container demo-swap-target">
+          <p class="section-eyebrow">Apresentação (Exemplo)</p>
+          <h2 class="section-title" id="d-about-title">Atendimento direto, sem intermediários</h2>
+          <div class="about-grid">
+            <div class="photo-slot" role="img" aria-label="Espaço reservado para sua foto profissional futura">
+              <div class="photo-silhouette"></div>
+              <span class="photo-slot-label">Espaço reservado para sua foto profissional</span>
+            </div>
+            <div>
+              <p id="d-about-text" style="margin-top:0; max-width:58ch; color:var(--demo-muted);">
+                Com atuação pautada pela ética profissional e pela clareza técnica, cada atendimento começa com uma escuta atenta para explicar caminhos possíveis, prazos e documentos necessários antes de qualquer decisão.
+              </p>
+              <p id="d-ethics-note" style="font-size:13px; color:var(--demo-muted); margin-bottom:0;">
+                Conteúdo informativo em conformidade com as normas do conselho profissional.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ÁREAS DE ATUAÇÃO -->
+      <section class="demo-section">
+        <div class="container demo-swap-target">
+          <p class="section-eyebrow">Serviços (Exemplo)</p>
+          <h2 class="section-title">Como posso ajudar</h2>
+          <div class="cards-grid" id="d-services">
+            <article class="demo-card">
+              <h3>Direito de Família e Sucessões</h3>
+              <p>Assessoria em inventários, partilhas, guarda e acordos extrajudiciais com foco em resolução tranquila.</p>
+            </article>
+            <article class="demo-card">
+              <h3>Contratos e Patrimônio</h3>
+              <p>Elaboração e revisão preventiva de contratos residenciais, comerciais e prestação de serviços.</p>
+            </article>
+            <article class="demo-card">
+              <h3>Consultoria Preventiva</h3>
+              <p>Análise documental prévia para reduzir riscos antes da assinatura de negócios importantes.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMO FUNCIONA -->
+      <section class="demo-section">
+        <div class="container demo-swap-target">
+          <p class="section-eyebrow">Fluxo de Atendimento (Exemplo)</p>
+          <h2 class="section-title">Do primeiro contato à orientação</h2>
+          <div class="cards-grid">
+            <article class="demo-card">
+              <span class="step-num">PASSO 01</span>
+              <h3>Contato inicial</h3>
+              <p>Você envia sua dúvida pelo WhatsApp e escolhe o melhor horário para atendimento presencial ou online.</p>
+            </article>
+            <article class="demo-card">
+              <span class="step-num">PASSO 02</span>
+              <h3>Análise do cenário</h3>
+              <p>Avaliamos os detalhes do seu caso com sigilo, objetividade e lista clara de documentos.</p>
+            </article>
+            <article class="demo-card">
+              <span class="step-num">PASSO 03</span>
+              <h3>Encaminhamento seguro</h3>
+              <p>Você recebe um plano de ação transparente para decidir com tranquilidade os próximos passos.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOCALIZAÇÃO + MAPA EM CSS PURO -->
+      <section class="demo-section">
+        <div class="container demo-swap-target">
+          <p class="section-eyebrow">Localização e Horários (Exemplo)</p>
+          <h2 class="section-title">Atendimento presencial e online</h2>
+          <div class="location-grid">
+            <div class="css-map" aria-label="Mapa ilustrativo desenhado em CSS">
+              <div class="css-map-streets"></div>
+              <div class="css-map-avenue"></div>
+              <div class="css-map-avenue-v"></div>
+              <div class="css-map-pin">
+                <div class="pin-dot"></div>
+                <div class="pin-label" id="d-map-label">Centro · Consultório Exemplo</div>
+              </div>
+            </div>
+            <div class="demo-card" style="justify-content:center;">
+              <h3 id="d-loc-title">Escritório Central</h3>
+              <p id="d-loc-addr">Av. Principal, 420, Sala 302 · Centro</p>
+              <p id="d-loc-hours">Segunda a sexta, das 08h30 às 18h00 (com hora marcada).</p>
+              <div style="margin-top:8px;">
+                <button type="button" class="btn btn-demo-primary js-demo-wa">Agendar pelo WhatsApp</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======================================================================
+         DIVISOR COGNITIVO INEQUÍVOCO
+         ====================================================================== -->
+    <div class="zone-divider" role="separator">
+      <div class="container">
+        <p>Fim da demonstração interativa · Abaixo você fala direto com Paulo Cesar Pedroso</p>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         ZONA 2: SEÇÃO COMERCIAL REAL ("QUERO O MEU SITE")
+         ====================================================================== -->
+    <section id="quero-meu-site" class="brand-zone" aria-labelledby="brand-heading">
+      <div class="container">
+        <p class="brand-eyebrow">Criação sob medida · Paulo Cesar Pedroso · Marau/RS</p>
+        <h2 id="brand-heading" class="brand-title">Gostou da experiência? Tenha um site assim com o seu nome.</h2>
+        <p class="brand-lead">
+          Desenvolvo páginas rápidas, elegantes e diretas ao ponto para profissionais autônomos que precisam passar confiança nos primeiros 3 segundos pelo celular.
+        </p>
+
+        <div class="proof-banner">
+          <strong>Esta própria página é a prova</strong>
+          <span>Zero imagens pesadas, zero travamentos no 4G e carregamento instantâneo até em celulares Android simples — exatamente como será o seu site oficial.</span>
+        </div>
+
+        <h3 class="brand-subtitle">Por que funciona no WhatsApp e no Google</h3>
+        <div class="benefits-grid">
+          <div class="benefit-item">
+            <h3>Abre na hora no 4G</h3>
+            <p>Código limpo e enxuto para seu cliente não desistir esperando a página carregar.</p>
+          </div>
+          <div class="benefit-item">
+            <h3>Feito para o polegar</h3>
+            <p>Botões grandes, leitura confortável ao sol e contato direto para o seu WhatsApp.</p>
+          </div>
+          <div class="benefit-item">
+            <h3>Respeita o seu Conselho</h3>
+            <p>Texto sóbrio e ético para OAB, CREA, COFFITO, CREF, CFN, CFP, CAU e CRC.</p>
+          </div>
+          <div class="benefit-item">
+            <h3>Sem mensalidade de plataforma</h3>
+            <p>Você não fica refém de construtores lentos ou painéis complicados para atualizar seus dados.</p>
+          </div>
+        </div>
+
+        <h3 class="brand-subtitle">Escolha o pacote ideal para o seu momento</h3>
+        <div class="packages-grid">
+          <article class="pkg-card">
+            <h4 class="pkg-name">Essencial</h4>
+            <div class="pkg-price">R$ ___</div>
+            <ul class="pkg-list">
+              <li>Cartão digital de página única</li>
+              <li>Apresentação, áreas de atuação e WhatsApp direto</li>
+              <li>Espaço para foto profissional e endereço</li>
+              <li>Modo claro/escuro automático</li>
+            </ul>
+            <a class="btn btn-brand-secondary" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Tenho%20interesse%20no%20pacote%20Essencial%20para%20meu%20site%20profissional." target="_blank" rel="noopener">Escolher Essencial</a>
+          </article>
+
+          <article class="pkg-card is-featured">
+            <span class="pkg-badge">Mais escolhido</span>
+            <h4 class="pkg-name">Profissional</h4>
+            <div class="pkg-price">R$ ___</div>
+            <ul class="pkg-list">
+              <li>Tudo do pacote Essencial</li>
+              <li>Seção de passo a passo do atendimento</li>
+              <li>Perguntas frequentes e mapa de localização</li>
+              <li>Otimização básica para buscas locais no Google</li>
+            </ul>
+            <a class="btn btn-brand-primary" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Tenho%20interesse%20no%20pacote%20Profissional%20para%20meu%20site%20profissional." target="_blank" rel="noopener">Quero o Profissional</a>
+          </article>
+
+          <article class="pkg-card">
+            <h4 class="pkg-name">Completo</h4>
+            <div class="pkg-price">R$ ___</div>
+            <ul class="pkg-list">
+              <li>Tudo do pacote Profissional</li>
+              <li>Estrutura multi-seção personalizada</li>
+              <li>Ajustes de texto alinhados ao seu conselho</li>
+              <li>Configuração de domínio próprio (.com.br)</li>
+            </ul>
+            <a class="btn btn-brand-secondary" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Tenho%20interesse%20no%20pacote%20Completo%20para%20meu%20site%20profissional." target="_blank" rel="noopener">Escolher Completo</a>
+          </article>
+        </div>
+
+        <h3 class="brand-subtitle">Como funciona em 3 passos</h3>
+        <div class="cards-grid">
+          <div class="benefit-item">
+            <span class="step-num" style="color:var(--brand-accent);">PASSO 01</span>
+            <h3>Conversa rápida</h3>
+            <p>Você me chama no WhatsApp, conta sua profissão e escolhe o pacote.</p>
+          </div>
+          <div class="benefit-item">
+            <span class="step-num" style="color:var(--brand-accent);">PASSO 02</span>
+            <h3>Envio simples</h3>
+            <p>Você envia seus dados, registro profissional e uma foto (se já tiver).</p>
+          </div>
+          <div class="benefit-item">
+            <span class="step-num" style="color:var(--brand-accent);">PASSO 03</span>
+            <h3>No ar pronto para compartilhar</h3>
+            <p>Entrego seu link rápido e testado para você colocar no WhatsApp e no cartão.</p>
+          </div>
+        </div>
+
+        <!-- Formulário rápido com campos >= 16px, labels visíveis, atributos corretos e LGPD -->
+        <div class="contact-card">
+          <h3 class="brand-subtitle" style="margin-top:0;">Prefere enviar seus dados direto para o meu WhatsApp?</h3>
+          <form id="brief-form" class="form-grid" novalidate>
+            <div class="field">
+              <label for="f-name">Seu nome completo</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" enterkeyhint="next" placeholder="Ex.: Dra. Mariana Costa" required>
+            </div>
+            <div class="field">
+              <label for="f-prof">Sua profissão</label>
+              <select id="f-prof" name="profession" enterkeyhint="next">
+                <option value="Advogado(a)">Advogado(a)</option>
+                <option value="Engenheiro(a)">Engenheiro(a)</option>
+                <option value="Fisioterapeuta">Fisioterapeuta</option>
+                <option value="Personal Trainer">Personal Trainer</option>
+                <option value="Nutricionista">Nutricionista</option>
+                <option value="Psicólogo(a)">Psicólogo(a)</option>
+                <option value="Arquiteto(a)">Arquiteto(a)</option>
+                <option value="Contador(a)">Contador(a)</option>
+                <option value="Outra profissão">Outra profissão</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-tel">Seu WhatsApp</label>
+              <input id="f-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(54) 99999-9999" required>
+            </div>
+            <div class="field">
+              <label for="f-email">Seu e-mail</label>
+              <input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="voce@seudominio.com.br">
+            </div>
+            <div class="form-full">
+              <button type="submit" class="btn btn-brand-primary">Enviar pelo WhatsApp</button>
+              <p class="lgpd-note">
+                <strong>Nota de LGPD:</strong> Seus dados não ficam armazenados neste site. Ao clicar acima, as informações preenchidas apenas montam a mensagem inicial no seu próprio WhatsApp para atendimento direto com Paulo Cesar Pedroso.
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <!-- Compartilhar com fallback em 3 níveis -->
+        <div class="share-box">
+          <strong>Conhece outro profissional que precisa de um site assim?</strong>
+          <div class="share-row">
+            <button type="button" id="share-btn" class="btn btn-brand-secondary share-btn" style="width:auto;">Compartilhar este cartão</button>
+            <span id="share-status" role="status" aria-live="polite" style="font-size:14px; color:var(--brand-accent); font-weight:600;"></span>
+          </div>
+          <div id="share-fallback" class="share-fallback">
+            <label for="share-url-input" style="font-size:13px; font-weight:600;">Copie o link abaixo:</label>
+            <input id="share-url-input" type="text" readonly value>
+          </div>
+        </div>
+
+        <footer class="brand-footer">
+          <div>
+            <strong>Paulo Cesar Pedroso</strong> · Marau/RS
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:16px;">
+            <a href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Vi%20seu%20cart%C3%A3o%20digital%20e%20quero%20fazer%20meu%20site." target="_blank" rel="noopener">WhatsApp: (54) 99263-7981</a>
+            <a href="mailto:pclpedroso@gmail.com">pclpedroso@gmail.com</a>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- BARRA FIXA INFERIOR DISCRETA (Só aparece após sair da 1ª tela) -->
+  <aside id="sticky-cta" class="sticky-cta" aria-label="Atalho comercial">
+    <div class="sticky-cta-inner">
+      <span class="sticky-cta-text">Quer um site rápido assim?</span>
+      <a class="sticky-cta-btn" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Gostei%20da%20demonstra%C3%A7%C3%A3o%20e%20quero%20meu%20site." target="_blank" rel="noopener">Quero meu site</a>
+    </div>
+  </aside>
+
+  <!-- MODAL DE DEMONSTRAÇÃO (Intercepta WhatsApp fictício) -->
+  <div id="demo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-dialog">
+      <span class="modal-tag">Site de Exemplo Interativo</span>
+      <h2 id="modal-title" class="modal-title">Isto é uma demonstração. Quer um igual para você?</h2>
+      <p class="modal-body">
+        No seu site oficial, este botão abre direto o seu WhatsApp profissional para agendamento com seus clientes.
+      </p>
+      <div class="modal-actions">
+        <a class="btn btn-brand-primary" href="https://wa.me/5554992637981?text=Ol%C3%A1%20Paulo!%20Testei%20o%20site%20de%20exemplo%20e%20quero%20um%20igual%20para%20mim." target="_blank" rel="noopener">Falar com Paulo no WhatsApp</a>
+        <button type="button" id="modal-close-btn" class="modal-close">Continuar vendo o exemplo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var PROFESSIONS = {
+        advogado: {
+          council: 'ADVOCACIA · OAB/RS 00.000',
+          name: 'Dra. Camila Duarte',
+          initials: 'CD',
+          headline: 'Orientação jurídica clara para proteger seu patrimônio e sua família.',
+          sub: 'Atendimento consultivo e contencioso em Direito Civil e de Família, com agendamento organizado e linguagem acessível.',
+          miniTitle: 'Direito Civil & Família',
+          tags: ['Inventários', 'Contratos', 'Família'],
+          aboutTitle: 'Atendimento direto, sem intermediários',
+          aboutText: 'Com atuação pautada pela ética profissional e pela clareza técnica, cada atendimento começa com uma escuta atenta para explicar caminhos possíveis, prazos e documentos necessários antes de qualquer decisão.',
+          ethics: 'Conteúdo informativo em conformidade com o Provimento nº 205/2021 da OAB.',
+          services: [
+            ['Direito de Família e Sucessões', 'Assessoria em inventários, partilhas, guarda e acordos extrajudiciais com foco em resolução tranquila.'],
+            ['Contratos e Patrimônio', 'Elaboração e revisão preventiva de contratos residenciais, comerciais e prestação de serviços.'],
+            ['Consultoria Preventiva', 'Análise documental prévia para reduzir riscos antes da assinatura de negócios importantes.']
+          ],
+          mapLabel: 'Centro · Escritório Exemplo',
+          locTitle: 'Escritório Central',
+          locAddr: 'Av. Principal, 420, Sala 302 · Centro',
+          light: { bg: '#F8F9FB', surf: '#FFFFFF', alt: '#EFF2F6', ink: '#101828', muted: '#475467', acc: '#8A5A19', accInk: '#FFFFFF', brd: '#D0D5DD' },
+          dark:  { bg: '#0E1420', surf: '#161F30', alt: '#1E293B', ink: '#F1F5F9', muted: '#94A3B8', acc: '#D4A359', accInk: '#0E1420', brd: '#2C3A52' },
+          fontHead: 'var(--font-serif)'
+        },
+        engenheiro: {
+          council: 'ENGENHARIA CIVIL · CREA/RS 000.000',
+          name: 'Eng. Rafael Bastos',
+          initials: 'RB',
+          headline: 'Projetos estruturais, laudos e regularizações com rigor técnico.',
+          sub: 'Acompanhamento de obras residenciais e comerciais, vistorias técnicas e emissão de ART com transparência.',
+          miniTitle: 'Engenharia & Laudos',
+          tags: ['Laudos', 'Projetos', 'ART'],
+          aboutTitle: 'Precisão técnica do projeto à entrega',
+          aboutText: 'Atuação focada em segurança estrutural, conformidade com normas da ABNT e previsibilidade de custos para obras, reformas e regularizações imobiliárias.',
+          ethics: 'Atividades técnicas exercidas sob responsabilidade registrada no CREA.',
+          services: [
+            ['Laudos e Vistorias Técnicas', 'Inspeção predial, identificação de patologias construtivas e pareceres fundamentados.'],
+            ['Projetos Estruturais', 'Dimensionamento estrutural residencial e comercial compatibilizado com arquitetura e instalações.'],
+            ['Regularização e Reformas', 'Laudos de reforma (NBR 16280), aprovações municipais e acompanhamento de execução.']
+          ],
+          mapLabel: 'Centro · Escritório Técnico',
+          locTitle: 'Escritório Técnico',
+          locAddr: 'Rua das Indústrias, 185, Sala 04 · Centro',
+          light: { bg: '#F7F8FA', surf: '#FFFFFF', alt: '#EAEFF5', ink: '#141B24', muted: '#4B5563', acc: '#1D4ED8', accInk: '#FFFFFF', brd: '#CBD5E1' },
+          dark:  { bg: '#11161D', surf: '#19212C', alt: '#222D3D', ink: '#E2E8F0', muted: '#94A3B8', acc: '#60A5FA', accInk: '#0B121C', brd: '#334155' },
+          fontHead: 'var(--font-sans)'
+        },
+        fisioterapeuta: {
+          council: 'FISIOTERAPIA · CREFITO-5 000000-F',
+          name: 'Dr. Lucas Medeiros',
+          initials: 'LM',
+          headline: 'Reabilitação funcional baseada em avaliação individual e movimento.',
+          sub: 'Atendimento em fisioterapia ortopédica, dor crônica e recuperação pós-operatória com sessões personalizadas.',
+          miniTitle: 'Reabilitação & Ortopedia',
+          tags: ['Ortopedia', 'Coluna', 'Pós-op'],
+          aboutTitle: 'Cuidado individualizado em cada sessão',
+          aboutText: 'Cada plano terapêutico parte de uma avaliação cinético-funcional detalhada, respeitando o ritmo de recuperação do paciente e as diretrizes éticas da fisioterapia.',
+          ethics: 'Atendimento em conformidade com as normas do COFFITO/CREFITO.',
+          services: [
+            ['Fisioterapia Ortopédica', 'Tratamento conservador para lesões articulares, tendinopatias e dores na coluna vertebral.'],
+            ['Reabilitação Pós-Operatória', 'Protocolos graduais de ganho de mobilidade e força após cirurgias ortopédicas.'],
+            ['Prevenção e Ergonomia', 'Orientação postural e exercícios funcionais para rotina de trabalho e atividade física.']
+          ],
+          mapLabel: 'Clínica · Bairro Jardim',
+          locTitle: 'Consultório de Reabilitação',
+          locAddr: 'Rua Sete de Setembro, 610 · Sala 102',
+          light: { bg: '#F5F9F8', surf: '#FFFFFF', alt: '#E6F2F0', ink: '#122321', muted: '#435B57', acc: '#0F766E', accInk: '#FFFFFF', brd: '#C2D9D5' },
+          dark:  { bg: '#0E1A18', surf: '#152623', alt: '#1D332F', ink: '#E6F2F0', muted: '#99B8B2', acc: '#2DD4BF', accInk: '#091A17', brd: '#2A4742' },
+          fontHead: 'var(--font-sans)'
+        },
+        personal: {
+          council: 'EDUCAÇÃO FÍSICA · CREF 000000-G/RS',
+          name: 'Prof. Thiago Alencar',
+          initials: 'TA',
+          headline: 'Treinamento personalizado para sua rotina, com técnica e constância.',
+          sub: 'Prescrição individual de treinos de força, condicionamento e mobilidade, presencial ou consultoria online.',
+          miniTitle: 'Treinamento & Força',
+          tags: ['Força', 'Mobilidade', 'Online'],
+          aboutTitle: 'Treino planejado para a sua realidade',
+          aboutText: 'Avaliação física inicial, ajuste de carga progressivo e acompanhamento próximo da execução dos movimentos para evolução segura e sustentável.',
+          ethics: 'Prescrição exclusiva por profissional habilitado no sistema CONFEF/CREF.',
+          services: [
+            ['Treinamento Presencial', 'Acompanhamento individual com foco em técnica de execução, força e prevenção de lesões.'],
+            ['Consultoria Online', 'Planilha estruturada conforme seus equipamentos disponíveis e revisão periódica por vídeo.'],
+            ['Condicionamento e Mobilidade', 'Programas para iniciantes, retomada de rotina ativa e melhora da capacidade funcional.']
+          ],
+          mapLabel: 'Estúdio · Área Central',
+          locTitle: 'Estúdio de Treinamento',
+          locAddr: 'Av. Brasil, 890 · Térreo',
+          light: { bg: '#FAF7F5', surf: '#FFFFFF', alt: '#F3EAE4', ink: '#1A1615', muted: '#574C49', acc: '#C2410C', accInk: '#FFFFFF', brd: '#DFCFC6' },
+          dark:  { bg: '#141110', surf: '#1F1A18', alt: '#2B2320', ink: '#F5EFEA', muted: '#BCAFA8', acc: '#FB923C', accInk: '#1A100A', brd: '#3E332E' },
+          fontHead: 'var(--font-sans)'
+        },
+        nutricionista: {
+          council: 'NUTRIÇÃO · CRN-2 00000',
+          name: 'Dra. Marina Silveira',
+          initials: 'MS',
+          headline: 'Alimentação possível e planejada para a sua saúde e rotina.',
+          sub: 'Consultas presenciais e por teleatendimento com foco em nutrição clínica, educação alimentar e bem-estar.',
+          miniTitle: 'Nutrição Clínica',
+          tags: ['Clínica', 'Rotina', 'Teleconsulta'],
+          aboutTitle: 'Plano alimentar sem radicalismos',
+          aboutText: 'O acompanhamento nutricional respeita suas preferências culturais, horários e orçamento, construindo hábitos sustentáveis com base em evidências científicas.',
+          ethics: 'Atendimento ético em conformidade com o Código de Ética do CFN.',
+          services: [
+            ['Nutrição Clínica Individual', 'Avaliação nutricional completa e plano alimentar adaptado às suas necessidades clínicas.'],
+            ['Reeducação Alimentar', 'Estratégias práticas para organização de refeições, compras e leitura de rótulos.'],
+            ['Acompanhamento Online', 'Consultas por videochamada com suporte entre retornos para tirar dúvidas do dia a dia.']
+          ],
+          mapLabel: 'Consultório · Centro',
+          locTitle: 'Consultório de Nutrição',
+          locAddr: 'Rua Borges de Medeiros, 310, Sala 205',
+          light: { bg: '#F9F8F3', surf: '#FFFFFF', alt: '#EEF0E4', ink: '#1E2118', muted: '#4F5544', acc: '#4D7C0F', accInk: '#FFFFFF', brd: '#D4D9C5' },
+          dark:  { bg: '#151711', surf: '#1E2218', alt: '#282E20', ink: '#F2F4EC', muted: '#AEB59F', acc: '#A3E635', accInk: '#141A09', brd: '#39422D' },
+          fontHead: 'var(--font-serif)'
+        },
+        psicologo: {
+          council: 'PSICOLOGIA · CRP 07/00000',
+          name: 'Dra. Beatriz Fontana',
+          initials: 'BF',
+          headline: 'Escuta qualificada e acolhimento para lidar com suas demandas.',
+          sub: 'Psicoterapia individual para adultos em abordagem cognitivo-comportamental, presencial e online.',
+          miniTitle: 'Psicologia Clínica',
+          tags: ['Adultos', 'TCC', 'Online'],
+          aboutTitle: 'Um espaço seguro, sigiloso e ético',
+          aboutText: 'As sessões oferecem um ambiente reservado para compreender padrões emocionais, fortalecer recursos pessoais e enfrentar fases de transição com autonomia.',
+          ethics: 'Atendimento regido pelo Código de Ética Profissional do Psicólogo (CFP).',
+          services: [
+            ['Psicoterapia Individual', 'Sessões semanais de 50 minutos voltadas ao autoconhecimento e manejo emocional.'],
+            ['Atendimento Online', 'Consultas por plataforma segura para brasileiros no país ou no exterior, com total sigilo.'],
+            ['Ansiedade e Estresse Laboral', 'Estratégias baseadas em evidências para lidar com sobrecarga e tomada de decisões.']
+          ],
+          mapLabel: 'Consultório · Sala Reservada',
+          locTitle: 'Consultório de Psicologia',
+          locAddr: 'Rua Independência, 512, Sala 401',
+          light: { bg: '#FAF7F8', surf: '#FFFFFF', alt: '#F2EAF0', ink: '#21171D', muted: '#594752', acc: '#7E22CE', accInk: '#FFFFFF', brd: '#DFCFE0' },
+          dark:  { bg: '#171115', surf: '#221920', alt: '#2E222B', ink: '#F3ECF0', muted: '#BFAEB9', acc: '#C084FC', accInk: '#1A0D24', brd: '#443340' },
+          fontHead: 'var(--font-serif)'
+        },
+        arquiteto: {
+          council: 'ARQUITETURA · CAU/RS A00000-0',
+          name: 'Arq. Henrique Moura',
+          initials: 'HM',
+          headline: 'Espaços funcionais, iluminados e pensados para durar.',
+          sub: 'Projetos residenciais, reformas e design de interiores com detalhamento executivo e respeito ao orçamento.',
+          miniTitle: 'Arquitetura & Interiores',
+          tags: ['Residencial', 'Interiores', 'Executivo'],
+          aboutTitle: 'Arquitetura que respeita o lugar e quem mora',
+          aboutText: 'Cada projeto nasce da leitura do terreno, da insolação natural e da rotina da família, traduzido em plantas claras e especificações objetivas para obra.',
+          ethics: 'Projetos desenvolvidos com RRT emitida conforme normas do CAU.',
+          services: [
+            ['Projeto Arquitetônico', 'Estudo preliminar, anteprojeto e projeto executivo completo para casas e espaços comerciais.'],
+            ['Arquitetura de Interiores', 'Layout, marcenaria sob medida, iluminação e especificação de revestimentos.'],
+            ['Consultoria de Reforma', 'Orientação técnica antes da compra do imóvel ou do início de pequenas intervenções.']
+          ],
+          mapLabel: 'Estúdio · Centro',
+          locTitle: 'Estúdio de Arquitetura',
+          locAddr: 'Rua Júlio de Castilhos, 740, Sala 08',
+          light: { bg: '#F6F5F2', surf: '#FFFFFF', alt: '#ECEAE3', ink: '#1C1B19', muted: '#54514B', acc: '#854D0E', accInk: '#FFFFFF', brd: '#D6D2C7' },
+          dark:  { bg: '#141311', surf: '#1E1C19', alt: '#292622', ink: '#EFECE6', muted: '#B5B0A6', acc: '#EAB308', accInk: '#1A1606', brd: '#3E3A33' },
+          fontHead: 'var(--font-serif)'
+        },
+        contador: {
+          council: 'CONTABILIDADE · CRC/RS 000000/O-0',
+          name: 'Cont. Eduardo Vargas',
+          initials: 'EV',
+          headline: 'Contabilidade clara para você empreender sem surpresas fiscais.',
+          sub: 'Abertura de empresas, rotina fiscal para MEI, ME e profissionais liberais com atendimento próximo.',
+          miniTitle: 'Contabilidade Consultiva',
+          tags: ['ME / EPP', 'IRPF', 'Abertura'],
+          aboutTitle: 'Números organizados e decisões tranquilas',
+          aboutText: 'Atendimento consultivo que traduz obrigações fiscais e tributárias em linguagem direta, mantendo sua empresa em dia com agilidade digital.',
+          ethics: 'Serviços contábeis prestados sob registro ativo no CRC.',
+          services: [
+            ['Abertura e Enquadramento', 'Análise tributária inicial para abertura de CNPJ, escolha de CNAE e regime adequado.'],
+            ['Gestão Fiscal Mensal', 'Apuração de impostos, pró-labore, folha de pagamento e envio pontual de guias.'],
+            ['Imposto de Renda e Carnê-Leão', 'Organização anual e mensal para profissionais autônomos e investidores.']
+          ],
+          mapLabel: 'Escritório · Centro',
+          locTitle: 'Escritório Contábil',
+          locAddr: 'Av. Presidente Vargas, 290, Sala 201',
+          light: { bg: '#F6F8F7', surf: '#FFFFFF', alt: '#E6EFEA', ink: '#111C17', muted: '#42574D', acc: '#047857', accInk: '#FFFFFF', brd: '#C6D6CE' },
+          dark:  { bg: '#0D1411', surf: '#15201B', alt: '#1D2C25', ink: '#E8F0EC', muted: '#9DB3A7', acc: '#34D399', accInk: '#061A13', brd: '#2A4036' },
+          fontHead: 'var(--font-sans)'
+        }
+      };
+
+      var root = document.documentElement;
+      var demoZone = document.getElementById('demo-zone');
+      var chips = document.querySelectorAll('.prof-chip');
+      var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var currentKey = 'advogado';
+
+      function applyPalette(prof) {
+        var isDark = darkQuery && darkQuery.matches;
+        var p = isDark ? prof.dark : prof.light;
+        root.style.setProperty('--demo-bg', p.bg);
+        root.style.setProperty('--demo-surface', p.surf);
+        root.style.setProperty('--demo-surface-alt', p.alt);
+        root.style.setProperty('--demo-ink', p.ink);
+        root.style.setProperty('--demo-muted', p.muted);
+        root.style.setProperty('--demo-accent', p.acc);
+        root.style.setProperty('--demo-accent-ink', p.accInk);
+        root.style.setProperty('--demo-border', p.brd);
+        root.style.setProperty('--demo-font-head', prof.fontHead);
+      }
+
+      function renderProfession(key) {
+        var prof = PROFESSIONS[key];
+        if (!prof) return;
+        currentKey = key;
+
+        demoZone.classList.add('is-swapping');
+        window.setTimeout(function () {
+          applyPalette(prof);
+          document.getElementById('d-council').textContent = prof.council;
+          document.getElementById('d-name').textContent = prof.name;
+          document.getElementById('d-headline').textContent = prof.headline;
+          document.getElementById('d-sub').textContent = prof.sub;
+
+          document.getElementById('m-initials').textContent = prof.initials;
+          document.getElementById('m-name').textContent = prof.name;
+          document.getElementById('m-council').textContent = prof.council.split('·')[1] ? prof.council.split('·')[1].trim() : prof.council;
+          document.getElementById('m-title').textContent = prof.miniTitle;
+          document.getElementById('m-tags').innerHTML = prof.tags.map(function (t) {
+            return '<span class="mini-tag">' + t + '</span>';
+          }).join('');
+
+          document.getElementById('d-about-title').textContent = prof.aboutTitle;
+          document.getElementById('d-about-text').textContent = prof.aboutText;
+          document.getElementById('d-ethics-note').textContent = prof.ethics;
+
+          document.getElementById('d-services').innerHTML = prof.services.map(function (s) {
+            return '<article class="demo-card"><h3>' + s[0] + '</h3><p>' + s[1] + '</p></article>';
+          }).join('');
+
+          document.getElementById('d-map-label').textContent = prof.mapLabel;
+          document.getElementById('d-loc-title').textContent = prof.locTitle;
+          document.getElementById('d-loc-addr').textContent = prof.locAddr;
+
+          demoZone.classList.remove('is-swapping');
+        }, 120);
+      }
+
+      chips.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-prof');
+          if (key === currentKey) return;
+          chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          renderProfession(key);
+        });
+      });
+
+      if (darkQuery && darkQuery.addEventListener) {
+        darkQuery.addEventListener('change', function () {
+          applyPalette(PROFESSIONS[currentKey]);
+        });
+      }
+
+      // Sticky bottom CTA: appears only after leaving the first fold
+      var heroEl = document.getElementById('demo-hero');
+      var stickyEl = document.getElementById('sticky-cta');
+      if ('IntersectionObserver' in window && heroEl && stickyEl) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              stickyEl.classList.remove('is-visible');
+            } else {
+              stickyEl.classList.add('is-visible');
+            }
+          });
+        }, { threshold: 0.12 });
+        obs.observe(heroEl);
+      }
+
+      // Demo WhatsApp Intercept Modal
+      var modal = document.getElementById('demo-modal');
+      var closeBtn = document.getElementById('modal-close-btn');
+      var lastFocus = null;
+
+      function openModal() {
+        lastFocus = document.activeElement;
+        modal.hidden = false;
+        window.requestAnimationFrame(function () {
+          modal.classList.add('is-open');
+          closeBtn.focus();
+        });
+      }
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+        window.setTimeout(function () {
+          modal.hidden = true;
+          if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }, 180);
+      }
+
+      document.querySelectorAll('.js-demo-wa').forEach(function (el) {
+        el.addEventListener('click', openModal);
+      });
+
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+      });
+
+      // Quick Briefing Form -> WhatsApp
+      var form = document.getElementById('brief-form');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = (document.getElementById('f-name').value || '').trim();
+          var prof = document.getElementById('f-prof').value;
+          var tel = (document.getElementById('f-tel').value || '').trim();
+          var email = (document.getElementById('f-email').value || '').trim();
+          if (!name || !tel) {
+            if (!name) document.getElementById('f-name').focus();
+            else document.getElementById('f-tel').focus();
+            return;
+          }
+          var msg = 'Olá Paulo! Meu nome é ' + name + ' (' + prof + '). Meu WhatsApp é ' + tel + (email ? ' e e-mail ' + email : '') + '. Gostaria de fazer meu site profissional.';
+          window.open('https://wa.me/5554992637981?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+        });
+      }
+
+      // Share Button with 3-tier fallback (navigator.share -> clipboard -> selectable input)
+      var shareBtn = document.getElementById('share-btn');
+      var shareStatus = document.getElementById('share-status');
+      var shareFallback = document.getElementById('share-fallback');
+      var shareInput = document.getElementById('share-url-input');
+
+      if (shareBtn) {
+        shareBtn.addEventListener('click', function () {
+          var url = window.location.href;
+          var shareData = {
+            title: 'Paulo Cesar Pedroso — Sites para Profissionais Autônomos',
+            text: 'Veja como ficaria seu site profissional rápido e sob medida:',
+            url: url
+          };
+
+          if (navigator.share) {
+            navigator.share(shareData).then(function () {
+              shareStatus.textContent = 'Compartilhado!';
+            }).catch(function () {});
+            return;
+          }
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+              shareStatus.textContent = 'Link copiado!';
+            }).catch(function () {
+              showFallback(url);
+            });
+            return;
+          }
+
+          showFallback(url);
+        });
+      }
+
+      function showFallback(url) {
+        shareInput.value = url;
+        shareFallback.classList.add('is-visible');
+        shareInput.focus();
+        shareInput.select();
+        shareStatus.textContent = 'Selecione e copie o link abaixo.';
+      }
+    })();
+  </script>
+
+
+</body></html>
