@@ -1,0 +1,394 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { describe, expect, it } from 'vitest';
+
+const ROOT_DIR = path.resolve(import.meta.dirname, '..');
+const HTML_PATH = path.join(ROOT_DIR, 'index.html');
+const rawHtml = fs.readFileSync(HTML_PATH, 'utf-8');
+
+const PROFESSIONS = [
+  'advogado',
+  'engenheiro',
+  'fisioterapeuta',
+  'personal',
+  'nutricionista',
+  'psicologo',
+  'arquiteto',
+  'contador',
+] as const;
+
+interface BootOptions {
+  url?: string;
+  savedProf?: string | null;
+  savedColorMode?: string | null;
+}
+
+function bootDom(options: BootOptions = {}) {
+  const errors: Error[] = [];
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', (err: Error) => {
+    errors.push(err);
+  });
+
+  const url = options.url ?? 'https://seusiteprofissional.ai.studio/';
+
+  const dom = new JSDOM(rawHtml, {
+    url,
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole,
+    beforeParse(win) {
+      if (options.savedProf) {
+        win.localStorage.setItem('demo_prof_chosen', options.savedProf);
+      }
+      if (options.savedColorMode) {
+        win.localStorage.setItem('demo_color_mode', options.savedColorMode);
+      }
+      win.scrollTo = () => {};
+      win.matchMedia = ((query: string) => ({
+        matches: query.includes('dark'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })) as unknown as typeof win.matchMedia;
+
+      if (!win.HTMLElement.prototype.scrollIntoView) {
+        win.HTMLElement.prototype.scrollIntoView = () => {};
+      }
+      const canvasStats: Record<string, { arcs: number; strokes: number; setTransform: number }> = {};
+      (win as unknown as { __canvasStats?: typeof canvasStats }).__canvasStats = canvasStats;
+      win.HTMLCanvasElement.prototype.getContext = (function (this: HTMLCanvasElement) {
+        const key = this.id || 'unknown';
+        canvasStats[key] ??= { arcs: 0, strokes: 0, setTransform: 0 };
+        const st = canvasStats[key];
+        return {
+          clearRect: () => {},
+          setTransform: () => {
+            st.setTransform += 1;
+          },
+          createRadialGradient: () => ({ addColorStop: () => {} }),
+          createLinearGradient: () => ({ addColorStop: () => {} }),
+          beginPath: () => {},
+          moveTo: () => {},
+          lineTo: () => {},
+          arc: () => {
+            st.arcs += 1;
+          },
+          fill: () => {},
+          stroke: () => {
+            st.strokes += 1;
+          },
+          fillRect: () => {},
+        };
+      }) as unknown as typeof win.HTMLCanvasElement.prototype.getContext;
+    },
+  });
+
+  return {
+    dom,
+    win: dom.window,
+    doc: dom.window.document,
+    errors,
+  };
+}
+
+describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
+  it('exibe a tela inicial (welcome gate) na primeira visita sem profissão salva', () => {
+    const { doc, errors } = bootDom();
+    expect(errors).toEqual([]);
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(true);
+
+    const cards = doc.querySelectorAll('#wg-grid .wg-card');
+    expect(cards.length).toBe(8);
+
+    cards.forEach((card) => {
+      const img = card.querySelector('img.wg-thumb') as HTMLImageElement | null;
+      const name = card.querySelector('.wg-name')?.textContent?.trim();
+      const sub = card.querySelector('.wg-sub')?.textContent?.trim();
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute('src')).toMatch(/^\/assets\/prof\/.+\.jpg$/);
+      expect(name && name.length > 0).toBe(true);
+      expect(sub && sub.length > 0).toBe(true);
+    });
+  });
+
+  it('possui todos os arquivos de imagem das profissões e og-image no diretório public', () => {
+    expect(fs.existsSync(path.join(ROOT_DIR, 'public/og-image.jpg'))).toBe(true);
+    for (const prof of PROFESSIONS) {
+      const thumbPath = path.join(ROOT_DIR, `public/assets/prof/${prof}.jpg`);
+      expect(fs.existsSync(thumbPath), `Faltando ${thumbPath}`).toBe(true);
+    }
+  });
+
+  it('desbloqueia e carrega todo o conteúdo ao escolher uma profissão na tela inicial', () => {
+    const { doc, win, errors } = bootDom();
+    const engBtn = Array.from(doc.querySelectorAll('#wg-grid .wg-card')).find((el) =>
+      el.textContent?.includes('Engenheiro(a)'),
+    ) as HTMLButtonElement | undefined;
+
+    expect(engBtn).toBeDefined();
+    engBtn!.click();
+
+    expect(errors).toEqual([]);
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(false);
+    expect(doc.documentElement.getAttribute('data-theme')).toBe('engenheiro');
+    expect(doc.getElementById('site-brand')?.textContent).toBe('Eng. Marcelo Tavares');
+    expect(win.localStorage.getItem('demo_prof_chosen')).toBe('engenheiro');
+    expect(win.location.hash).toBe('#engenheiro');
+    expect(doc.querySelectorAll('#services-grid .card').length).toBeGreaterThan(0);
+    expect(doc.querySelectorAll('#steps-grid .step-card').length).toBeGreaterThan(0);
+    expect(doc.querySelectorAll('#faq-list .faq-item').length).toBeGreaterThan(0);
+  });
+
+  it('pula a tela inicial quando acessado diretamente com hash de profissão válida', () => {
+    const { doc, errors } = bootDom({
+      url: 'https://seusiteprofissional.ai.studio/#psicologo',
+    });
+
+    expect(errors).toEqual([]);
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(false);
+    expect(doc.documentElement.getAttribute('data-theme')).toBe('psicologo');
+    expect(doc.getElementById('site-brand')?.textContent).toContain('Dra.');
+  });
+
+  it('permite trocar de profissão pelo menu no nome do profissional sem erros e mantém o check sincronizado', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'advogado' });
+
+    const trigger = doc.getElementById('brand-prof-trigger') as HTMLButtonElement;
+    const menu = doc.getElementById('brand-prof-menu') as HTMLElement;
+    expect(trigger).not.toBeNull();
+    expect(menu).not.toBeNull();
+
+    trigger.click();
+    expect(menu.classList.contains('is-open')).toBe(true);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const menuItems = menu.querySelectorAll('.pmi[data-prof]');
+    expect(menuItems.length).toBe(8);
+    menuItems.forEach((item) => {
+      expect(item.querySelector('img.pmi-thumb')).not.toBeNull();
+    });
+
+    const nutriItem = menu.querySelector('.pmi[data-prof="nutricionista"]') as HTMLButtonElement;
+    expect(nutriItem).not.toBeNull();
+    nutriItem.click();
+
+    expect(errors).toEqual([]);
+    expect(menu.classList.contains('is-open')).toBe(false);
+    expect(doc.documentElement.getAttribute('data-theme')).toBe('nutricionista');
+    expect(win.localStorage.getItem('demo_prof_chosen')).toBe('nutricionista');
+    expect(nutriItem.getAttribute('aria-checked')).toBe('true');
+    expect(nutriItem.querySelector('.prof-dot')?.textContent).toBe('✓');
+  });
+
+  it('retorna para a tela inicial ao clicar em "Tela inicial" no menu sem duplicar cartões', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'arquiteto' });
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(false);
+
+    const trigger = doc.getElementById('brand-prof-trigger') as HTMLButtonElement;
+    const homeBtn = doc.querySelector('#brand-prof-menu .pmi-home') as HTMLButtonElement;
+    expect(homeBtn).not.toBeNull();
+    expect(homeBtn.textContent?.trim()).toBe('Tela inicial');
+
+    trigger.click();
+    homeBtn.click();
+
+    expect(errors).toEqual([]);
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(true);
+    expect(win.localStorage.getItem('demo_prof_chosen')).toBeNull();
+    expect(doc.querySelectorAll('#wg-grid .wg-card').length).toBe(8);
+
+    // Escolhe outra profissão na sequência
+    const contadorBtn = Array.from(doc.querySelectorAll('#wg-grid .wg-card')).find((el) =>
+      el.textContent?.includes('Contador(a)'),
+    ) as HTMLButtonElement;
+    contadorBtn.click();
+
+    expect(errors).toEqual([]);
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(false);
+    expect(doc.documentElement.getAttribute('data-theme')).toBe('contador');
+    expect(doc.querySelectorAll('#wg-grid .wg-card').length).toBe(8);
+  });
+
+  it('inicia no modo escuro por padrão e alterna corretamente entre escuro e claro', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'advogado' });
+
+    expect(doc.documentElement.getAttribute('data-color-mode')).toBe('dark');
+    const toggle = doc.getElementById('theme-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    toggle.click();
+    expect(doc.documentElement.getAttribute('data-color-mode')).toBe('light');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(win.localStorage.getItem('demo_color_mode')).toBe('light');
+
+    toggle.click();
+    expect(doc.documentElement.getAttribute('data-color-mode')).toBe('dark');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(win.localStorage.getItem('demo_color_mode')).toBe('dark');
+    expect(errors).toEqual([]);
+  });
+
+  it('mantém o menu da direita apenas com opções de "Fundo da capa" e sem profissões', () => {
+    const { doc, errors } = bootDom({ savedProf: 'advogado' });
+
+    const desktopMenu = doc.getElementById('desktop-prof-menu') as HTMLElement;
+    const mobileDrawer = doc.getElementById('mobile-drawer') as HTMLElement;
+
+    expect(desktopMenu.querySelectorAll('.pmi').length).toBe(0);
+    expect(desktopMenu.textContent).not.toContain('Ver site como:');
+    expect(desktopMenu.querySelectorAll('.fx-btn').length).toBe(4);
+    expect(mobileDrawer.querySelectorAll('.mfb').length).toBe(4);
+
+    const auroraBtn = desktopMenu.querySelector('.fx-btn[data-fx="aurora"]') as HTMLButtonElement;
+    auroraBtn.click();
+    expect(doc.getElementById('inicio')?.getAttribute('data-fx')).toBe('aurora');
+    expect(errors).toEqual([]);
+  });
+
+  it('abre e fecha o modal de agendamento e exibe retorno na simulação do formulário', () => {
+    const { doc, errors } = bootDom({ savedProf: 'personal' });
+
+    const waBtn = doc.querySelector('.js-demo-wa') as HTMLButtonElement;
+    const modal = doc.getElementById('dmb') as HTMLElement;
+    const closeBtn = doc.getElementById('demo-modal-close') as HTMLButtonElement;
+
+    waBtn.click();
+    expect(modal.classList.contains('is-open')).toBe(true);
+    closeBtn.click();
+    expect(modal.classList.contains('is-open')).toBe(false);
+
+    const nameInput = doc.getElementById('f-nome') as HTMLInputElement;
+    nameInput.value = 'Maria';
+    const form = doc.getElementById('demo-form') as HTMLFormElement;
+    form.dispatchEvent(new doc.defaultView!.Event('submit', { cancelable: true, bubbles: true }));
+
+    const feedback = doc.getElementById('form-feedback') as HTMLElement;
+    expect(feedback.classList.contains('is-shown')).toBe(true);
+    expect(feedback.textContent).toContain('Maria');
+    expect(errors).toEqual([]);
+  });
+
+  it('possui meta tags de compartilhamento para X/OpenGraph e seção "Meu site" adaptada ao tema ativo', () => {
+    const { doc } = bootDom({ savedProf: 'advogado' });
+
+    expect(doc.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe('summary_large_image');
+    expect(doc.querySelector('meta[name="twitter:image"]')?.getAttribute('content')).toContain('/og-image.jpg');
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toContain('/og-image.jpg');
+
+    const ownSection = doc.getElementById('quero-meu-site') as HTMLElement;
+    expect(ownSection.textContent).toContain('Esta amostra é só o ponto de partida');
+
+    const ownStyle = doc.defaultView!.getComputedStyle(ownSection);
+    expect(ownStyle.getPropertyValue('--obg').trim().toUpperCase()).toBe('#0B1120');
+    expect(ownStyle.getPropertyValue('--oa').trim().toUpperCase()).toBe('#D49A42');
+
+    // Alterna para modo claro -> seção "Meu site" passa para fundo claro e destaque azul-marinho
+    (doc.getElementById('theme-toggle') as HTMLButtonElement).click();
+    const lightOwnStyle = doc.defaultView!.getComputedStyle(ownSection);
+    expect(lightOwnStyle.getPropertyValue('--obg').trim().toUpperCase()).toBe('#F8FAFC');
+    expect(lightOwnStyle.getPropertyValue('--oa').trim().toUpperCase()).toBe('#0F2744');
+
+    // Troca para Nutricionista -> destaque de "Meu site" acompanha o verde do tema
+    (doc.querySelector('#brand-prof-menu .pmi[data-prof="nutricionista"]') as HTMLButtonElement).click();
+    expect(doc.defaultView!.getComputedStyle(ownSection).getPropertyValue('--oa').trim().toUpperCase()).toBe('#15803D');
+  });
+
+  it('exibe o ícone de Home sem legenda antes de "Sobre" e recolhe o menu para ícones ao estreitar', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'nutricionista' });
+
+    const navLinks = Array.from(doc.querySelectorAll('.site-nav a'));
+    expect(navLinks.length).toBe(7);
+    expect(navLinks[0].getAttribute('href')).toBe('#inicio');
+    expect(navLinks[0].classList.contains('nav-home')).toBe(true);
+    expect(navLinks[0].querySelector('span')).toBeNull();
+    expect(navLinks[0].querySelector('use')?.getAttribute('href')).toBe('#ico-home');
+    expect(navLinks[1].getAttribute('href')).toBe('#sobre');
+
+    const hdr = doc.querySelector('.site-header') as HTMLElement;
+    const inn = doc.querySelector('.site-header-inner') as HTMLElement;
+    const bw = doc.getElementById('brand-wrap') as HTMLElement;
+    const nav = doc.querySelector('.site-nav') as HTMLElement;
+    const act = doc.querySelector('.header-actions') as HTMLElement;
+
+    // Simula desktop intermediário onde os textos do menu encostariam no nome
+    Object.defineProperty(win, 'innerWidth', { configurable: true, value: 840 });
+    Object.defineProperty(inn, 'clientWidth', { configurable: true, value: 800 });
+    Object.defineProperty(bw, 'offsetWidth', { configurable: true, value: 200 });
+    Object.defineProperty(act, 'offsetWidth', { configurable: true, value: 120 });
+    Object.defineProperty(nav, 'scrollWidth', {
+      configurable: true,
+      get: () => (hdr.classList.contains('nav-icons-only') ? 280 : 540),
+    });
+
+    win.dispatchEvent(new win.Event('resize'));
+    expect(hdr.classList.contains('nav-icons-only')).toBe(true);
+    expect(hdr.classList.contains('nav-stacked')).toBe(false);
+
+    // Simula desktop largo onde tudo cabe com legenda
+    Object.defineProperty(win, 'innerWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(inn, 'clientWidth', { configurable: true, value: 1120 });
+    win.dispatchEvent(new win.Event('resize'));
+    expect(hdr.classList.contains('nav-icons-only')).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  it('renderiza o fundo Constelação no canvas #wg-fx da tela inicial e alterna corretamente para #hero-fx', async () => {
+    const { doc, win, errors } = bootDom();
+    const wgFx = doc.getElementById('wg-fx') as HTMLCanvasElement | null;
+    expect(wgFx).not.toBeNull();
+    expect(wgFx?.classList.contains('hero-fx')).toBe(true);
+
+    // Simula frame de animação inicial (ou resize) na tela inicial
+    await new Promise((r) => setTimeout(r, 35));
+    const stats = (win as unknown as {
+      __canvasStats: Record<string, { arcs: number; strokes: number; setTransform: number }>;
+    }).__canvasStats;
+
+    expect(stats['wg-fx']?.setTransform).toBeGreaterThanOrEqual(1);
+    expect(stats['wg-fx']?.arcs).toBeGreaterThan(0);
+
+    const prevHeroArcs = stats['hero-fx']?.arcs ?? 0;
+
+    // Entra em uma profissão -> passa a desenhar em #hero-fx
+    const firstCard = doc.querySelector('#wg-grid .wg-card') as HTMLButtonElement;
+    firstCard.click();
+    await new Promise((r) => setTimeout(r, 35));
+    expect((stats['hero-fx']?.arcs ?? 0)).toBeGreaterThan(prevHeroArcs);
+
+    // Retorna para a tela inicial -> volta a configurar e desenhar em #wg-fx
+    const prevWgTransform = stats['wg-fx'].setTransform;
+    const prevWgArcs = stats['wg-fx'].arcs;
+    (doc.getElementById('brand-prof-trigger') as HTMLButtonElement).click();
+    (doc.querySelector('#brand-prof-menu .pmi-home') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 35));
+
+    expect(doc.documentElement.classList.contains('is-gated')).toBe(true);
+    expect(stats['wg-fx'].setTransform).toBeGreaterThan(prevWgTransform);
+    expect(stats['wg-fx'].arcs).toBeGreaterThan(prevWgArcs);
+    expect(errors).toEqual([]);
+  });
+
+  it('remove parâmetros após a "/" final em links de redes sociais mantendo hashes válidos de profissão', () => {
+    const res1 = bootDom({ url: 'https://seusiteprofissional.ai.studio/?v=2' });
+    expect(res1.win.location.href).toBe('https://seusiteprofissional.ai.studio/');
+    expect(res1.doc.documentElement.classList.contains('is-gated')).toBe(true);
+    expect(res1.errors).toEqual([]);
+
+    const res2 = bootDom({ url: 'https://seusiteprofissional.ai.studio/?fbclid=12345#_=_' });
+    expect(res2.win.location.href).toBe('https://seusiteprofissional.ai.studio/');
+    expect(res2.errors).toEqual([]);
+
+    const res3 = bootDom({ url: 'https://seusiteprofissional.ai.studio/?v=2&utm_source=x#psicologo' });
+    expect(res3.win.location.href).toBe('https://seusiteprofissional.ai.studio/#psicologo');
+    expect(res3.doc.documentElement.classList.contains('is-gated')).toBe(false);
+    expect(res3.doc.documentElement.getAttribute('data-theme')).toBe('psicologo');
+    expect(res3.errors).toEqual([]);
+  });
+});
+
