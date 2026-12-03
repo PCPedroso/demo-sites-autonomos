@@ -222,6 +222,15 @@
         linear-gradient(to bottom, var(--pc) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
     }
+    .hero[data-fx="aurora"] .hero-backdrop {
+      background-image:
+        radial-gradient(circle at 20% 25%, var(--hb1) 0%, transparent 55%),
+        radial-gradient(circle at 80% 75%, var(--hb2) 0%, transparent 55%);
+    }
+    .hero[data-fx="grade3d"] .hero-backdrop {
+      background-image: radial-gradient(circle at 50% 25%, var(--hb1) 0%, transparent 60%);
+    }
+    .hero[data-fx="constelacao"] .hero-backdrop { opacity: .78; }
     .hero-emblem {
       --emblem-op: .5;
       position: absolute;
@@ -231,7 +240,7 @@
       width: clamp(260px, 42vw, 470px);
       aspect-ratio: 1/1;
       pointer-events: none;
-      z-index: 0;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -245,7 +254,8 @@
       background: radial-gradient(circle, var(--hb1) 0%, transparent 68%);
       opacity: .85;
     }
-    .hero-emblem img {
+    .hero-emblem img,
+    .hero-emblem svg {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -254,7 +264,8 @@
       mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, .72) 58%, transparent 78%);
       filter: saturate(1.12) contrast(1.06);
     }
-    html[data-color-mode="dark"] .hero-emblem img { mix-blend-mode: screen; }
+    html[data-color-mode="dark"] .hero-emblem img,
+    html[data-color-mode="dark"] .hero-emblem svg { mix-blend-mode: screen; }
     html[data-color-mode="light"] .hero-emblem { opacity: calc(var(--emblem-op, .5) * .82); }
     .hero-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
     .hero-inner { position: relative; z-index: 2; width: 100%; }
@@ -634,12 +645,12 @@
   </header>
 
   <main>
-    <section class="hero" id="inicio">
+    <section class="hero" id="inicio" data-fx="hibrido">
       <div class="hero-backdrop" aria-hidden="true"></div>
-      <div class="hero-emblem" aria-hidden="true">
+      <div class="hero-emblem" id="hero-emblem" aria-hidden="true">
         <img src="/assets/prof/engenheiro.jpg" alt="" loading="eager" decoding="async">
       </div>
-      <canvas class="hero-fx" id="hero-fx" aria-hidden="true"></canvas>
+      <canvas class="hero-fx" id="hero-fx" data-fx="hibrido" data-accent-hex="#0369A1" aria-hidden="true"></canvas>
 
       <div class="container hero-inner">
         <div class="hero-grid">
@@ -991,6 +1002,74 @@
         });
       }
 
+      var header = document.querySelector(".site-header");
+      var navLinks = document.querySelectorAll(".site-nav a");
+      var sectionIds = ["inicio", "sobre", "servicos", "como-funciona", "duvidas", "contato"];
+      var lockSpyUntil = 0;
+      var spyRaf = 0;
+
+      function getHeaderHeight() {
+        if (!header) return 0;
+        var pos = getComputedStyle(header).position;
+        return (pos === "sticky" || pos === "fixed") ? Math.ceil(header.getBoundingClientRect().height) : 0;
+      }
+
+      function setActiveLink(id) {
+        navLinks.forEach(function(a) {
+          a.classList.toggle("is-active", a.getAttribute("href") === "#" + id);
+        });
+      }
+
+      function updateActiveOnScroll() {
+        if (Date.now() < lockSpyUntil) return;
+        var threshold = getHeaderHeight() + 28;
+        var current = sectionIds[0];
+        for (var i = 0; i < sectionIds.length; i++) {
+          var sec = document.getElementById(sectionIds[i]);
+          if (sec && sec.getBoundingClientRect().top <= threshold) {
+            current = sectionIds[i];
+          }
+        }
+        setActiveLink(current);
+      }
+
+      window.addEventListener("scroll", function() {
+        if (!spyRaf) {
+          spyRaf = requestAnimationFrame(function() {
+            spyRaf = 0;
+            updateActiveOnScroll();
+          });
+        }
+      }, { passive: true });
+
+      ["wheel", "touchstart"].forEach(function(evt) {
+        window.addEventListener(evt, function() {
+          lockSpyUntil = 0;
+        }, { passive: true });
+      });
+
+      document.addEventListener("click", function(e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (!link) return;
+        var href = link.getAttribute("href");
+        if (!href || href.length < 2) return;
+        var id = href.slice(1);
+        var targetEl = document.getElementById(id);
+        if (!targetEl) return;
+        e.preventDefault();
+        lockSpyUntil = reduced ? 0 : Date.now() + 700;
+        setActiveLink(id);
+        var top = Math.max(0, Math.ceil(targetEl.getBoundingClientRect().top + window.scrollY - getHeaderHeight()));
+        window.scrollTo({ top: top, behavior: reduced ? "auto" : "smooth" });
+        if (window.location.protocol !== "about:" && window.history && window.history.replaceState) {
+          try {
+            window.history.replaceState(null, "", href);
+          } catch (err) {}
+        }
+      });
+
+      updateActiveOnScroll();
+
       if ("IntersectionObserver" in window && hero && sticky) {
         var obs = new IntersectionObserver(function(entries) {
           entries.forEach(function(en) {
@@ -1018,55 +1097,167 @@
         });
       }
 
-      if (ctx && hero) {
-        var w = 0, h = 0, pts = [];
-        function resize() {
-          var rect = hero.getBoundingClientRect();
-          var dpr = Math.min(window.devicePixelRatio || 1, 2);
-          w = Math.max(1, Math.round(rect.width));
-          h = Math.max(1, Math.round(rect.height));
-          canvas.width = w * dpr;
-          canvas.height = h * dpr;
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          pts = [];
-          var count = w < 768 ? 18 : 34;
+      if (ctx && hero && !window.__amHeroFxInit) {
+        window.__amHeroFxInit = true;
+        var FX_MODES = ["hibrido", "constelacao", "grade3d", "aurora", "estatico"];
+        var fxState = { mode: "hibrido", rgb: null, w: 0, h: 0, rafId: 0, inView: true, pts: [], streaks: [] };
+        function fxParseHex(hex) {
+          if (typeof hex !== "string") return null;
+          var m = /^#([0-9a-fA-F]{6})$/.exec(hex.trim());
+          if (!m) return null;
+          var n = parseInt(m[1], 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+        function fxColor(alpha) {
+          var base = fxState.rgb;
+          if (!base) {
+            var attrHex = canvas.getAttribute("data-accent-hex");
+            if (attrHex) base = fxParseHex(attrHex);
+          }
+          if (!base && window.getComputedStyle) {
+            try {
+              var acCss = getComputedStyle(document.documentElement).getPropertyValue("--ac").trim();
+              if (acCss) base = fxParseHex(acCss);
+            } catch (_e) {}
+          }
+          if (!base) {
+            base = isDark() ? [56, 189, 248] : [3, 105, 161];
+          } else if (isDark()) {
+            base = [
+              Math.min(255, Math.round(base[0] + (255 - base[0]) * 0.35)),
+              Math.min(255, Math.round(base[1] + (255 - base[1]) * 0.35)),
+              Math.min(255, Math.round(base[2] + (255 - base[2]) * 0.35))
+            ];
+          }
+          return "rgba(" + base[0] + "," + base[1] + "," + base[2] + "," + alpha.toFixed(3) + ")";
+        }
+        function fxSeed() {
+          fxState.pts = [];
+          fxState.streaks = [];
+          var count = fxState.w < 768 ? 18 : 34;
           for (var i = 0; i < count; i++) {
-            pts.push({
-              x: Math.random() * w,
-              y: Math.random() * h,
-              vx: (Math.random() - .5) * .35,
-              vy: (Math.random() - .5) * .35,
-              r: Math.random() * 1.8 + .9,
+            fxState.pts.push({
+              x: Math.random() * fxState.w,
+              y: Math.random() * fxState.h,
+              vx: (Math.random() - 0.5) * 0.42,
+              vy: (Math.random() - 0.5) * 0.42,
+              r: Math.random() * 1.9 + 0.9,
               ph: Math.random() * Math.PI * 2
             });
           }
+          for (var s = 0; s < 6; s++) {
+            fxState.streaks.push({ lane: (s - 2.5) * 0.36, p: Math.random(), sp: 0.004 + Math.random() * 0.004 });
+          }
+        }
+        function resize() {
+          var rect = hero.getBoundingClientRect ? hero.getBoundingClientRect() : { width: 0, height: 0 };
+          var w = Math.round(rect.width || hero.clientWidth || 0);
+          var h = Math.round(rect.height || hero.clientHeight || 0);
+          if (w < 2 || h < 2) return false;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          fxState.w = w;
+          fxState.h = h;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          fxSeed();
+          draw(typeof performance !== "undefined" && performance.now ? performance.now() : 0);
+          return true;
         }
         function draw(ts) {
+          var w = fxState.w, h = fxState.h;
           if (!w || !h) return;
           ctx.clearRect(0, 0, w, h);
-          var c = isDark() ? [56, 189, 248] : [3, 105, 161];
+          if (fxState.mode === "estatico") return;
+          var mode = fxState.mode;
           var t = (ts || 0) * 0.001;
-          for (var i = 0; i < pts.length; i++) {
-            var p = pts[i];
+          if (mode === "aurora") {
+            for (var o = 0; o < 3; o++) {
+              var rx = w * (0.28 + o * 0.24 + Math.sin(t * 0.35 + o * 2) * 0.12);
+              var ry = h * (0.35 + Math.cos(t * 0.28 + o * 1.7) * 0.18);
+              var rad = Math.max(w, h) * (0.34 + o * 0.06);
+              var grad = ctx.createRadialGradient(rx, ry, 0, rx, ry, rad);
+              grad.addColorStop(0, fxColor(0.24 - o * 0.03));
+              grad.addColorStop(1, fxColor(0));
+              ctx.fillStyle = grad;
+              ctx.fillRect(0, 0, w, h);
+            }
+          }
+          if (mode === "grade3d") {
+            var horizon = h * 0.32;
+            var vpX = w * 0.5 + Math.sin(t * 0.5) * 18;
+            var lineGrad = ctx.createLinearGradient(0, horizon, 0, h);
+            lineGrad.addColorStop(0, fxColor(0));
+            lineGrad.addColorStop(0.25, fxColor(0.22));
+            lineGrad.addColorStop(1, fxColor(0.38));
+            ctx.strokeStyle = lineGrad;
+            ctx.lineWidth = 1;
+            for (var g = -8; g <= 8; g++) {
+              ctx.beginPath();
+              ctx.moveTo(vpX + g * 14, horizon);
+              ctx.lineTo(vpX + g * (w * 0.16), h);
+              ctx.stroke();
+            }
+            for (var row = 0; row < 10; row++) {
+              var prog = ((row / 10) + ((t * 0.18) % 0.1)) % 1;
+              var yRow = horizon + Math.pow(prog, 2.2) * (h - horizon);
+              ctx.strokeStyle = fxColor(0.08 + prog * 0.28);
+              ctx.beginPath();
+              ctx.moveTo(0, yRow);
+              ctx.lineTo(w, yRow);
+              ctx.stroke();
+            }
+            for (var k = 0; k < fxState.streaks.length; k++) {
+              var st = fxState.streaks[k];
+              if (!reduced) st.p = (st.p + st.sp) % 1;
+              var p0 = Math.max(0, st.p - 0.12), p1 = st.p;
+              var y0 = horizon + Math.pow(p0, 2.2) * (h - horizon);
+              var y1 = horizon + Math.pow(p1, 2.2) * (h - horizon);
+              var x0 = vpX + st.lane * (w * 0.08 + Math.pow(p0, 2.2) * w * 1.15);
+              var x1 = vpX + st.lane * (w * 0.08 + Math.pow(p1, 2.2) * w * 1.15);
+              ctx.strokeStyle = fxColor(0.75);
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.lineTo(x1, y1);
+              ctx.stroke();
+            }
+          }
+          for (var i = 0; i < fxState.pts.length; i++) {
+            var p = fxState.pts[i];
             if (!reduced) {
-              p.x += p.vx;
-              p.y += p.vy - 0.16;
+              if (mode === "hibrido" || mode === "aurora") {
+                p.x += p.vx * 0.45 + Math.sin(t + p.ph) * 0.18;
+                p.y -= 0.28 + p.r * 0.12;
+              } else {
+                p.x += p.vx;
+                p.y += p.vy;
+              }
               if (p.x < -10) p.x = w + 10;
               if (p.x > w + 10) p.x = -10;
               if (p.y < -10) p.y = h + 10;
               if (p.y > h + 10) p.y = -10;
             }
-            var alpha = (0.35 + 0.35 * Math.sin(t + p.ph)) * (isDark() ? 1 : 0.72);
-            ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + alpha.toFixed(3) + ")";
+            if (mode === "grade3d" && i % 2 === 1) continue;
+            var pulse = 0.55 + 0.45 * Math.sin(t * 1.6 + p.ph);
+            var alpha = (mode === "constelacao" ? 0.68 : mode === "aurora" ? 0.38 : 0.56) * pulse * (isDark() ? 1 : 0.78);
+            if (mode === "hibrido" || mode === "aurora") {
+              ctx.fillStyle = fxColor(alpha * 0.28);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = fxColor(alpha);
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fill();
-            if (i % 2 === 0) {
-              for (var j = i + 1; j < pts.length; j++) {
-                var q = pts[j];
+            if (mode === "constelacao" || (mode === "hibrido" && i % 2 === 0)) {
+              var maxD = mode === "constelacao" ? 116 : 84;
+              for (var j = i + 1; j < fxState.pts.length; j++) {
+                var q = fxState.pts[j];
                 var d = Math.hypot(p.x - q.x, p.y - q.y);
-                if (d < 92) {
-                  ctx.strokeStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + ((1 - d / 92) * 0.18).toFixed(3) + ")";
+                if (d < maxD) {
+                  ctx.strokeStyle = fxColor((1 - d / maxD) * (mode === "constelacao" ? 0.32 : 0.16));
                   ctx.lineWidth = 1;
                   ctx.beginPath();
                   ctx.moveTo(p.x, p.y);
@@ -1076,13 +1267,71 @@
               }
             }
           }
-          if (!reduced && !document.hidden) {
-            requestAnimationFrame(draw);
+          if (mode === "hibrido") {
+            var ox = w * (0.5 + Math.sin(t * 0.25) * 0.35);
+            var oy = h * (0.4 + Math.cos(t * 0.2) * 0.22);
+            var orb = ctx.createRadialGradient(ox, oy, 0, ox, oy, Math.max(w, h) * 0.36);
+            orb.addColorStop(0, fxColor(0.12));
+            orb.addColorStop(1, fxColor(0));
+            ctx.fillStyle = orb;
+            ctx.fillRect(0, 0, w, h);
           }
         }
-        resize();
+        function frame(ts) {
+          if (!fxState.inView || document.hidden || reduced || fxState.mode === "estatico") {
+            fxState.rafId = 0;
+            return;
+          }
+          draw(ts);
+          fxState.rafId = requestAnimationFrame(frame);
+        }
+        function syncLoop() {
+          if (fxState.mode === "estatico") {
+            canvas.style.display = "none";
+            if (fxState.rafId) { cancelAnimationFrame(fxState.rafId); fxState.rafId = 0; }
+            if (fxState.w && fxState.h) ctx.clearRect(0, 0, fxState.w, fxState.h);
+            return;
+          }
+          canvas.style.display = "";
+          if (!fxState.w || !fxState.h) resize();
+          if (reduced || !fxState.inView || document.hidden) {
+            if (fxState.rafId) { cancelAnimationFrame(fxState.rafId); fxState.rafId = 0; }
+            if (fxState.inView && fxState.w && fxState.h) draw(0);
+            return;
+          }
+          if (!fxState.rafId) fxState.rafId = requestAnimationFrame(frame);
+        }
+        window.__amUpdateHeroFx = function(nextMode, nextAccentHex) {
+          fxState.mode = FX_MODES.indexOf(nextMode) !== -1 ? nextMode : "hibrido";
+          hero.setAttribute("data-fx", fxState.mode);
+          canvas.setAttribute("data-fx", fxState.mode);
+          if (nextAccentHex) {
+            var parsed = fxParseHex(nextAccentHex);
+            if (parsed) {
+              fxState.rgb = parsed;
+              canvas.setAttribute("data-accent-hex", nextAccentHex.trim());
+              canvas.setAttribute("data-accent-rgb", parsed.join(","));
+            }
+          }
+          resize();
+          syncLoop();
+        };
+        window.__amUpdateHeroFx(hero.getAttribute("data-fx") || canvas.getAttribute("data-fx") || "hibrido", canvas.getAttribute("data-accent-hex") || "");
+        if ("ResizeObserver" in window) {
+          var fxRo = new ResizeObserver(function() { resize(); });
+          fxRo.observe(hero);
+        }
         window.addEventListener("resize", resize);
-        if (reduced) draw(0); else requestAnimationFrame(draw);
+        window.addEventListener("load", function() { resize(); syncLoop(); });
+        document.addEventListener("visibilitychange", syncLoop);
+        if ("IntersectionObserver" in window) {
+          var fxIo = new IntersectionObserver(function(entries) {
+            entries.forEach(function(en) { fxState.inView = en.isIntersecting; syncLoop(); });
+          }, { threshold: 0.02 });
+          fxIo.observe(hero);
+        }
+        requestAnimationFrame(function() { if (!fxState.w || !fxState.h) { resize(); syncLoop(); } });
+        setTimeout(function() { if (!fxState.w || !fxState.h) { resize(); syncLoop(); } }, 80);
       }
     })();
   </script>

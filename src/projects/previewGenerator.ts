@@ -1,3 +1,4 @@
+import { HERO_FX_INLINE_SCRIPT, parseHexToRgb } from './heroFxScript';
 import {
   getEffectiveProfessionLabel,
   sanitizeProjectBriefing,
@@ -60,6 +61,11 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
   const emblemAsset =
     b.professionKey !== 'outro' ? `/assets/prof/${b.professionKey}.jpg` : '';
   const emblemOpacityDecimal = Math.max(0, Math.min(1, b.emblemOpacity / 100)).toFixed(2);
+  const accentRgb = parseHexToRgb(b.accentColorHex, [3, 105, 161]);
+  const accentRgbTriplet = accentRgb.join(',');
+  const heroHaloColor = `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},${isDark ? '0.22' : '0.14'})`;
+  const heroGridColor = `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},${isDark ? '0.09' : '0.06'})`;
+  const fallbackEmblemSvg = `<svg viewBox="0 0 240 240" width="240" height="240" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="120" cy="120" r="88" stroke="${b.accentColorHex}" stroke-width="2" stroke-opacity="0.55"/><circle cx="120" cy="120" r="60" stroke="${b.accentColorHex}" stroke-width="1.5" stroke-dasharray="6 6" stroke-opacity="0.65"/><path d="M120 44L178 120L120 196L62 120L120 44Z" stroke="${b.accentColorHex}" stroke-width="2.2" stroke-opacity="0.8"/><circle cx="120" cy="120" r="14" fill="${b.accentColorHex}" fill-opacity="0.45"/></svg>`;
 
   const statsHtml = (
     b.statIndicators.length > 0
@@ -200,7 +206,7 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
     : escapeHtml(b.fullAddress || b.cityState || 'Atendimento online e presencial');
 
   return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-color-mode="${isDark ? 'dark' : 'light'}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -214,6 +220,9 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
       --tx: ${textMain};
       --mt: ${textMuted};
       --bd: ${borderCol};
+      --hb1: ${heroHaloColor};
+      --hb2: ${isDark ? 'rgba(56,189,248,0.12)' : 'rgba(56,189,248,0.08)'};
+      --pc: ${heroGridColor};
     }
     * { box-sizing: border-box; }
     body {
@@ -254,15 +263,47 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
       position: relative; overflow: hidden; padding: 64px 0 56px;
       border-bottom: 1px solid var(--bd);
     }
-    .hero-emblem {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      pointer-events: none; opacity: ${b.showHeroEmblem && emblemAsset ? emblemOpacityDecimal : '0'};
+    .hero-backdrop {
+      position: absolute; inset: -12%; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(circle at 18% 20%, var(--hb1) 0%, transparent 52%),
+        radial-gradient(circle at 82% 76%, var(--hb2) 0%, transparent 54%),
+        linear-gradient(to right, var(--pc) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pc) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
     }
-    .hero-emblem img {
-      width: 320px; height: 320px; border-radius: 999px; object-fit: cover;
-      filter: blur(1px) saturate(0.85);
-      mask-image: radial-gradient(circle, rgba(0,0,0,0.85) 25%, transparent 72%);
-      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.85) 25%, transparent 72%);
+    .hero[data-fx="aurora"] .hero-backdrop {
+      background-image:
+        radial-gradient(circle at 20% 25%, var(--hb1) 0%, transparent 55%),
+        radial-gradient(circle at 80% 75%, var(--hb2) 0%, transparent 55%);
+    }
+    .hero[data-fx="grade3d"] .hero-backdrop {
+      background-image: radial-gradient(circle at 50% 25%, var(--hb1) 0%, transparent 60%);
+    }
+    .hero[data-fx="constelacao"] .hero-backdrop { opacity: 0.78; }
+    .hero-emblem {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: clamp(260px, 42vw, 440px); aspect-ratio: 1/1;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 1;
+      opacity: ${b.showHeroEmblem ? emblemOpacityDecimal : '0'};
+    }
+    .hero-emblem:before {
+      content: ""; position: absolute; inset: -14%; border-radius: 999px;
+      background: radial-gradient(circle, var(--hb1) 0%, transparent 68%);
+      opacity: 0.85;
+    }
+    .hero-emblem img, .hero-emblem svg {
+      width: 100%; height: 100%; border-radius: 999px; object-fit: cover;
+      filter: saturate(1.12) contrast(1.06);
+      mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, 0.72) 58%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, 0.72) 58%, transparent 78%);
+    }
+    html[data-color-mode="dark"] .hero-emblem img,
+    html[data-color-mode="dark"] .hero-emblem svg { mix-blend-mode: screen; }
+    .hero-fx {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1;
     }
     .hero-inner { position: relative; z-index: 2; max-width: 720px; }
     .eyebrow {
@@ -355,12 +396,16 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
   </header>
 
   <main>
-    <section class="hero" id="inicio">
+    <section class="hero" id="inicio" data-fx="${b.heroFxMode}">
+      <div class="hero-backdrop" aria-hidden="true"></div>
       ${
-        b.showHeroEmblem && emblemAsset
-          ? `<div class="hero-emblem" aria-hidden="true"><img src="${emblemAsset}" alt="" /></div>`
+        b.showHeroEmblem
+          ? emblemAsset
+            ? `<div class="hero-emblem" id="hero-emblem" aria-hidden="true"><img src="${emblemAsset}" alt="" /></div>`
+            : `<div class="hero-emblem" id="hero-emblem" aria-hidden="true">${fallbackEmblemSvg}</div>`
           : ''
       }
+      <canvas class="hero-fx" id="hero-fx" data-fx="${b.heroFxMode}" data-accent-hex="${b.accentColorHex}" data-accent-rgb="${accentRgbTriplet}" aria-hidden="true"></canvas>
       <div class="container hero-inner">
         <p class="eyebrow">${specialty}${council ? ` · ${council}` : ''} · ${cityState}</p>
         <h1>${heroTitle}</h1>
@@ -454,6 +499,85 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
       }
     </div>
   </footer>
+  <script>${HERO_FX_INLINE_SCRIPT}</script>
 </body>
 </html>`;
+}
+
+const SRCDOC_ANCHOR_GUARD_SCRIPT = `<script>
+(function(){
+  if (window.__srcDocAnchorGuard) return;
+  window.__srcDocAnchorGuard = true;
+  function getHeaderOffset() {
+    var hdr = document.querySelector('header, .site-header');
+    if (!hdr) return 0;
+    var pos = getComputedStyle(hdr).position;
+    return (pos === 'sticky' || pos === 'fixed') ? Math.ceil(hdr.getBoundingClientRect().height) : 0;
+  }
+  function setActiveNav(id) {
+    var links = document.querySelectorAll('header nav a[href^="#"], .site-nav a[href^="#"]');
+    if (!links.length) return;
+    links.forEach(function(a) {
+      var href = (a.getAttribute('href') || '').trim();
+      a.classList.toggle('is-active', href === '#' + id);
+    });
+  }
+  document.addEventListener('click', function(e) {
+    if (e.defaultPrevented) return;
+    var target = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!target) return;
+    var rawHref = (target.getAttribute('href') || '').trim();
+    if (!rawHref) return;
+    var hash = '';
+    if (rawHref.charAt(0) === '#') {
+      hash = rawHref;
+    } else if (rawHref.indexOf('about:srcdoc#') === 0) {
+      hash = rawHref.slice('about:srcdoc'.length);
+    } else {
+      return;
+    }
+    e.preventDefault();
+    var id = hash.slice(1);
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!id || id === 'top') {
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      return;
+    }
+    var el = document.getElementById(id);
+    if (!el) return;
+    var offset = getHeaderOffset();
+    var top = Math.max(0, Math.ceil(el.getBoundingClientRect().top + window.scrollY - offset));
+    window.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' });
+    setActiveNav(id);
+  }, false);
+})();
+</script>`;
+
+function normalizeSafeBaseOrigin(baseOrigin?: string): string {
+  if (!baseOrigin || typeof baseOrigin !== 'string') return '';
+  const trimmed = baseOrigin.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(trimmed)) return '';
+  return trimmed;
+}
+
+export function prepareSrcDocHtml(html: string, baseOrigin?: string): string {
+  if (!html || !html.trim()) return '';
+  let out = html;
+  const safeOrigin = normalizeSafeBaseOrigin(baseOrigin);
+  if (safeOrigin) {
+    out = out.replace(/(src|href)=(["'])\/assets\//gi, `$1=$2${safeOrigin}/assets/`);
+    if (!out.includes('id="am-base-origin-script"')) {
+      const originScript = `<script id="am-base-origin-script">window.__amBaseOrigin=${JSON.stringify(safeOrigin)};</script>`;
+      if (/<head\b[^>]*>/i.test(out)) {
+        out = out.replace(/<head\b[^>]*>/i, (m) => `${m}\n${originScript}`);
+      } else {
+        out = `${originScript}\n${out}`;
+      }
+    }
+  }
+  if (out.includes('__srcDocAnchorGuard')) return out;
+  if (/<\/body>/i.test(out)) {
+    return out.replace(/<\/body>/i, () => `${SRCDOC_ANCHOR_GUARD_SCRIPT}\n</body>`);
+  }
+  return `${out}\n${SRCDOC_ANCHOR_GUARD_SCRIPT}`;
 }

@@ -1534,6 +1534,49 @@ export async function createOrToggleProjectShareLink(params: {
   }
 }
 
+interface ProvisionStagingResponse {
+  ok?: boolean;
+  slug?: string;
+  created?: boolean;
+  updatedFiles?: string[];
+  error?: string;
+}
+
+export async function provisionAdminStagingFolder(
+  stagingSlug: string,
+  briefing: ProjectBriefingInput,
+): Promise<{ ok: boolean; slug: string; created: boolean; updatedFiles: string[] }> {
+  const token = await getCurrentIdToken();
+  if (!token) {
+    throw new Error('Faça login com sua conta Google administrativa para criar a pasta.');
+  }
+  const res = await fetch('/api/staging/provision', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ stagingSlug, briefing }),
+  });
+  let parsed: ProvisionStagingResponse | null = null;
+  try {
+    parsed = (await res.json()) as ProvisionStagingResponse;
+  } catch {
+    parsed = null;
+  }
+  if (!res.ok || !parsed?.ok) {
+    throw new Error(
+      parsed?.error || 'Não foi possível criar ou atualizar a pasta em clientes/.',
+    );
+  }
+  return {
+    ok: true,
+    slug: parsed.slug || stagingSlug,
+    created: Boolean(parsed.created),
+    updatedFiles: Array.isArray(parsed.updatedFiles) ? parsed.updatedFiles : [],
+  };
+}
+
 export async function fetchAuthenticatedStagingHtml(requestId: string): Promise<string> {
   const token = await getCurrentIdToken();
   if (!token) {
@@ -1541,18 +1584,28 @@ export async function fetchAuthenticatedStagingHtml(requestId: string): Promise<
   }
   const res = await fetch(`/api/staging/${encodeURIComponent(requestId)}/html`, {
     method: 'GET',
+    cache: 'no-store',
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
   if (!res.ok) {
+    let serverError = '';
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body?.error) serverError = body.error;
+    } catch {
+      serverError = '';
+    }
     if (res.status === 401 || res.status === 403) {
-      throw new Error('Acesso negado à homologação deste projeto.');
+      throw new Error(serverError || 'Acesso negado à homologação deste projeto.');
     }
     if (res.status === 404) {
-      throw new Error('A pasta de homologação vinculada ainda não foi criada no repositório.');
+      throw new Error(
+        serverError || 'A pasta de homologação vinculada ainda não foi criada no repositório.',
+      );
     }
-    throw new Error('Não foi possível carregar a homologação agora.');
+    throw new Error(serverError || 'Não foi possível carregar a homologação agora.');
   }
   return res.text();
 }

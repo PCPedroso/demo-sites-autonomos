@@ -37,6 +37,7 @@ import {
   subscribeStagingShareLink,
   subscribeUserProjectRequests,
 } from '../firebase/client';
+import { prepareSrcDocHtml } from '../projects/previewGenerator';
 import {
   buildBriefingPreset,
   createBlankBriefing,
@@ -2062,7 +2063,10 @@ export function ProjectRequestModal({
               ) : (
                 <iframe
                   title={`Homologação ${selectedRecord.requestCode}`}
-                  srcDoc={stagingHtml}
+                  srcDoc={prepareSrcDocHtml(
+                    stagingHtml,
+                    typeof window !== 'undefined' ? window.location.origin : '',
+                  )}
                   sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                   className={`h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white transition-all ${
                     stagingViewport === 'mobile' ? 'w-[375px]' : 'w-full'

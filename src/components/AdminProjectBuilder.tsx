@@ -5,12 +5,12 @@ import {
   Code2,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   FolderPlus,
   Globe,
   HardHat,
-  Maximize2,
   Monitor,
   Pause,
   Play,
@@ -29,11 +29,12 @@ import {
   deleteProjectBriefing,
   fetchAuthenticatedStagingHtml,
   loadProjectBriefingDetails,
+  provisionAdminStagingFolder,
   saveAdminProjectBriefing,
   subscribeAllProjectRequests,
   subscribeStagingShareLink,
 } from '../firebase/client';
-import { buildClientPreviewHtml } from '../projects/previewGenerator';
+import { buildClientPreviewHtml, prepareSrcDocHtml } from '../projects/previewGenerator';
 import {
   buildBriefingPreset,
   buildProductionPromptText,
@@ -56,6 +57,7 @@ import {
   sanitizeStagingSlug,
   SERVICE_MODALITIES,
   SERVICE_MODALITY_LABELS,
+  suggestStagingSlugFromName,
   type DomainPreference,
   type FontStyleChoice,
   type FormBehavior,
@@ -179,6 +181,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   const [stagingLoading, setStagingLoading] = useState(false);
   const [stagingHtml, setStagingHtml] = useState('');
   const [stagingViewport, setStagingViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const [savedSnapshotJson, setSavedSnapshotJson] = useState<string | null>(null);
   const latestLoadIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -208,6 +211,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
               .then((full) => {
                 if (latestLoadIdRef.current === pendingClient.id) {
                   setDraft({ ...full });
+                  setSavedSnapshotJson(JSON.stringify(sanitizeProjectBriefing(full)));
                 }
               })
               .catch((err) => {
@@ -296,6 +300,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
       .then((full) => {
         if (latestLoadIdRef.current !== item.id) return;
         setDraft({ ...full });
+        setSavedSnapshotJson(JSON.stringify(sanitizeProjectBriefing(full)));
         setFeedback(`Solicitação ${full.requestCode} carregada no editor.`);
       })
       .catch((err) => {
@@ -319,6 +324,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     latestLoadIdRef.current = null;
     setLoadingDetails(false);
     setSelectedId(null);
+    setSavedSnapshotJson(null);
     setDraft(
       createBlankBriefing({
         ownerUid: user.uid,
@@ -337,18 +343,25 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     latestLoadIdRef.current = null;
     setLoadingDetails(false);
     setSelectedId(null);
-    setDraft(
-      buildBriefingPreset(prof, {
-        requestCode: generateProjectRequestCode('SIM'),
-        ownerUid: user.uid,
-        ownerEmail: user.email || '',
-        ownerName: user.displayName || 'Administrador',
-        originMode: 'simulacao_admin',
-        status: 'rascunho',
-      }),
-    );
+    setSavedSnapshotJson(null);
+    const preset = buildBriefingPreset(prof, {
+      requestCode: generateProjectRequestCode('SIM'),
+      ownerUid: user.uid,
+      ownerEmail: user.email || '',
+      ownerName: user.displayName || 'Administrador',
+      originMode: 'simulacao_admin',
+      status: 'rascunho',
+    });
+    const suggestedSlug =
+      prof === 'engenheiro'
+        ? 'eng-marcelo-tavares'
+        : suggestStagingSlugFromName(preset.displayName, preset.requestCode);
+    setDraft({
+      ...preset,
+      stagingSlug: suggestedSlug,
+    });
     setFeedback(
-      `Simulação de ${PROJECT_PROFESSION_LABELS[prof]} carregada. Edite manualmente ou confira a prévia e o prompt ao lado.`,
+      `Simulação de ${PROJECT_PROFESSION_LABELS[prof]} carregada. Edite manualmente ou salve no banco para criar/sincronizar a pasta clientes/${suggestedSlug}/ e visualizar.`,
     );
     setActionError(null);
   };
@@ -368,10 +381,29 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
       const savedId = await saveAdminProjectBriefing(selectedId, nextInput);
       setSelectedId(savedId);
       setDraft(nextInput);
+      setSavedSnapshotJson(JSON.stringify(nextInput));
+
+      let folderNote = '';
+      if (nextInput.stagingSlug) {
+        try {
+          const prov = await provisionAdminStagingFolder(nextInput.stagingSlug, nextInput);
+          folderNote = prov.created
+            ? ` e pasta clientes/${prov.slug}/ criada`
+            : ` e pasta clientes/${prov.slug}/ atualizada`;
+        } catch (provErr) {
+          setActionError(
+            provErr instanceof Error
+              ? provErr.message
+              : `Briefing salvo, mas não foi possível criar a pasta clientes/${nextInput.stagingSlug}/.`,
+          );
+          return;
+        }
+      }
+
       setFeedback(
         overrideStatus === 'aguardando_aprovacao'
-          ? `Briefing ${nextInput.requestCode} enviado para aprovação do cliente.`
-          : `Briefing ${nextInput.requestCode} salvo no Firestore.`,
+          ? `Briefing ${nextInput.requestCode} enviado para aprovação do cliente${folderNote}.`
+          : `Briefing ${nextInput.requestCode} salvo no Firestore${folderNote}.`,
       );
     } catch (err) {
       setActionError(
@@ -391,11 +423,12 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     setActionError(null);
     setFeedback(null);
     try {
+      const nextCode = generateProjectRequestCode(
+        draft.originMode === 'simulacao_admin' ? 'SIM' : 'ADM',
+      );
       const copyInput: ProjectBriefingInput = sanitizeProjectBriefing({
         ...draft,
-        requestCode: generateProjectRequestCode(
-          draft.originMode === 'simulacao_admin' ? 'SIM' : 'ADM',
-        ),
+        requestCode: nextCode,
         ownerUid: user.uid,
         ownerEmail: user.email || '',
         ownerName: user.displayName || 'Administrador',
@@ -403,7 +436,26 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
       const savedId = await saveAdminProjectBriefing(null, copyInput);
       setSelectedId(savedId);
       setDraft(copyInput);
-      setFeedback(`Novo registro ${copyInput.requestCode} salvo no Firestore.`);
+      setSavedSnapshotJson(JSON.stringify(copyInput));
+
+      let folderNote = '';
+      if (copyInput.stagingSlug) {
+        try {
+          const prov = await provisionAdminStagingFolder(copyInput.stagingSlug, copyInput);
+          folderNote = prov.created
+            ? ` e pasta clientes/${prov.slug}/ criada`
+            : ` e pasta clientes/${prov.slug}/ atualizada`;
+        } catch (provErr) {
+          setActionError(
+            provErr instanceof Error
+              ? provErr.message
+              : `Registro duplicado, mas não foi possível criar a pasta clientes/${copyInput.stagingSlug}/.`,
+          );
+          return;
+        }
+      }
+
+      setFeedback(`Novo registro ${copyInput.requestCode} salvo no Firestore${folderNote}.`);
     } catch (err) {
       setActionError(
         formatFirestoreActionError(err, 'Não foi possível criar uma cópia no Firestore.'),
@@ -420,6 +472,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     try {
       await deleteProjectBriefing(selectedId);
       setSelectedId(null);
+      setSavedSnapshotJson(null);
       handleSimulateProfession('engenheiro');
       setFeedback('Registro removido.');
     } catch (err) {
@@ -448,13 +501,26 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     }
   };
 
+  const savedSlugFromSnapshot = useMemo(() => {
+    if (!savedSnapshotJson) return '';
+    try {
+      return sanitizeStagingSlug(
+        (JSON.parse(savedSnapshotJson) as Partial<ProjectBriefingInput>).stagingSlug,
+      );
+    } catch {
+      return '';
+    }
+  }, [savedSnapshotJson]);
+
+  const effectiveSavedSlug = selectedRecord?.stagingSlug || savedSlugFromSnapshot || '';
+
   const handleOpenStagingModal = async () => {
-    if (!selectedRecord || !selectedRecord.stagingSlug) return;
+    if (!selectedId || !effectiveSavedSlug) return;
     setActionError(null);
     setStagingLoading(true);
     setStagingModalOpen(true);
     try {
-      const html = await fetchAuthenticatedStagingHtml(selectedRecord.id);
+      const html = await fetchAuthenticatedStagingHtml(selectedId);
       setStagingHtml(html);
     } catch (err) {
       setStagingModalOpen(false);
@@ -502,9 +568,14 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   };
 
   const hasSavedMatchingSlug = Boolean(
-    selectedRecord &&
-      selectedRecord.stagingSlug &&
-      selectedRecord.stagingSlug === sanitizeStagingSlug(draft.stagingSlug),
+    selectedId &&
+      effectiveSavedSlug &&
+      effectiveSavedSlug === sanitizeStagingSlug(draft.stagingSlug),
+  );
+  const hasUnsavedChanges = Boolean(
+    selectedId &&
+      savedSnapshotJson &&
+      savedSnapshotJson !== JSON.stringify(sanitizeProjectBriefing(draft)),
   );
   const activeShareToken =
     shareLink?.token || selectedRecord?.stagingShareToken || '';
@@ -702,6 +773,18 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                   <span>Incubação na AM (clientes/&lt;slug&gt;/)</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((p) => ({
+                        ...p,
+                        stagingSlug: suggestStagingSlugFromName(p.displayName, p.requestCode),
+                      }))
+                    }
+                    className="px-2 py-1 text-[11px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Gerar do nome
+                  </button>
                   {PILOT_STAGING_SLUGS.map((pilot) => (
                     <button
                       key={pilot.slug}
@@ -717,8 +800,8 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                <div className="sm:col-span-7 space-y-1">
+              <div className="flex items-end gap-2">
+                <div className="flex-1 min-w-0 space-y-1">
                   <label htmlFor="adm-staging-slug" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                     Pasta de homologação em clientes/
                   </label>
@@ -744,18 +827,21 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                   />
                 </div>
 
-                <div className="sm:col-span-5 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    id="admin-open-staging-btn"
-                    onClick={() => void handleOpenStagingModal()}
-                    disabled={!hasSavedMatchingSlug || stagingLoading}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{stagingLoading ? 'Carregando...' : 'Abrir homologação real'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  id="admin-open-staging-btn"
+                  onClick={() => void handleOpenStagingModal()}
+                  disabled={!hasSavedMatchingSlug || stagingLoading}
+                  aria-label="Abrir homologação real"
+                  title="Abrir homologação real"
+                  className="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {stagingLoading ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
 
               {!hasSavedMatchingSlug ? (
@@ -766,6 +852,11 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                 </p>
               ) : (
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  {hasUnsavedChanges && (
+                    <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      Há alterações não salvas no editor. Clique em &quot;Atualizar registro&quot; para sincronizá-las com a homologação real.
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-slate-600 dark:text-slate-300">
                       Link compartilhável com terceiros (noindex)
@@ -1693,7 +1784,10 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0B1120] p-2 flex justify-center overflow-hidden">
                 <iframe
                   title="Prévia simulada do site definitivo"
-                  srcDoc={previewHtml}
+                  srcDoc={prepareSrcDocHtml(
+                    previewHtml,
+                    typeof window !== 'undefined' ? window.location.origin : '',
+                  )}
                   sandbox="allow-scripts"
                   className={`h-[560px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white transition-all ${
                     previewViewport === 'mobile' ? 'w-[375px]' : 'w-full'
@@ -1723,7 +1817,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
         </section>
       </div>
 
-      {stagingModalOpen && selectedRecord && (
+      {stagingModalOpen && selectedId && effectiveSavedSlug && (
         <div
           id="admin-staging-preview-overlay"
           className="fixed inset-0 z-[95] flex flex-col p-3 sm:p-5 bg-slate-950/80 backdrop-blur-xs"
@@ -1738,10 +1832,10 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31]">
               <div className="min-w-0">
                 <h3 id="admin-staging-preview-title" className="text-sm font-bold truncate">
-                  Homologação Real — clientes/{selectedRecord.stagingSlug}/
+                  Homologação Real — clientes/{effectiveSavedSlug}/
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Visualização autenticada da versão incubada na AM (sem indexação pública).
+                  Visualização autenticada da versão incubada na AM sincronizada com o último registro salvo no Firestore (sem indexação pública).
                 </p>
               </div>
 
@@ -1789,8 +1883,11 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                 </div>
               ) : (
                 <iframe
-                  title={`Homologação real ${selectedRecord.stagingSlug}`}
-                  srcDoc={stagingHtml}
+                  title={`Homologação real ${effectiveSavedSlug}`}
+                  srcDoc={prepareSrcDocHtml(
+                    stagingHtml,
+                    typeof window !== 'undefined' ? window.location.origin : '',
+                  )}
                   sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                   className={`h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white transition-all ${
                     stagingViewport === 'mobile' ? 'w-[375px]' : 'w-full'

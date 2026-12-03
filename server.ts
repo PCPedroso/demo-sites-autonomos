@@ -9,6 +9,15 @@ import {
   sanitizeSingleLine,
   type AlertChannelKey,
 } from './src/analytics/alertConfig.ts';
+import {
+  sanitizeProjectBriefing,
+  type ProjectBriefingInput,
+} from './src/projects/projectBriefing.ts';
+import {
+  decodeFirestoreRestFields,
+  hydrateStagingHtmlWithBriefing,
+} from './src/projects/stagingHydrator.ts';
+import { provisionStagingDirectory } from './src/projects/stagingProvisioner.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENTES_ROOT = path.resolve(__dirname, 'clientes');
@@ -590,34 +599,77 @@ function rewriteRelativeStagingAssets(html: string, assetPrefix: string): string
   return html.replace(/(href|src)=(["'])\.\/assets\//gi, `$1=$2${assetPrefix}/assets/`);
 }
 
-async function fetchStagingSlugForRequest(
-  requestId: string,
+async function fetchFirestoreDocumentFields(
+  relativeDocPath: string,
   idToken: string,
-): Promise<{ status: number; stagingSlug: string }> {
-  if (!firebaseConfig?.projectId || !DOC_ID_RE.test(requestId)) {
-    return { status: 400, stagingSlug: '' };
+): Promise<{ ok: boolean; status: number; fields: Record<string, unknown> }> {
+  if (!firebaseConfig?.projectId) {
+    return { ok: false, status: 500, fields: {} };
   }
   const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(dbId)}/documents/solicitacoes_projeto/${encodeURIComponent(requestId)}`;
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(dbId)}/documents/${relativeDocPath}`;
   try {
     const fsRes = await fetch(url, {
       headers: { Authorization: `Bearer ${idToken}` },
       signal: AbortSignal.timeout(5000),
     });
     if (!fsRes.ok) {
-      return { status: fsRes.status === 404 ? 404 : 403, stagingSlug: '' };
+      return { ok: false, status: fsRes.status, fields: {} };
     }
     const docData = (await fsRes.json()) as {
-      fields?: { stagingSlug?: { stringValue?: string } };
+      fields?: Record<string, never>;
     };
-    const slug = docData.fields?.stagingSlug?.stringValue?.trim() || '';
-    if (!slug || !STAGING_SLUG_RE.test(slug)) {
-      return { status: 404, stagingSlug: '' };
-    }
-    return { status: 200, stagingSlug: slug };
+    return {
+      ok: true,
+      status: 200,
+      fields: decodeFirestoreRestFields(docData.fields),
+    };
   } catch {
-    return { status: 502, stagingSlug: '' };
+    return { ok: false, status: 502, fields: {} };
   }
+}
+
+async function fetchStagingSlugForRequest(
+  requestId: string,
+  idToken: string,
+  includeBriefing = false,
+): Promise<{ status: number; stagingSlug: string; briefing: ProjectBriefingInput | null }> {
+  if (!firebaseConfig?.projectId || !DOC_ID_RE.test(requestId)) {
+    return { status: 400, stagingSlug: '', briefing: null };
+  }
+  const basePath = `solicitacoes_projeto/${encodeURIComponent(requestId)}`;
+  const parentDoc = await fetchFirestoreDocumentFields(basePath, idToken);
+  if (!parentDoc.ok) {
+    return {
+      status: parentDoc.status === 404 ? 404 : parentDoc.status === 502 ? 502 : 403,
+      stagingSlug: '',
+      briefing: null,
+    };
+  }
+  const rawSlug =
+    typeof parentDoc.fields.stagingSlug === 'string'
+      ? parentDoc.fields.stagingSlug.trim()
+      : '';
+  if (!rawSlug || !STAGING_SLUG_RE.test(rawSlug)) {
+    return { status: 404, stagingSlug: '', briefing: null };
+  }
+  if (!includeBriefing) {
+    return { status: 200, stagingSlug: rawSlug, briefing: null };
+  }
+  const [contentDoc, visualDoc] = await Promise.all([
+    fetchFirestoreDocumentFields(`${basePath}/briefing/conteudo`, idToken),
+    fetchFirestoreDocumentFields(`${basePath}/briefing/visual`, idToken),
+  ]);
+  const merged = {
+    ...parentDoc.fields,
+    ...(contentDoc.ok ? contentDoc.fields : {}),
+    ...(visualDoc.ok ? visualDoc.fields : {}),
+  } as Partial<ProjectBriefingInput>;
+  return {
+    status: 200,
+    stagingSlug: rawSlug,
+    briefing: sanitizeProjectBriefing(merged),
+  };
 }
 
 async function fetchShareLinkDoc(
@@ -809,6 +861,53 @@ async function startServer() {
     res.json({ ok: true, requestedChannel: requestedChannel || 'all', entry, diagnostics });
   });
 
+  app.post(
+    '/api/staging/provision',
+    express.json({ limit: '64kb' }),
+    async (req: Request, res: Response) => {
+      setStagingSecurityHeaders(res);
+      const adminEmail = await verifyAdminBearer(req.headers.authorization);
+      if (!adminEmail) {
+        res.status(403).json({
+          ok: false,
+          error: 'Acesso administrativo obrigatório para criar ou atualizar pastas de homologação.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as {
+        stagingSlug?: unknown;
+        briefing?: Partial<ProjectBriefingInput>;
+      };
+      const rawSlug =
+        typeof body.stagingSlug === 'string'
+          ? body.stagingSlug
+          : typeof body.briefing?.stagingSlug === 'string'
+            ? body.briefing.stagingSlug
+            : '';
+
+      try {
+        const result = await provisionStagingDirectory({
+          clientesRoot: CLIENTES_ROOT,
+          stagingSlug: rawSlug,
+          briefing: body.briefing || null,
+        });
+        res.json({
+          ok: true,
+          slug: result.slug,
+          created: result.created,
+          updatedFiles: result.updatedFiles,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível criar a pasta de homologação em clientes/.';
+        res.status(400).json({ ok: false, error: message });
+      }
+    },
+  );
+
   app.get('/api/staging/:requestId/html', async (req: Request, res: Response) => {
     setStagingSecurityHeaders(res);
     const requestId = String(req.params.requestId || '');
@@ -818,7 +917,7 @@ async function startServer() {
       return;
     }
 
-    const lookup = await fetchStagingSlugForRequest(requestId, signedUser.idToken);
+    const lookup = await fetchStagingSlugForRequest(requestId, signedUser.idToken, true);
     if (lookup.status !== 200 || !lookup.stagingSlug) {
       res.status(lookup.status === 403 ? 403 : 404).json({
         error:
@@ -829,15 +928,31 @@ async function startServer() {
       return;
     }
 
-    const indexPath = resolveSafeStagingFile(lookup.stagingSlug, 'index.html');
-    if (!indexPath || !fs.existsSync(indexPath)) {
-      res.status(404).json({ error: 'Arquivos de homologação não encontrados na pasta do cliente.' });
+    let indexPath = resolveSafeStagingFile(lookup.stagingSlug, 'index.html');
+    if (!indexPath) {
+      res.status(400).json({ error: 'Slug de homologação inválido.' });
       return;
+    }
+    if (!fs.existsSync(indexPath)) {
+      try {
+        const provisioned = await provisionStagingDirectory({
+          clientesRoot: CLIENTES_ROOT,
+          stagingSlug: lookup.stagingSlug,
+          briefing: lookup.briefing,
+        });
+        indexPath = provisioned.indexPath;
+      } catch {
+        res.status(404).json({ error: 'Arquivos de homologação não encontrados na pasta do cliente.' });
+        return;
+      }
     }
 
     try {
       const rawHtml = await fs.promises.readFile(indexPath, 'utf-8');
-      res.type('text/html; charset=utf-8').send(rawHtml);
+      const outputHtml = lookup.briefing
+        ? hydrateStagingHtmlWithBriefing(rawHtml, lookup.briefing)
+        : rawHtml;
+      res.type('text/html; charset=utf-8').send(outputHtml);
     } catch {
       res.status(500).json({ error: 'Falha ao ler a página de homologação.' });
     }
@@ -915,18 +1030,30 @@ async function startServer() {
       return;
     }
 
-    const indexPath = resolveSafeStagingFile(shareDoc.stagingSlug, 'index.html');
-    if (!indexPath || !fs.existsSync(indexPath)) {
-      res
-        .status(404)
-        .type('text/html; charset=utf-8')
-        .send(
-          buildUnavailableStagingPage(
-            'Ambiente em preparação',
-            'A pasta de homologação deste projeto ainda está sendo preparada.',
-          ),
-        );
+    let indexPath = resolveSafeStagingFile(shareDoc.stagingSlug, 'index.html');
+    if (!indexPath) {
+      res.status(404).end();
       return;
+    }
+    if (!fs.existsSync(indexPath)) {
+      try {
+        const provisioned = await provisionStagingDirectory({
+          clientesRoot: CLIENTES_ROOT,
+          stagingSlug: shareDoc.stagingSlug,
+        });
+        indexPath = provisioned.indexPath;
+      } catch {
+        res
+          .status(404)
+          .type('text/html; charset=utf-8')
+          .send(
+            buildUnavailableStagingPage(
+              'Ambiente em preparação',
+              'A pasta de homologação deste projeto ainda está sendo preparada.',
+            ),
+          );
+        return;
+      }
     }
 
     try {

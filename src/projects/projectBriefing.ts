@@ -218,6 +218,21 @@ export function sanitizeStagingSlug(raw: unknown): string {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleaned) ? cleaned : '';
 }
 
+export function suggestStagingSlugFromName(
+  displayName: unknown,
+  fallbackCode?: unknown,
+): string {
+  if (typeof displayName === 'string' && displayName.trim()) {
+    const ascii = displayName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const fromName = sanitizeStagingSlug(ascii);
+    if (fromName) return fromName;
+  }
+  const fromCode = sanitizeStagingSlug(fallbackCode);
+  return fromCode || 'projeto-homologacao';
+}
+
 export function sanitizeShareToken(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);

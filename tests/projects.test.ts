@@ -12,7 +12,12 @@ import {
   sanitizeShareToken,
   sanitizeStagingSlug,
 } from '../src/projects/projectBriefing';
-import { buildClientPreviewHtml } from '../src/projects/previewGenerator';
+import { JSDOM } from 'jsdom';
+import { buildClientPreviewHtml, prepareSrcDocHtml } from '../src/projects/previewGenerator';
+import {
+  decodeFirestoreRestFields,
+  hydrateStagingHtmlWithBriefing,
+} from '../src/projects/stagingHydrator';
 
 describe('Briefing de Projetos, Simulação de Engenheiro e Geradores', () => {
   it('gera o preset completo para Engenheiro no modo simulacao_admin', () => {
@@ -188,5 +193,82 @@ describe('Briefing de Projetos, Simulação de Engenheiro e Geradores', () => {
     expect(html).not.toContain('quero-meu-site');
     expect(html).not.toContain('js-demo-wa');
     expect(html).not.toContain('admin-entry-btn');
+    expect(html).toContain('e.preventDefault()');
+  });
+
+  it('protege documentos srcDoc contra fuga para a aplicação mestre ao clicar em âncoras #', () => {
+    expect(prepareSrcDocHtml('')).toBe('');
+
+    const raw = '<!doctype html><html><body><a href="#sobre">Sobre</a></body></html>';
+    const guarded = prepareSrcDocHtml(raw);
+    expect(guarded).toContain('__srcDocAnchorGuard');
+    expect(guarded).toContain('about:srcdoc#');
+    expect(guarded).toContain('e.preventDefault()');
+
+    // Não injeta o guard duas vezes
+    expect(prepareSrcDocHtml(guarded)).toBe(guarded);
+  });
+
+  it('decodifica campos da REST API do Firestore e hidrata a homologação com alterações salvas', () => {
+    const decoded = decodeFirestoreRestFields({
+      displayName: { stringValue: 'Eng. Kapita Jaguara' },
+      emblemOpacity: { integerValue: '75' },
+      allowThemeToggle: { booleanValue: false },
+      aboutHighlights: {
+        arrayValue: {
+          values: [{ stringValue: 'Diferencial A' }, { stringValue: 'Diferencial B' }],
+        },
+      },
+      services: {
+        arrayValue: {
+          values: [
+            {
+              mapValue: {
+                fields: {
+                  icon: { stringValue: 'compass' },
+                  title: { stringValue: 'Projeto Estrutural' },
+                  description: { stringValue: 'Descrição atualizada' },
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    expect(decoded.displayName).toBe('Eng. Kapita Jaguara');
+    expect(decoded.emblemOpacity).toBe(75);
+    expect(decoded.allowThemeToggle).toBe(false);
+    expect(decoded.aboutHighlights).toEqual(['Diferencial A', 'Diferencial B']);
+
+    const pilotHtml = fs.readFileSync(
+      path.resolve(process.cwd(), 'clientes', 'eng-marcelo-tavares', 'index.html'),
+      'utf8',
+    );
+    const hydrated = hydrateStagingHtmlWithBriefing(pilotHtml, {
+      professionKey: 'engenheiro',
+      displayName: 'Eng. Kapita Jaguara',
+      shortBrand: 'Eng. Kapita Jaguara',
+      specialtyHeadline: 'Engenharia Civil, Projetos',
+      councilCode: 'CREA-PR 148.920/D',
+      cityState: 'Curitiba/PR',
+      heroTitle: 'Eng. Kapita Jaguara — Segurança técnica e precisão para sua obra',
+      initialColorMode: 'light',
+      acceptFooterCredit: true,
+    });
+
+    expect(hydrated).toContain('<html lang="pt-BR" data-color-mode="light"');
+    expect(hydrated).toContain('<title>Eng. Kapita Jaguara | Engenharia Civil, Projetos em Curitiba/PR</title>');
+
+    const dom = new JSDOM(hydrated, { runScripts: 'dangerously' });
+    const doc = dom.window.document;
+    expect(doc.querySelector('.site-brand-name')?.textContent).toBe('Eng. Kapita Jaguara');
+    expect(doc.querySelector('h1.hero-title')?.textContent).toBe(
+      'Eng. Kapita Jaguara — Segurança técnica e precisão para sua obra',
+    );
+    expect(doc.querySelector('#contato .section-title')?.textContent).toBe(
+      'Fale com Eng. Kapita Jaguara',
+    );
+    dom.window.close();
   });
 });
