@@ -1,0 +1,6 @@
+{
+  "summary": "Plano completo em português para adicionar login com Google via Firebase Auth, área administrativa (#admin) com lista de e-mails autorizados, painel de análise de acessos (visitas diárias/totais, ranking de profissões, celular vs computador e origem do link), caixa de mensagens do formulário de contato, exportação CSV e sugestões de evolução inicial.",
+  "updatedAt": "2026-12-02T20:10:44.335165898Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

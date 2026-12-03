@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="pt-BR" data-color-mode="dark" data-theme="engenheiro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- STAGING: remover a tag meta robots abaixo ao emancipar para domínio próprio do cliente -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Eng. Marcelo Tavares | Engenharia Civil, Laudos e Projetos Estruturais em Curitiba/PR</title>
+  <meta name="description" content="Engenheiro Civil CREA-PR 148.920/D em Curitiba/PR. Projetos estruturais, laudos técnicos, inspeção predial e ART para reformas conforme normas da ABNT.">
+  <meta name="theme-color" content="#0B1120" id="meta-theme-color">
+  <script>
+    !function(){
+      try {
+        var m = localStorage.getItem("eng_tavares_color_mode");
+        if (m !== "light" && m !== "dark") m = "dark";
+        document.documentElement.setAttribute("data-color-mode", m);
+      } catch (e) {}
+    }();
+  </script>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Eng. Marcelo Tavares — Segurança técnica e precisão para sua obra">
+  <meta property="og:description" content="Projetos estruturais, laudos com ART e regularização de imóveis em Curitiba/PR seguindo rigorosamente as normas da ABNT.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    .btn svg, .sticky-cta-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+    .hero-grid, .about-grid, .cards-grid, .steps-grid, .faq-list, .contact-grid, .contact-quick-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :root {
+      --b: 1px solid var(--bd);
+      --e: cubic-bezier(.16, 1, .3, 1);
+      --fs: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --fd: var(--fs);
+      --bg: #F8FAFC;
+      --sf: #FFFFFF;
+      --sa: #F1F5F9;
+      --text: #0F172A;
+      --tm: #475569;
+      --bd: #0f172a1f;
+      --ac: #0369A1;
+      --at: #FFFFFF;
+      --as: #0369a117;
+      --hb1: #0369a11f;
+      --hb2: #1e293b12;
+      --pc: #0369a10e;
+      --rc: .5rem;
+      --rb: .375rem;
+      --sc: 0 2px 10px #0f172a0f;
+      --th: #0f172a14;
+    }
+    html[data-color-mode="light"] { color-scheme: light; }
+    html[data-color-mode="dark"] {
+      --bg: #0B1120;
+      --sf: #131C31;
+      --sa: #1A2540;
+      --text: #F1F5F9;
+      --tm: #CBD5E1;
+      --bd: #f1f5f924;
+      --ac: #38BDF8;
+      --at: #082F49;
+      --as: #ffffff17;
+      --hb1: #38bdf824;
+      --hb2: #94a3b814;
+      --pc: #38bdf80f;
+      --sc: 0 2px 12px #00000059;
+      --th: #ffffff1f;
+      color-scheme: dark;
+    }
+    *, *:before, *:after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; max-width: 100%; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--fs);
+      font-size: clamp(1rem, .96rem + .25vw, 1.125rem);
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: clip;
+      max-width: 100%;
+      -webkit-tap-highlight-color: var(--th);
+      touch-action: manipulation;
+      transition: background-color .25s, color .25s;
+    }
+    img, svg { display: block; max-width: 100%; }
+    svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    a, button, summary, input, textarea { font: inherit; touch-action: manipulation; }
+    :focus-visible { outline: 3px solid var(--ac); outline-offset: 2px; }
+    .container {
+      width: 100%;
+      max-width: 70rem;
+      margin: 0 auto;
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      border-bottom: var(--b);
+      background: var(--sf);
+      padding-top: env(safe-area-inset-top);
+    }
+    .site-header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px 1rem;
+      min-height: 54px;
+      padding-top: 3px;
+    }
+    .brand-link {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      text-decoration: none;
+      color: var(--text);
+      padding: .2rem 0;
+      min-width: 0;
+    }
+    .site-brand-name {
+      font-family: var(--fd);
+      font-weight: 700;
+      font-size: clamp(.98rem, .9rem + .28vw, 1.1rem);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .site-brand-sub {
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--ac);
+      line-height: 1.15;
+      margin-top: .1rem;
+    }
+    .site-nav {
+      order: 3;
+      flex: 1 0 100%;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border-top: var(--b);
+    }
+    .site-nav a {
+      position: relative;
+      color: var(--tm);
+      text-decoration: none;
+      font-size: clamp(.84rem, .78rem + .22vw, .92rem);
+      font-weight: 600;
+      white-space: nowrap;
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .38rem;
+      transition: color .2s, background-color .2s;
+    }
+    .site-nav svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .site-nav span { display: none; }
+    .site-nav a:after {
+      content: "";
+      position: absolute;
+      left: 22%;
+      right: 22%;
+      bottom: .25rem;
+      height: 2px;
+      background: var(--ac);
+      transform: scaleX(0);
+      transition: transform .22s var(--e);
+    }
+    .site-nav a.is-active { color: var(--ac); }
+    .site-nav a.is-active:after { transform: scaleX(1); }
+    .header-actions { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+    .theme-toggle, .header-cta {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--tm);
+      border-radius: var(--rb);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color .2s, background-color .2s;
+    }
+    .header-cta { background: var(--ac); color: var(--at); }
+    .theme-toggle svg, .header-cta svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .theme-toggle .ico-sun { display: none; }
+    html[data-color-mode="dark"] .theme-toggle .ico-sun { display: block; }
+    html[data-color-mode="dark"] .theme-toggle .ico-moon { display: none; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 1.25rem 0 2.25rem;
+      background: var(--bg);
+      border-bottom: var(--b);
+      min-height: calc(100svh - 56px);
+      display: flex;
+      align-items: center;
+    }
+    .hero-backdrop {
+      position: absolute;
+      inset: -12%;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle at 18% 20%, var(--hb1) 0%, transparent 52%),
+        radial-gradient(circle at 82% 76%, var(--hb2) 0%, transparent 54%),
+        linear-gradient(to right, var(--pc) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pc) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+    .hero-emblem {
+      --emblem-op: .5;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: clamp(260px, 42vw, 470px);
+      aspect-ratio: 1/1;
+      pointer-events: none;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: var(--emblem-op, .5);
+    }
+    .hero-emblem:before {
+      content: "";
+      position: absolute;
+      inset: -14%;
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--hb1) 0%, transparent 68%);
+      opacity: .85;
+    }
+    .hero-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 999px;
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, .72) 58%, transparent 78%);
+      mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, .72) 58%, transparent 78%);
+      filter: saturate(1.12) contrast(1.06);
+    }
+    html[data-color-mode="dark"] .hero-emblem img { mix-blend-mode: screen; }
+    html[data-color-mode="light"] .hero-emblem { opacity: calc(var(--emblem-op, .5) * .82); }
+    .hero-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .hero-inner { position: relative; z-index: 2; width: 100%; }
+    .hero-grid { gap: 1.5rem; align-items: center; }
+    .hero-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .45rem;
+      font-size: .875rem;
+      font-weight: 600;
+      color: var(--ac);
+      margin-bottom: .45rem;
+    }
+    .hero-title {
+      font-family: var(--fd);
+      font-size: clamp(1.65rem, 1.1rem + 2.4vw, 2.95rem);
+      line-height: 1.15;
+      letter-spacing: -.02em;
+      margin: 0 0 .65rem;
+      color: var(--text);
+      text-wrap: balance;
+    }
+    .hero-sub {
+      margin: 0 0 1.2rem;
+      color: var(--tm);
+      font-size: clamp(.96rem, .9rem + .35vw, 1.125rem);
+      max-width: 52ch;
+    }
+    .hero-actions { display: flex; flex-direction: column; gap: .625rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      min-height: 48px;
+      padding: .7rem 1.25rem;
+      border-radius: var(--rb);
+      font-weight: 700;
+      font-size: .98rem;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-align: center;
+      transition: transform .18s var(--e), opacity .18s, background-color .2s, border-color .2s;
+    }
+    .btn:active { transform: scale(.98); opacity: .92; }
+    .btn-primary { background: var(--ac); color: var(--at); }
+    .btn-secondary { background: var(--sf); color: var(--text); border-color: var(--bd); }
+    .btn-full-mobile { width: 100%; }
+    .phone-wrap { display: flex; justify-content: center; margin-top: .25rem; }
+    .phone-mockup {
+      width: 58%;
+      max-width: 13.5rem;
+      min-width: 10.5rem;
+      background: #0f172a;
+      border-radius: 1.45rem;
+      padding: .42rem;
+      border: 2px solid #94a3b859;
+      box-shadow: var(--sc);
+      transition: transform .28s var(--e);
+    }
+    .phone-notch { width: 36%; height: .36rem; background: #1e293b; border-radius: 999px; margin: .12rem auto .36rem; }
+    .phone-screen { background: var(--sf); color: var(--text); border-radius: 1.05rem; overflow: hidden; border: var(--b); }
+    .phone-topbar {
+      background: var(--ac);
+      color: var(--at);
+      padding: .45rem .6rem;
+      font-size: .64rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .phone-body { padding: .6rem; display: grid; gap: .42rem; }
+    .phone-mini-title { font-size: .78rem; font-weight: 700; line-height: 1.2; margin: 0; }
+    .phone-mini-sub { font-size: .63rem; color: var(--tm); line-height: 1.3; margin: 0; }
+    .phone-mini-card {
+      background: var(--sa);
+      border: var(--b);
+      border-radius: .375rem;
+      padding: .34rem .45rem;
+      font-size: .63rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: .32rem;
+    }
+    .phone-mini-btn {
+      background: var(--ac);
+      color: var(--at);
+      border-radius: .375rem;
+      padding: .38rem;
+      font-size: .64rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .hero-stats {
+      margin-top: 1.35rem;
+      padding-top: 1.15rem;
+      border-top: var(--b);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .65rem;
+    }
+    .stat-num { font-size: clamp(1.1rem, .9rem + .95vw, 1.8rem); font-weight: 700; color: var(--ac); line-height: 1.15; }
+    .stat-label { font-size: .78rem; color: var(--tm); line-height: 1.3; margin-top: .2rem; }
+    .section { padding: 2.75rem 0; scroll-margin-top: 64px; }
+    .section-alt { background: var(--sa); border-top: var(--b); border-bottom: var(--b); }
+    .section-head { margin-bottom: 1.45rem; max-width: 44rem; }
+    .section-eyebrow { font-size: .85rem; font-weight: 700; color: var(--ac); margin-bottom: .3rem; }
+    .section-title { font-size: clamp(1.38rem, 1.1rem + 1.3vw, 2.1rem); line-height: 1.2; margin: 0 0 .45rem; text-wrap: balance; }
+    .section-desc { margin: 0; color: var(--tm); }
+    .about-grid { gap: 1.5rem; align-items: center; }
+    .photo-slot {
+      border: 1.5px dashed var(--bd);
+      background: linear-gradient(145deg, var(--sf) 0%, var(--as) 100%);
+      border-radius: var(--rc);
+      padding: 1.6rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 14rem;
+      gap: .65rem;
+    }
+    .photo-avatar {
+      width: 4.5rem;
+      height: 4.5rem;
+      border-radius: 999px;
+      background: var(--ac);
+      color: var(--at);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+    .photo-slot-title { font-weight: 700; font-size: .95rem; }
+    .photo-slot-note { font-size: .85rem; color: var(--tm); max-width: 28ch; }
+    .about-meta { font-weight: 700; color: var(--ac); font-size: .95rem; margin-bottom: .65rem; }
+    .about-list { list-style: none; padding: 0; margin: 1.15rem 0 0; display: grid; gap: .6rem; }
+    .about-list li { display: flex; align-items: flex-start; gap: .6rem; padding-top: .6rem; border-top: var(--b); font-size: .95rem; }
+    .about-list svg { width: 18px; height: 18px; color: var(--ac); flex-shrink: 0; margin-top: 2px; }
+    .cards-grid, .steps-grid { gap: 1rem; }
+    .card, .step-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--sf);
+      border: var(--b);
+      border-radius: var(--rc);
+      padding: 1.25rem;
+      box-shadow: var(--sc);
+      transition: transform .22s var(--e), border-color .22s;
+    }
+    .card-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: var(--rb);
+      background: var(--as);
+      color: var(--ac);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: .8rem;
+    }
+    .card-title { font-size: 1.06rem; font-weight: 700; margin: 0 0 .35rem; }
+    .card-text { margin: 0; color: var(--tm); font-size: .95rem; }
+    .step-num { font-size: 1.35rem; font-weight: 700; color: var(--ac); margin-bottom: .3rem; }
+    .quote-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+    .initials {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 999px;
+      background: var(--as);
+      color: var(--ac);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .quote-author { font-weight: 700; font-size: .95rem; }
+    .quote-context { font-size: .82rem; color: var(--tm); }
+    .faq-list { gap: .75rem; max-width: 48rem; }
+    .faq-item { background: var(--sf); border: var(--b); border-radius: var(--rc); overflow: hidden; }
+    .faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 48px;
+      padding: .9rem 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary:after { content: "+"; font-size: 1.25rem; line-height: 1; color: var(--ac); flex-shrink: 0; }
+    .faq-item[open] summary:after { content: "−"; }
+    .faq-answer { padding: 0 1.1rem 1rem; color: var(--tm); font-size: .95rem; margin: 0; }
+    .contact-grid { gap: 1.35rem; }
+    .form-card, .info-card { background: var(--sf); border: var(--b); border-radius: var(--rc); padding: 1.25rem; }
+    .info-card { display: grid; gap: 1rem; align-content: start; }
+    .form-group { margin-bottom: .95rem; }
+    .form-group label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: .3rem; }
+    .form-control {
+      width: 100%;
+      min-height: 48px;
+      padding: .65rem .85rem;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--bg);
+      border: var(--b);
+      border-radius: var(--rb);
+    }
+    textarea.form-control { min-height: 6rem; resize: vertical; }
+    .lgpd-note { font-size: .82rem; color: var(--tm); margin: .75rem 0 0; }
+    .form-feedback {
+      margin-top: .85rem;
+      padding: .85rem;
+      border-radius: var(--rb);
+      background: var(--as);
+      color: var(--text);
+      font-size: .9rem;
+      font-weight: 600;
+      display: none;
+      gap: .5rem;
+    }
+    .form-feedback.is-shown { display: grid; }
+    .info-row strong { display: block; font-size: .9rem; margin-bottom: .12rem; }
+    .info-row span { color: var(--tm); font-size: .95rem; }
+    .css-map {
+      position: relative;
+      height: 10rem;
+      border-radius: var(--rb);
+      border: var(--b);
+      background-color: var(--sa);
+      background-image: linear-gradient(to right, var(--bd) 1px, transparent 1px), linear-gradient(to bottom, var(--bd) 1px, transparent 1px);
+      background-size: 28px 28px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .css-map-avenue { position: absolute; width: 140%; height: .85rem; background: var(--sf); border-top: var(--b); border-bottom: var(--b); transform: rotate(-16deg); }
+    .css-map-street { position: absolute; width: .65rem; height: 140%; background: var(--sf); border-left: var(--b); border-right: var(--b); transform: rotate(18deg) translate(2.5rem); }
+    .css-map-pin { position: relative; z-index: 1; background: var(--ac); color: var(--at); padding: .45rem .75rem; border-radius: 999px; font-size: .82rem; font-weight: 700; box-shadow: var(--sc); }
+    .contact-quick-actions { gap: .625rem; }
+    .site-footer {
+      padding: 1.6rem 0 calc(4.8rem + env(safe-area-inset-bottom));
+      border-top: var(--b);
+      background: var(--sf);
+      text-align: center;
+      font-size: .85rem;
+      color: var(--tm);
+    }
+    .footer-credit { margin-top: .5rem; font-size: .78rem; opacity: .82; }
+    .footer-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .sticky-cta {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 44;
+      padding: .4rem max(1rem, env(safe-area-inset-right)) calc(.4rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      background: var(--sf);
+      border-top: var(--b);
+      box-shadow: var(--sc);
+      display: flex;
+      justify-content: center;
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform .25s var(--e), opacity .25s;
+    }
+    .sticky-cta.is-visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .sticky-cta-btn {
+      width: 100%;
+      max-width: 28rem;
+      min-height: 48px;
+      border-radius: var(--rb);
+      background: var(--ac);
+      color: var(--at);
+      font-weight: 700;
+      font-size: .96rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+    }
+    @media (min-width: 640px) {
+      .hero-actions { flex-direction: row; align-items: center; }
+      .btn-full-mobile { width: auto; }
+      .cards-grid, .steps-grid, .contact-quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .site-header-inner { flex-wrap: nowrap; gap: 1rem; padding-bottom: 3px; }
+      .site-nav { order: 0; flex: 0 1 auto; display: flex; align-items: center; gap: 1rem; border-top: 0; }
+      .site-nav svg { width: 16px; height: 16px; }
+      .site-nav span { display: inline; }
+      .about-grid { grid-template-columns: .8fr 1.2fr; gap: 2.25rem; }
+      .contact-grid { grid-template-columns: 1.1fr .9fr; }
+      .site-footer { padding-bottom: 1.75rem; }
+      .sticky-cta { display: none; }
+    }
+    @media (min-width: 920px) {
+      .hero { padding: 2.5rem 0 3rem; }
+      .hero-grid { grid-template-columns: 1.25fr .75fr; gap: 2.5rem; }
+      .phone-wrap { margin-top: 0; justify-content: flex-end; }
+      .phone-mockup { width: 100%; max-width: 17.5rem; }
+      .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .steps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { transform: translateY(-2px); opacity: .94; }
+      .card:hover, .step-card:hover { transform: translateY(-3px); border-color: var(--ac); }
+      .phone-mockup:hover { transform: translateY(-4px); }
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="ico-check" viewBox="0 0 24 24" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="ico-wa" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.7.9c-.1.1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.3 0-.4.1-.6l.5-.6c.1-.2.2-.3.1-.5l-.8-1.8c-.2-.4-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3c.2-.5.2-1 .2-1.1s-.2-.2-.4-.3z"/></symbol>
+    <symbol id="ico-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/></symbol>
+    <symbol id="ico-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="ico-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="ico-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+    <symbol id="ico-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="ico-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 11a3 3 0 1 0 0-6M21 19a5 5 0 0 0-4-4.9"/></symbol>
+    <symbol id="ico-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="ico-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-10.5a6 6 0 1 1 12 0C18 15.3 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></symbol>
+    <symbol id="ico-steps" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="ico-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .8c0 1.7-2.5 2-2.5 3.7M12 17h.01"/></symbol>
+    <symbol id="ico-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="ico-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="ico-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container site-header-inner">
+      <a href="#inicio" class="brand-link">
+        <span class="site-brand-name">Eng. Marcelo Tavares</span>
+        <span class="site-brand-sub">CREA-PR 148.920/D · Curitiba/PR</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navegação principal">
+        <a href="#inicio" class="is-active" aria-label="Início"><svg aria-hidden="true"><use href="#ico-home"/></svg><span>Início</span></a>
+        <a href="#sobre" aria-label="Sobre"><svg aria-hidden="true"><use href="#ico-user"/></svg><span>Sobre</span></a>
+        <a href="#servicos" aria-label="Serviços"><svg aria-hidden="true"><use href="#ico-brief"/></svg><span>Serviços</span></a>
+        <a href="#como-funciona" aria-label="Como funciona"><svg aria-hidden="true"><use href="#ico-steps"/></svg><span>Como funciona</span></a>
+        <a href="#duvidas" aria-label="Dúvidas"><svg aria-hidden="true"><use href="#ico-help"/></svg><span>Dúvidas</span></a>
+        <a href="#contato" aria-label="Contato"><svg aria-hidden="true"><use href="#ico-phone"/></svg><span>Contato</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar modo claro/escuro" title="Alternar modo claro/escuro" aria-pressed="true">
+          <svg class="ico-moon" aria-hidden="true"><use href="#ico-moon"/></svg>
+          <svg class="ico-sun" aria-hidden="true"><use href="#ico-sun"/></svg>
+        </button>
+        <a
+          href="https://wa.me/5541999990000?text=Ol%C3%A1%20Eng.%20Marcelo!%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20t%C3%A9cnico."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="header-cta"
+          aria-label="Solicitar orçamento no WhatsApp"
+          title="Solicitar orçamento"
+        >
+          <svg aria-hidden="true"><use href="#ico-wa"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="inicio">
+      <div class="hero-backdrop" aria-hidden="true"></div>
+      <div class="hero-emblem" aria-hidden="true">
+        <img src="/assets/prof/engenheiro.jpg" alt="" loading="eager" decoding="async">
+      </div>
+      <canvas class="hero-fx" id="hero-fx" aria-hidden="true"></canvas>
+
+      <div class="container hero-inner">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-kicker">
+              <span>Engenharia Civil e Laudos</span>
+              <span aria-hidden="true">·</span>
+              <span>Curitiba/PR</span>
+            </div>
+            <h1 class="hero-title">Eng. Marcelo Tavares — Segurança técnica e precisão para sua obra</h1>
+            <p class="hero-sub">
+              Projetos estruturais, laudos com ART e regularização de imóveis seguindo rigorosamente as normas da ABNT.
+            </p>
+            <div class="hero-actions">
+              <a
+                href="https://wa.me/5541999990000?text=Ol%C3%A1%20Eng.%20Marcelo!%20Vim%20pelo%20seu%20site%20e%20gostaria%20de%20solicitar%20um%20or%C3%A7amento."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary btn-full-mobile"
+              >
+                <svg aria-hidden="true"><use href="#ico-wa"/></svg>
+                <span>Falar no WhatsApp</span>
+              </a>
+              <a href="#servicos" class="btn btn-secondary btn-full-mobile">Ver serviços</a>
+            </div>
+          </div>
+
+          <div class="phone-wrap" aria-hidden="true">
+            <div class="phone-mockup">
+              <div class="phone-notch"></div>
+              <div class="phone-screen">
+                <div class="phone-topbar">
+                  <span>Eng. Marcelo</span>
+                  <span>CREA-PR</span>
+                </div>
+                <div class="phone-body">
+                  <p class="phone-mini-title">Engenharia clara e segura</p>
+                  <p class="phone-mini-sub">Laudos, ART e projetos dentro das normas técnicas.</p>
+                  <div class="phone-mini-card">
+                    <svg width="12" height="12"><use href="#ico-check"/></svg>
+                    <span>Laudos e Vistorias</span>
+                  </div>
+                  <div class="phone-mini-card">
+                    <svg width="12" height="12"><use href="#ico-check"/></svg>
+                    <span>ART para Reforma</span>
+                  </div>
+                  <div class="phone-mini-btn">Solicitar orçamento</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <div class="stat-num tabular">+11 anos</div>
+            <div class="stat-label">de engenharia civil</div>
+          </div>
+          <div>
+            <div class="stat-num tabular">+230</div>
+            <div class="stat-label">laudos e projetos entregues</div>
+          </div>
+          <div>
+            <div class="stat-num tabular">48h</div>
+            <div class="stat-label">prazo médio para vistoria</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sobre">
+      <div class="container about-grid">
+        <div class="photo-slot" aria-label="Área para foto profissional de Eng. Marcelo Tavares">
+          <div class="photo-avatar">MT</div>
+          <div class="photo-slot-title">Eng. Marcelo Tavares</div>
+          <div class="photo-slot-note">Foto real do engenheiro em obra ou escritório entra aqui antes da publicação final.</div>
+        </div>
+        <div>
+          <div class="section-eyebrow">Sobre o engenheiro</div>
+          <h2 class="section-title">Rigor técnico com comunicação simples para o cliente</h2>
+          <div class="about-meta">CREA-PR 148.920/D · Projetos, Laudos e Regularizações</div>
+          <p class="section-desc">
+            Engenheiro Civil com foco em projetos residenciais, inspeção predial e regularização. Traduzo exigências técnicas em decisões práticas para evitar retrabalhos e gastos desnecessários na sua obra.
+          </p>
+          <ul class="about-list">
+            <li><svg aria-hidden="true"><use href="#ico-check"/></svg><span>Emissão regular de ART registrada junto ao CREA-PR</span></li>
+            <li><svg aria-hidden="true"><use href="#ico-check"/></svg><span>Projetos compatibilizados conforme NBR 6118 e normas vigentes</span></li>
+            <li><svg aria-hidden="true"><use href="#ico-check"/></svg><span>Relatórios fotográficos claros, objetivos e documentados</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="servicos">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Áreas de atuação</div>
+          <h2 class="section-title">Serviços de Engenharia Civil</h2>
+          <p class="section-desc">Soluções técnicas para quem vai construir, reformar, regularizar um imóvel ou precisa de parecer oficial.</p>
+        </div>
+        <div class="cards-grid">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#ico-doc"/></svg></div>
+            <h3 class="card-title">Laudos Técnicos e Vistorias</h3>
+            <p class="card-text">Vistoria cautelar de vizinhança, diagnóstico de patologias e pareceres documentados.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#ico-compass"/></svg></div>
+            <h3 class="card-title">Projetos Estruturais</h3>
+            <p class="card-text">Dimensionamento racional em concreto armado e alvenaria para residências e comércios.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#ico-shield"/></svg></div>
+            <h3 class="card-title">ART para Reforma</h3>
+            <p class="card-text">Plano técnico e emissão de ART conforme NBR 16280 exigida por condomínios.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#ico-brief"/></svg></div>
+            <h3 class="card-title">Regularização de Imóveis</h3>
+            <p class="card-text">Levantamento cadastral, plantas e documentação técnica para prefeitura e cartório.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#ico-activity"/></svg></div>
+            <h3 class="card-title">Inspeção Predial</h3>
+            <p class="card-text">Avaliação preventiva de fachadas, impermeabilização e instalações para síndicos.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true"><svg width="20" height="20"><use href="#ico-users"/></svg></div>
+            <h3 class="card-title">Acompanhamento de Obra</h3>
+            <p class="card-text">Visitas técnicas programadas para conferir execução e fidelidade ao projeto.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="como-funciona">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Passo a passo</div>
+          <h2 class="section-title">Como funciona o atendimento</h2>
+          <p class="section-desc">Um processo organizado do primeiro contato até a entrega da ART e dos documentos finais.</p>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num tabular">01</div>
+            <h3 class="card-title">Briefing do imóvel</h3>
+            <p class="card-text">Você informa a necessidade, localização e documentos já disponíveis.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num tabular">02</div>
+            <h3 class="card-title">Visita ou análise</h3>
+            <p class="card-text">Realizamos vistoria no local ou estudo técnico dos arquivos.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num tabular">03</div>
+            <h3 class="card-title">Proposta com prazo</h3>
+            <p class="card-text">Apresentamos escopo, valor fechado e data de entrega com ART.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num tabular">04</div>
+            <h3 class="card-title">Entrega documentada</h3>
+            <p class="card-text">Arquivos digitais, memoriais e documentos assinados prontos para uso.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="depoimentos">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Experiências de clientes</div>
+          <h2 class="section-title">Relatos de obras e laudos entregues</h2>
+        </div>
+        <div class="cards-grid">
+          <article class="card">
+            <div class="quote-head">
+              <div class="initials" aria-hidden="true">F.L.</div>
+              <div>
+                <div class="quote-author">Fernando L.</div>
+                <div class="quote-context">ART de reforma</div>
+              </div>
+            </div>
+            <p class="card-text">"Precisava liberar a reforma do apartamento com o síndico e o documento saiu dentro do prazo."</p>
+          </article>
+          <article class="card">
+            <div class="quote-head">
+              <div class="initials" aria-hidden="true">P.R.</div>
+              <div>
+                <div class="quote-author">Patrícia R.</div>
+                <div class="quote-context">Projeto estrutural</div>
+              </div>
+            </div>
+            <p class="card-text">"O detalhamento das ferragens facilitou muito o trabalho na obra e evitou desperdício."</p>
+          </article>
+          <article class="card">
+            <div class="quote-head">
+              <div class="initials" aria-hidden="true">J.C.</div>
+              <div>
+                <div class="quote-author">João C.</div>
+                <div class="quote-context">Vistoria de imóvel</div>
+              </div>
+            </div>
+            <p class="card-text">"A inspeção antes da compra apontou pontos importantes que ajudaram na negociação."</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="duvidas">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Perguntas frequentes</div>
+          <h2 class="section-title">Dúvidas comuns antes de contratar</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Preciso de engenheiro para reformar apartamento?</summary>
+            <p class="faq-answer">Sim, sempre que houver alteração de parede, piso, elétrica ou hidráulica, a NBR 16280 exige plano técnico com ART registrada.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Quanto tempo leva um laudo técnico?</summary>
+            <p class="faq-answer">Após a vistoria no local, laudos objetivos costumam ser entregues em poucos dias úteis com relatório fotográfico completo.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Atende projetos fora de Curitiba?</summary>
+            <p class="faq-answer">Vistorias presenciais em Curitiba e região metropolitana; projetos estruturais e consultorias digitais para todo o país.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="contato">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Orçamento e localização</div>
+          <h2 class="section-title">Fale com Eng. Marcelo Tavares</h2>
+          <p class="section-desc">Envie os dados do seu imóvel ou solicite uma vistoria diretamente pelo WhatsApp ou telefone.</p>
+        </div>
+        <div class="contact-grid">
+          <form class="form-card" id="client-contact-form" novalidate>
+            <div class="form-group">
+              <label for="c-nome">Seu nome completo</label>
+              <input class="form-control" id="c-nome" type="text" placeholder="Ex.: Fernando Lima" required>
+            </div>
+            <div class="form-group">
+              <label for="c-tel">WhatsApp / Telefone</label>
+              <input class="form-control" id="c-tel" type="tel" inputmode="tel" placeholder="(41) 99999-0000" required>
+            </div>
+            <div class="form-group">
+              <label for="c-msg">Serviço ou necessidade da obra</label>
+              <textarea class="form-control" id="c-msg" placeholder="Ex.: ART para reforma de apartamento no Batel, projeto estrutural, laudo..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">Continuar atendimento no WhatsApp</button>
+            <p class="lgpd-note">Atendimento em conformidade com a LGPD (Lei 13.709/2018).</p>
+            <div class="form-feedback" id="form-feedback" role="status" aria-live="polite"></div>
+          </form>
+
+          <div class="info-card">
+            <a
+              href="https://wa.me/5541999990000?text=Ol%C3%A1%20Eng.%20Marcelo!%20Gostaria%20de%20agendar%20uma%20vistoria%20ou%20projeto."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary"
+              style="width:100%"
+            >
+              <svg aria-hidden="true"><use href="#ico-wa"/></svg>
+              <span>Chamar no WhatsApp agora</span>
+            </a>
+            <div class="info-row">
+              <strong>Horário de atendimento</strong>
+              <span>Segunda a sexta, das 08h00 às 18h00</span>
+            </div>
+            <div class="info-row">
+              <strong>Endereço</strong>
+              <span>Rua Sete de Setembro, 4210 — Batel · Curitiba/PR</span>
+            </div>
+            <div class="info-row">
+              <strong>E-mail</strong>
+              <span>contato@marcelotavareseng.com.br</span>
+            </div>
+            <div class="css-map" aria-label="Mapa ilustrativo da localização em Curitiba/PR">
+              <div class="css-map-avenue"></div>
+              <div class="css-map-street"></div>
+              <div class="css-map-pin">Batel · Curitiba/PR</div>
+            </div>
+            <div class="contact-quick-actions">
+              <a class="btn btn-secondary" href="tel:+554130000000">
+                <svg aria-hidden="true"><use href="#ico-phone"/></svg>
+                <span>Ligar agora</span>
+              </a>
+              <a
+                class="btn btn-secondary"
+                href="https://www.google.com/maps/search/?api=1&query=Rua+Sete+de+Setembro+4210+Curitiba+PR"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg aria-hidden="true"><use href="#ico-pin"/></svg>
+                <span>Abrir rota</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div>Eng. Marcelo Tavares · CREA-PR 148.920/D · Curitiba/PR · Conformidade com a LGPD (Lei 13.709/2018)</div>
+      <div class="footer-credit">
+        Desenvolvido por <a href="https://seusiteprofissional.ai.studio/" target="_blank" rel="noopener noreferrer">Paulo Cesar Pedroso</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="sticky-cta" id="sticky-cta">
+    <a
+      href="https://wa.me/5541999990000?text=Ol%C3%A1%20Eng.%20Marcelo!%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento."
+      target="_blank"
+      rel="noopener noreferrer"
+      class="sticky-cta-btn"
+    >
+      <svg aria-hidden="true"><use href="#ico-wa"/></svg>
+      <span>Falar no WhatsApp</span>
+    </a>
+  </div>
+
+  <script>
+    (function(){
+      var root = document.documentElement;
+      var tt = document.getElementById("theme-toggle");
+      var hero = document.getElementById("inicio");
+      var canvas = document.getElementById("hero-fx");
+      var ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      var sticky = document.getElementById("sticky-cta");
+      var form = document.getElementById("client-contact-form");
+      var feedback = document.getElementById("form-feedback");
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function isDark() { return root.getAttribute("data-color-mode") === "dark"; }
+      function syncTheme(mode) {
+        root.setAttribute("data-color-mode", mode);
+        if (tt) tt.setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
+        try { localStorage.setItem("eng_tavares_color_mode", mode); } catch (e) {}
+      }
+      if (tt) {
+        tt.addEventListener("click", function() {
+          syncTheme(isDark() ? "light" : "dark");
+        });
+      }
+
+      if ("IntersectionObserver" in window && hero && sticky) {
+        var obs = new IntersectionObserver(function(entries) {
+          entries.forEach(function(en) {
+            sticky.classList.toggle("is-visible", !en.isIntersecting && en.boundingClientRect.top < 0);
+          });
+        }, { threshold: 0.05 });
+        obs.observe(hero);
+      }
+
+      if (form && feedback) {
+        form.addEventListener("submit", function(e) {
+          e.preventDefault();
+          var nome = (document.getElementById("c-nome").value || "").trim();
+          var tel = (document.getElementById("c-tel").value || "").trim();
+          var msg = (document.getElementById("c-msg").value || "").trim();
+          if (nome.length < 2 || tel.length < 6) {
+            feedback.textContent = "Informe seu nome e telefone para gerar o atendimento no WhatsApp.";
+            feedback.classList.add("is-shown");
+            return;
+          }
+          var text = "Olá Eng. Marcelo! Meu nome é " + nome + " (" + tel + "). " + (msg || "Gostaria de solicitar um orçamento técnico.");
+          var waHref = "https://wa.me/5541999990000?text=" + encodeURIComponent(text);
+          feedback.innerHTML = '<span>Mensagem preparada!</span><a class="btn btn-primary" href="' + waHref + '" target="_blank" rel="noopener noreferrer">Abrir conversa no WhatsApp</a>';
+          feedback.classList.add("is-shown");
+        });
+      }
+
+      if (ctx && hero) {
+        var w = 0, h = 0, pts = [];
+        function resize() {
+          var rect = hero.getBoundingClientRect();
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = Math.max(1, Math.round(rect.width));
+          h = Math.max(1, Math.round(rect.height));
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          pts = [];
+          var count = w < 768 ? 18 : 34;
+          for (var i = 0; i < count; i++) {
+            pts.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: (Math.random() - .5) * .35,
+              vy: (Math.random() - .5) * .35,
+              r: Math.random() * 1.8 + .9,
+              ph: Math.random() * Math.PI * 2
+            });
+          }
+        }
+        function draw(ts) {
+          if (!w || !h) return;
+          ctx.clearRect(0, 0, w, h);
+          var c = isDark() ? [56, 189, 248] : [3, 105, 161];
+          var t = (ts || 0) * 0.001;
+          for (var i = 0; i < pts.length; i++) {
+            var p = pts[i];
+            if (!reduced) {
+              p.x += p.vx;
+              p.y += p.vy - 0.16;
+              if (p.x < -10) p.x = w + 10;
+              if (p.x > w + 10) p.x = -10;
+              if (p.y < -10) p.y = h + 10;
+              if (p.y > h + 10) p.y = -10;
+            }
+            var alpha = (0.35 + 0.35 * Math.sin(t + p.ph)) * (isDark() ? 1 : 0.72);
+            ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + alpha.toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            if (i % 2 === 0) {
+              for (var j = i + 1; j < pts.length; j++) {
+                var q = pts[j];
+                var d = Math.hypot(p.x - q.x, p.y - q.y);
+                if (d < 92) {
+                  ctx.strokeStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + ((1 - d / 92) * 0.18).toFixed(3) + ")";
+                  ctx.lineWidth = 1;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y);
+                  ctx.lineTo(q.x, q.y);
+                  ctx.stroke();
+                }
+              }
+            }
+          }
+          if (!reduced && !document.hidden) {
+            requestAnimationFrame(draw);
+          }
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        if (reduced) draw(0); else requestAnimationFrame(draw);
+      }
+    })();
+  </script>
+</body>
+</html>

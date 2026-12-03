@@ -390,5 +390,182 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
     expect(res3.doc.documentElement.getAttribute('data-theme')).toBe('psicologo');
     expect(res3.errors).toEqual([]);
   });
+
+  it('captura parâmetros UTM/origem em __visitMeta antes de limpar a URL, preserva #admin e exibe pontos de entrada administrativos', () => {
+    const resSocial = bootDom({
+      url: 'https://seusiteprofissional.ai.studio/?v=2&utm_source=instagram&utm_campaign=bio',
+    });
+    const meta = (resSocial.win as unknown as {
+      __visitMeta?: { search: string; referrer: string; initialHash: string };
+    }).__visitMeta;
+
+    expect(meta?.search).toBe('?v=2&utm_source=instagram&utm_campaign=bio');
+    expect(resSocial.win.location.href).toBe('https://seusiteprofissional.ai.studio/');
+    expect(resSocial.doc.getElementById('admin-entry-btn')).not.toBeNull();
+    expect(resSocial.doc.querySelector('.wg-footer .js-open-admin')?.textContent).toContain('Área administrativa');
+    expect(resSocial.doc.querySelector('.demo-footer .js-open-admin')?.textContent).toContain('Área administrativa');
+    expect(resSocial.doc.getElementById('admin-root')).not.toBeNull();
+    expect(resSocial.errors).toEqual([]);
+
+    const resAdminHash = bootDom({
+      url: 'https://seusiteprofissional.ai.studio/?v=2#admin',
+    });
+    expect(resAdminHash.win.location.href).toBe('https://seusiteprofissional.ai.studio/#admin');
+    expect(resAdminHash.errors).toEqual([]);
+  });
+
+  it('remove links públicos do WhatsApp e direciona os visitantes para o atendimento direto na aplicação', () => {
+    const { doc, errors } = bootDom({ savedProf: 'contador' });
+
+    expect(doc.querySelectorAll('a[href*="wa.me"]').length).toBe(0);
+    expect(rawHtml.toLowerCase()).not.toContain('wa.me');
+    expect(doc.body.textContent || '').not.toMatch(/whatsapp/i);
+
+    expect(doc.getElementById('contact-direct-btn')?.classList.contains('js-open-direct-contact')).toBe(true);
+    expect(doc.getElementById('contact-track-btn')?.classList.contains('js-track-direct-contact')).toBe(true);
+    expect(doc.getElementById('own-direct-contact-btn')?.classList.contains('js-open-direct-contact')).toBe(true);
+    expect(doc.getElementById('own-track-btn')?.classList.contains('js-track-direct-contact')).toBe(true);
+    expect(doc.querySelector('#sticky-cta .js-open-direct-contact')).not.toBeNull();
+
+    const pkgButtons = Array.from(doc.querySelectorAll('.packages-grid .js-open-direct-contact'));
+    expect(pkgButtons.map((btn) => btn.getAttribute('data-pkg'))).toEqual([
+      'essencial',
+      'profissional',
+      'completo',
+    ]);
+
+    // Abre o modal de demonstração e clica em "Quero um igual — falar direto!" -> fecha #dmb imediatamente
+    (doc.getElementById('hero-cta') as HTMLButtonElement).click();
+    const modal = doc.getElementById('dmb') as HTMLElement;
+    expect(modal.classList.contains('is-open')).toBe(true);
+    const directModalBtn = doc.getElementById('modal-real-direct') as HTMLButtonElement;
+    expect(directModalBtn.getAttribute('data-topic')).toContain('Contador');
+    directModalBtn.click();
+    expect(modal.classList.contains('is-open')).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  it('exibe e atualiza o ícone central da profissão no plano de fundo do Home (#inicio)', () => {
+    const { doc, errors } = bootDom({ savedProf: 'advogado' });
+
+    const emblem = doc.getElementById('hero-emblem');
+    const emblemImg = doc.getElementById('hero-emblem-img') as HTMLImageElement | null;
+    expect(emblem).not.toBeNull();
+    expect(emblem?.getAttribute('aria-hidden')).toBe('true');
+    expect(emblemImg?.getAttribute('src')).toBe('/assets/prof/advogado.jpg');
+
+    for (const prof of PROFESSIONS) {
+      const item = doc.querySelector(`#brand-prof-menu .pmi[data-prof="${prof}"]`) as HTMLButtonElement | null;
+      expect(item).not.toBeNull();
+      item!.click();
+      expect(emblemImg?.getAttribute('src')).toBe(`/assets/prof/${prof}.jpg`);
+    }
+
+    expect(errors).toEqual([]);
+  });
+
+  it('mantém opacidade padrão de 50% sem controle provisório na Home e expõe pontos de entrada de preferências e ponte __sitePrefs', () => {
+    const { dom, doc, win, errors } = bootDom({
+      savedProf: 'advogado',
+      url: 'https://seusiteprofissional.ai.studio/?v=2#preferencias',
+    });
+
+    expect(win.location.href).toBe('https://seusiteprofissional.ai.studio/#preferencias');
+
+    expect(doc.getElementById('emblem-tuner')).toBeNull();
+    expect(doc.getElementById('emblem-opacity-slider')).toBeNull();
+
+    const emblem = doc.getElementById('hero-emblem') as HTMLElement | null;
+    expect(emblem).not.toBeNull();
+    expect(emblem!.style.getPropertyValue('--emblem-op')).toBe('0.50');
+
+    expect(doc.getElementById('visitor-settings-btn')?.classList.contains('js-open-settings')).toBe(true);
+    expect(doc.getElementById('mobile-settings-btn')?.classList.contains('js-open-settings')).toBe(true);
+    expect(doc.querySelector('.wg-footer .js-open-settings')).not.toBeNull();
+    expect(doc.querySelector('.demo-footer .js-open-settings')).not.toBeNull();
+    expect(doc.body.textContent || '').not.toMatch(/whatsapp/i);
+
+    const prefsBridge = (win as unknown as {
+      __sitePrefs?: {
+        setEmblemOpacity: (pct: number) => void;
+        setFontScale: (scale: string) => void;
+        setReducedMotion: (reduced: boolean) => void;
+        setShowStickyCta: (show: boolean) => void;
+        setHeroFxMode: (mode: string) => void;
+        setVisitorAuthBadge: (loggedIn: boolean, label?: string) => void;
+      };
+    }).__sitePrefs;
+
+    expect(prefsBridge).toBeDefined();
+    prefsBridge!.setEmblemOpacity(75);
+    expect(emblem!.style.getPropertyValue('--emblem-op')).toBe('0.75');
+    prefsBridge!.setFontScale('confortavel');
+    expect(doc.documentElement.getAttribute('data-font-scale')).toBe('confortavel');
+    prefsBridge!.setReducedMotion(true);
+    expect(doc.documentElement.getAttribute('data-motion')).toBe('reduced');
+    prefsBridge!.setShowStickyCta(false);
+    expect(doc.documentElement.getAttribute('data-hide-sticky')).toBe('1');
+    prefsBridge!.setHeroFxMode('aurora');
+    expect(doc.getElementById('inicio')?.getAttribute('data-fx')).toBe('aurora');
+    prefsBridge!.setVisitorAuthBadge(true, 'Visitante Teste');
+    expect(doc.getElementById('visitor-settings-btn')?.getAttribute('data-logged-in')).toBe('true');
+
+    // Mantém localStorage isolado sem quebrar o estado de demonstração
+    expect(dom.window.localStorage.getItem('demo_prof_chosen')).toBe('advogado');
+    expect(errors).toEqual([]);
+  });
+
+  it('exibe os parâmetros comerciais padrão em #quero-meu-site e atualiza ao vivo via __sitePrefs.setCommercialConfig', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'advogado' });
+
+    const block = doc.getElementById('own-commercial-params');
+    const delivery = doc.getElementById('own-delivery-text');
+    const maintSingle = doc.getElementById('own-maint-single-text');
+    const maintMonthly = doc.getElementById('own-maint-monthly-text');
+
+    expect(block).not.toBeNull();
+    expect(delivery?.textContent).toContain('dias úteis');
+    expect(maintSingle?.textContent).toContain('Sob consulta');
+    expect(maintMonthly?.textContent).toContain('Plano mensal opcional');
+
+    const prefsBridge = (win as unknown as {
+      __sitePrefs?: {
+        setCommercialConfig?: (cfg: {
+          deliveryEstimate?: string;
+          maintenanceSingleRef?: string;
+          maintenanceMonthlyRef?: string;
+        }) => void;
+      };
+    }).__sitePrefs;
+
+    expect(prefsBridge?.setCommercialConfig).toBeTypeOf('function');
+    prefsBridge!.setCommercialConfig!({
+      deliveryEstimate: '7 dias úteis após aprovação inicial',
+      maintenanceSingleRef: 'A partir de R$ 120 por ajuste pontual',
+      maintenanceMonthlyRef: 'A partir de R$ 90/mês com acompanhamento',
+    });
+
+    expect(delivery?.textContent).toBe('7 dias úteis após aprovação inicial');
+    expect(maintSingle?.textContent).toBe('A partir de R$ 120 por ajuste pontual');
+    expect(maintMonthly?.textContent).toBe('A partir de R$ 90/mês com acompanhamento');
+    expect(doc.body.textContent || '').not.toMatch(/whatsapp/i);
+    expect(errors).toEqual([]);
+  });
+
+  it('preserva o hash #solicitar-site e expõe o ponto de entrada do briefing na seção Quero meu site', () => {
+    const { doc, win, errors } = bootDom({
+      savedProf: 'engenheiro',
+      url: 'https://seusiteprofissional.ai.studio/?v=2#solicitar-site',
+    });
+
+    expect(win.location.href).toBe('https://seusiteprofissional.ai.studio/#solicitar-site');
+    const briefingBtn = doc.getElementById('own-project-request-btn');
+    expect(briefingBtn).not.toBeNull();
+    expect(briefingBtn?.classList.contains('js-open-project-request')).toBe(true);
+    expect(briefingBtn?.textContent).toContain('Montar briefing do meu site');
+    expect(doc.body.textContent || '').not.toMatch(/whatsapp/i);
+    expect(errors).toEqual([]);
+  });
 });
+
 

@@ -1,0 +1,6 @@
+{
+  "summary":  "Plano completo para as duas telas sincronizadas de Solicitação de Projeto (Cliente com login Google) e Simulação/Montagem de Projeto (Admin), incluindo esquema canônico no Firestore, fluxo de aprovação híbrido, gerador de prévia simulada, prompt pronto e JSON.",
+  "updatedAt":  "2026-12-03T15:13:59.920673811Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

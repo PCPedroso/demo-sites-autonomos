@@ -1,0 +1,111 @@
+# Seu Site Profissional: O que Você Recebe na Prática
+
+Este documento explica de forma clara e transparente o que está incluído ao solicitar a criação de um site profissional inspirado na nossa demonstração interativa — seja para uma das **8 áreas apresentadas** ou para **qualquer outra profissão autônoma**.
+
+---
+
+## 1. Para quais áreas este modelo funciona?
+
+A demonstração traz 8 modelos prontos como referência visual e de conteúdo:
+- **Advogado(a)** (OAB)
+- **Engenheiro(a)** (CREA)
+- **Fisioterapeuta** (CREFITO)
+- **Personal Trainer** (CREF)
+- **Nutricionista** (CRN)
+- **Psicólogo(a)** (CRP)
+- **Arquiteto(a)** (CAU)
+- **Contador(a)** (CRC)
+
+**Sua área não está na lista?** Sem problemas. Toda a estrutura — paleta de cores, tipografia, ícones, textos, registro profissional e organização dos serviços — é facilmente adaptável para médicos, dentistas, fonoaudiólogos, corretores de imóveis, consultores, terapeutas, professores particulares, prestadores de serviços técnicos e outras especialidades.
+
+---
+
+## 2. O que está incluso na entrega padrão (Modelo Base)
+
+Ao contratar o modelo padrão baseado na demonstração, você recebe uma página profissional **pronta para publicar**, pensada primeiro para o celular (onde a maioria dos clientes abre links vindos do WhatsApp e do Google):
+
+### Estrutura e Conteúdo da Página
+1. **Capa de Apresentação (Hero):** nome profissional, especialidade, cidade de atuação, frase principal de posicionamento, botão direto para o seu WhatsApp e **3 indicadores de destaque** (ex.: anos de experiência, atendimentos, tempo de retorno).
+2. **Seção Sobre Você:** espaço para sua foto profissional, apresentação humana e objetiva, número do seu registro no conselho de classe (quando aplicável) e até 3 diferenciais do seu atendimento.
+3. **Seção de Serviços:** até 6 cartões destacando suas principais áreas ou tipos de atendimento com ícones limpos e descrição clara.
+4. **Como Funciona o Atendimento:** passo a passo simples (3 a 4 etapas) explicando ao cliente como acontece o contato, a avaliação/reunião e o acompanhamento.
+5. **Prova Social ou Bloco Ético Equivalente:** espaço para até 3 depoimentos autorizados — ou, em profissões regulamentadas com restrição de publicidade (como Psicologia/CRP, Medicina/CFM e Advocacia/OAB), substituição automática por um bloco informativo ético (ex.: *Formação e Abordagem*, *Público Atendido* ou *Diferenciais do Atendimento*), sem promessas de resultado ou "antes e depois".
+6. **Dúvidas Frequentes (FAQ):** perguntas e respostas em formato acordeão para esclarecer dúvidas comuns antes mesmo do contato no WhatsApp.
+7. **Contato e Localização:**
+   - Botão direto para **WhatsApp** com mensagem inicial pré-preenchida;
+   - **Formulário de contato funcional:** configurado inicialmente com solução gratuita (envio formatado direto para o seu WhatsApp ou encaminhamento gratuito para o seu e-mail), além de aviso de privacidade/LGPD;
+   - Horários de atendimento, endereço, botão direto para ligação telefônica (`tel:`) e link de rota no **Google Maps**.
+
+### Recursos Visuais, Desempenho e Publicação
+- **Identidade adaptada:** cores, estilo de fonte (clássica/editorial ou moderna/técnica) e formato de cartões ajustados à sua marca ou profissão.
+- **Modo Escuro e Claro:** suporte a tema escuro e claro (ou fixo na preferência que melhor represente seu trabalho).
+- **Fundo de capa personalizado:** opção entre os efeitos leves da demonstração (Híbrido, Constelação, Grade 3D ou Aurora) ou capa limpa/estática.
+- **Carregamento ultrarrápido no 4G:** estrutura leve, sem plataformas pesadas, otimizada para celulares Android e iOS.
+- **SEO Local básico e compartilhamento:** título, descrição para buscadores, dados estruturados e pré-visualização atraente (Open Graph / WhatsApp / redes sociais) ao enviar o link.
+- **Publicação e HTTPS:** configuração completa da publicação e certificado de segurança (cadeado HTTPS), com crédito discreto de desenvolvimento no rodapé.
+
+> **Diferença importante em relação à demonstração:** no seu site definitivo, **todos os elementos exclusivos da vitrine são removidos** (tela inicial de escolha de profissões, seletor de profissões no topo e avisos de "Isto é uma demonstração"). O site passa a ser 100% dedicado ao seu trabalho, apontando exclusivamente para o seu nome, seus canais e o seu WhatsApp.
+
+---
+
+## 3. Escopo Base vs. Recursos Personalizados (Custo Adicional)
+
+> **Observação importante:** A página apresentada na demonstração representa o **escopo básico (ponto de partida)** — ideal para estabelecer presença profissional rápida, clara e com alta conversão no celular.
+
+Seu projeto pode ir muito além dessa base. Recursos adicionais podem ser adaptados ou desenvolvidos sob medida, **gerando um custo extra que será avaliado e orçado conforme a complexidade de cada demanda**. Exemplos comuns de expansões:
+
+- **Páginas extras e estrutura multipágina:** páginas individuais e detalhadas para cada serviço, página de equipe/clínica, portfólio de obras/projetos com galeria de fotos ou página de materiais.
+- **Blog ou área de artigos:** publicação de conteúdos educativos para autoridade e posicionamento orgânico no Google.
+- **Agendamento online integrado:** conexão com ferramentas de agenda (Calendly, Doctoralia, Google Agenda ou sistema próprio).
+- **Integrações avançadas de formulário e automação:** envio automático para CRM, planilhas, e-mail transacional dedicado com domínio próprio ou respostas automáticas.
+- **Recursos interativos específicos da área:** calculadoras, simuladores, questionários de pré-triagem, mapa interativo embutido ou área restrita/download de materiais.
+- **Métricas e tráfego pago:** instalação e configuração de Google Analytics (GA4), Google Tag Manager, Meta Pixel e página dedicada de Política de Privacidade/Cookies para campanhas de anúncios.
+- **Criação de identidade visual ou copywriting completo do zero:** criação de logotipo, paleta completa, curadoria/tratamento de imagens ou redação estratégica aprofundada caso você ainda não tenha material base.
+
+Antes de iniciar qualquer etapa extra, todo o escopo e o respectivo valor adicional são alinhados e aprovados previamente com você.
+
+---
+
+## 4. Domínio, Custos Externos, Prazos e Manutenção
+
+Para evitar surpresas após a contratação, deixamos transparentes as opções de endereço na internet, prazos e suporte pós-entrega:
+
+### Endereço do Site (Domínio)
+Você pode escolher entre duas alternativas:
+1. **Opção Gratuita (`.ai.studio`):** publicação em um dos dois endereços gratuitos disponíveis sob o domínio `.ai.studio` (conforme disponibilidade), **sem custo anual de registro de domínio**.
+2. **Domínio Próprio (ex.: `seunome.com.br`):** registrado em seu CPF ou CNPJ diretamente no órgão oficial.
+   - **Estimativa de referência:** no **Registro.br**, o registro e a renovação de um domínio `.com.br` custam atualmente em torno de **R$ 40,00 por ano** (com descontos progressivos em planos plurianuais, sujeitos à tabela vigente do órgão). Domínios internacionais (como `.com`) seguem a tabela em dólar do provedor escolhido.
+   - *Observação:* taxas de registro de domínio próprio, eventual hospedagem paga escolhida pelo cliente e contas de e-mail profissional (`contato@seudominio.com.br`) são serviços de terceiros contratados diretamente pelo cliente e não estão incluídos no valor de criação da página.
+
+### Prazo de Entrega e Ajustes
+- O **prazo de entrega é flexível conforme a demanda do momento** (exibido e atualizado em tempo real diretamente na seção **"Quero meu site"** da **Aplicação Mestre**) e começa a contar após o recebimento completo das suas informações e fotos.
+- O escopo base inclui rodadas combinadas de revisão antes da publicação final no ar.
+
+### Manutenção e Atualizações Pós-Entrega
+Após o site publicado, caso precise atualizar textos, horários, fotos, valores ou serviços, você conta com duas modalidades (com referências atualizadas na **Aplicação Mestre**):
+1. **Manutenção Avulsa (sob demanda):** pagamento apenas quando solicitar uma alteração pontual, com condição de referência transparente configurada na **Aplicação Mestre** (podendo variar caso a demanda envolva novos recursos).
+2. **Plano Mensal de Acompanhamento (opcional):** indicado para quem realiza atualizações frequentes, quer monitoramento contínuo e prioridade em pequenas melhorias mensais.
+
+---
+
+## 5. O que precisamos de você para começar
+
+Você pode enviar essas informações diretamente pelo **briefing interativo na Aplicação Mestre** (entrando com sua conta Google pelo botão **"Montar briefing do meu site"** na seção *Quero meu site* ou dentro de **Preferências e conta Google** — com salvamento automático de rascunho em 6 etapas, sugestões automáticas e etapa de revisão/aprovação de textos) ou pelo atendimento direto:
+
+1. Nome profissional como deseja ser exibido e especialidade principal;
+2. Número de registro no conselho profissional (se aplicável) e cidade/estado;
+3. Número do WhatsApp oficial de atendimento, telefone e e-mail;
+4. Endereço de atendimento (ou indicação de atendimento 100% online) e horários;
+5. Lista dos serviços que deseja destacar;
+6. Foto profissional de boa qualidade (ou fotos do espaço/atendimento);
+7. Links das redes sociais que deseja exibir (Instagram, LinkedIn etc.);
+8. Preferência visual (qual modelo da demo mais te agradou, modo claro/escuro, estilo de capa e escolha entre endereço gratuito `.ai.studio` ou domínio próprio).
+
+---
+
+## 6. Contato para Orçamento e Envio de Briefing
+
+**Paulo Cesar Pedroso** — Marau/RS  
+- **Briefing guiado na Aplicação Mestre (com conta Google):** [Montar briefing do meu site](https://seusiteprofissional.ai.studio/#solicitar-site) (rascunho na nuvem, linha do tempo da entrega e aprovação de textos)  
+- **Atendimento direto pela Aplicação Mestre:** [Enviar mensagem ou solicitar orçamento no site](https://seusiteprofissional.ai.studio/#quero-meu-site) (gera protocolo e acompanhamento em tempo real na própria página)  
+- **E-mail:** [pclpedroso@gmail.com](mailto:pclpedroso@gmail.com)
