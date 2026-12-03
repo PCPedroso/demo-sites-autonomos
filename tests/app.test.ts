@@ -391,7 +391,7 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
     expect(res3.errors).toEqual([]);
   });
 
-  it('captura parâmetros UTM/origem em __visitMeta antes de limpar a URL, preserva #admin e exibe pontos de entrada administrativos', () => {
+  it('captura parâmetros UTM/origem em __visitMeta antes de limpar a URL, preserva #admin e oculta o ícone admin na Home sem conta admin logada', () => {
     const resSocial = bootDom({
       url: 'https://seusiteprofissional.ai.studio/?v=2&utm_source=instagram&utm_campaign=bio',
     });
@@ -401,8 +401,15 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
 
     expect(meta?.search).toBe('?v=2&utm_source=instagram&utm_campaign=bio');
     expect(resSocial.win.location.href).toBe('https://seusiteprofissional.ai.studio/');
-    expect(resSocial.doc.getElementById('admin-entry-btn')).not.toBeNull();
-    expect(resSocial.doc.querySelector('.wg-footer .js-open-admin')?.textContent).toContain('Área administrativa');
+    expect(resSocial.doc.querySelector('.wg-footer .js-open-settings')).toBeNull();
+    expect(resSocial.doc.querySelector('.wg-footer .js-open-admin')).toBeNull();
+    expect(resSocial.doc.querySelector('.wg-footer')?.textContent).not.toContain('Preferências e conta Google');
+    expect(resSocial.doc.querySelector('.wg-footer')?.textContent).not.toContain('Área administrativa');
+
+    const adminBtn = resSocial.doc.getElementById('admin-entry-btn') as HTMLButtonElement | null;
+    expect(adminBtn).not.toBeNull();
+    expect(adminBtn?.hasAttribute('hidden')).toBe(true);
+    expect(adminBtn?.getAttribute('data-admin')).toBe('false');
     expect(resSocial.doc.querySelector('.demo-footer .js-open-admin')?.textContent).toContain('Área administrativa');
     expect(resSocial.doc.getElementById('admin-root')).not.toBeNull();
     expect(resSocial.errors).toEqual([]);
@@ -481,9 +488,18 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
 
     expect(doc.getElementById('visitor-settings-btn')?.classList.contains('js-open-settings')).toBe(true);
     expect(doc.getElementById('mobile-settings-btn')?.classList.contains('js-open-settings')).toBe(true);
-    expect(doc.querySelector('.wg-footer .js-open-settings')).not.toBeNull();
+    expect(doc.querySelector('.wg-footer .js-open-settings')).toBeNull();
+    expect(doc.querySelector('.wg-footer .js-open-admin')).toBeNull();
     expect(doc.querySelector('.demo-footer .js-open-settings')).not.toBeNull();
     expect(doc.body.textContent || '').not.toMatch(/whatsapp/i);
+
+    const scheduleBtn = doc.getElementById('header-schedule-btn') as HTMLButtonElement | null;
+    expect(scheduleBtn).not.toBeNull();
+    expect(scheduleBtn?.classList.contains('js-open-schedule')).toBe(true);
+    expect(scheduleBtn?.getAttribute('data-logged-in')).toBe('false');
+
+    const adminBtn = doc.getElementById('admin-entry-btn') as HTMLButtonElement | null;
+    expect(adminBtn?.hasAttribute('hidden')).toBe(true);
 
     const prefsBridge = (win as unknown as {
       __sitePrefs?: {
@@ -493,6 +509,7 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
         setShowStickyCta: (show: boolean) => void;
         setHeroFxMode: (mode: string) => void;
         setVisitorAuthBadge: (loggedIn: boolean, label?: string) => void;
+        setAdminAccess: (isAdmin: boolean) => void;
       };
     }).__sitePrefs;
 
@@ -509,6 +526,15 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
     expect(doc.getElementById('inicio')?.getAttribute('data-fx')).toBe('aurora');
     prefsBridge!.setVisitorAuthBadge(true, 'Visitante Teste');
     expect(doc.getElementById('visitor-settings-btn')?.getAttribute('data-logged-in')).toBe('true');
+    expect(scheduleBtn?.getAttribute('data-logged-in')).toBe('true');
+    expect(scheduleBtn?.getAttribute('title')).toBe('Agendar');
+
+    prefsBridge!.setAdminAccess(true);
+    expect(adminBtn?.hasAttribute('hidden')).toBe(false);
+    expect(adminBtn?.getAttribute('data-admin')).toBe('true');
+    prefsBridge!.setAdminAccess(false);
+    expect(adminBtn?.hasAttribute('hidden')).toBe(true);
+    expect(adminBtn?.getAttribute('data-admin')).toBe('false');
 
     // Mantém localStorage isolado sem quebrar o estado de demonstração
     expect(dom.window.localStorage.getItem('demo_prof_chosen')).toBe('advogado');

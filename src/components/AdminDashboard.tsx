@@ -168,6 +168,41 @@ function playNotificationChime(): void {
   }
 }
 
+function formatAdminFirestoreError(err: unknown, fallback: string): string {
+  const rawMessage = err instanceof Error ? err.message : String(err || '');
+  let innerError = rawMessage;
+  let contextTag = '';
+  try {
+    const parsed = JSON.parse(rawMessage) as {
+      error?: unknown;
+      operationType?: unknown;
+      path?: unknown;
+    };
+    if (typeof parsed?.error === 'string' && parsed.error.trim()) {
+      innerError = parsed.error;
+    }
+    const op = typeof parsed?.operationType === 'string' ? parsed.operationType : '';
+    const docPath = typeof parsed?.path === 'string' ? parsed.path : '';
+    if (op || docPath) {
+      contextTag = ` [${[op, docPath].filter(Boolean).join(' · ')}]`;
+    }
+  } catch {
+    // Keep rawMessage when error is not structured FirestoreErrorInfo JSON
+  }
+
+  const lower = innerError.toLowerCase();
+  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+    return `${fallback} Limite diário gratuito do Firestore atingido${contextTag}.`;
+  }
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return `${fallback} Permissão negada no Firestore${contextTag}. Verifique se sua conta é Admin autorizada e se firestore.rules está atualizado.`;
+  }
+  if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
+    return `${fallback} Sem conexão com o Firestore no momento${contextTag}.`;
+  }
+  return innerError && innerError !== fallback ? `${fallback}${contextTag} (${innerError})` : `${fallback}${contextTag}`;
+}
+
 function downloadCsvFile(filename: string, csvContent: string): void {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -248,6 +283,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   });
   const [savingPublicConfig, setSavingPublicConfig] = useState(false);
   const [publicConfigSaved, setPublicConfigSaved] = useState(false);
+  const [publicConfigError, setPublicConfigError] = useState<string | null>(null);
 
   const [admins, setAdmins] = useState<AuthorizedAdminRecord[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState('');
@@ -261,13 +297,12 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   const seenMessageIdsRef = useRef<Set<string> | null>(null);
 
   const handleLoadError = useCallback((err: unknown, target: 'visits' | 'messages') => {
-    const raw = err instanceof Error ? err.message : String(err);
-    let friendly = 'Não foi possível carregar os dados no momento.';
-    if (raw.toLowerCase().includes('quota')) {
-      friendly = 'Limite diário gratuito do banco atingido. A cota é redefinida no próximo dia.';
+    const friendly = formatAdminFirestoreError(
+      err,
+      'Não foi possível carregar os dados no momento.',
+    );
+    if (friendly.toLowerCase().includes('limite diário')) {
       setQuotaWarning(friendly);
-    } else if (raw.toLowerCase().includes('permission')) {
-      friendly = 'Acesso negado pelas regras de segurança para esta conta.';
     }
     if (target === 'visits') setVisitsError(friendly);
     else setMessagesError(friendly);
@@ -480,10 +515,34 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
     setMsgActionError(null);
     try {
       await updateContactMessage(msg.id, { status: msg.status, adminNote: nextNote });
-    } catch {
-      setMsgActionError('Não foi possível salvar a anotação interna.');
+    } catch (err) {
+      setMsgActionError(
+        formatAdminFirestoreError(err, 'Não foi possível salvar a anotação interna.'),
+      );
     } finally {
       setSavingNoteId(null);
+    }
+  };
+
+  const handleUpdateMessageStatus = async (msgId: string, status: ContactStatus) => {
+    setMsgActionError(null);
+    try {
+      await updateContactMessage(msgId, { status });
+    } catch (err) {
+      setMsgActionError(
+        formatAdminFirestoreError(err, 'Não foi possível atualizar o status da mensagem.'),
+      );
+    }
+  };
+
+  const handleDeleteMessage = async (msgId: string, threadToken?: string) => {
+    setMsgActionError(null);
+    try {
+      await deleteContactMessage(msgId, threadToken);
+    } catch (err) {
+      setMsgActionError(
+        formatAdminFirestoreError(err, 'Não foi possível excluir esta mensagem.'),
+      );
     }
   };
 
@@ -596,10 +655,15 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
     e.preventDefault();
     setSavingPublicConfig(true);
     setPublicConfigSaved(false);
+    setPublicConfigError(null);
     try {
       await saveContactPublicConfig(publicConfigDraft);
       setPublicConfigSaved(true);
       window.setTimeout(() => setPublicConfigSaved(false), 3000);
+    } catch (err) {
+      setPublicConfigError(
+        formatAdminFirestoreError(err, 'Não foi possível salvar as configurações públicas.'),
+      );
     } finally {
       setSavingPublicConfig(false);
     }
@@ -615,10 +679,32 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
       setNewAdminLabel('');
     } catch (error) {
       setAdminActionError(
-        error instanceof Error ? error.message : 'Não foi possível adicionar este e-mail.',
+        formatAdminFirestoreError(error, 'Não foi possível adicionar este e-mail.'),
       );
     } finally {
       setSavingAdmin(false);
+    }
+  };
+
+  const handleToggleAdminActive = async (email: string, nextActive: boolean) => {
+    setAdminActionError(null);
+    try {
+      await toggleAuthorizedAdminActive(email, nextActive);
+    } catch (error) {
+      setAdminActionError(
+        formatAdminFirestoreError(error, 'Não foi possível atualizar o status deste administrador.'),
+      );
+    }
+  };
+
+  const handleRemoveAdmin = async (email: string) => {
+    setAdminActionError(null);
+    try {
+      await removeAuthorizedAdmin(email);
+    } catch (error) {
+      setAdminActionError(
+        formatAdminFirestoreError(error, 'Não foi possível remover este administrador.'),
+      );
     }
   };
 
@@ -1317,7 +1403,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                             <button
                               type="button"
                               onClick={() =>
-                                void updateContactMessage(msg.id, { status: 'em_atendimento' })
+                                void handleUpdateMessageStatus(msg.id, 'em_atendimento')
                               }
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                             >
@@ -1330,7 +1416,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                             <button
                               type="button"
                               onClick={() =>
-                                void updateContactMessage(msg.id, { status: 'respondido' })
+                                void handleUpdateMessageStatus(msg.id, 'respondido')
                               }
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                             >
@@ -1343,7 +1429,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                             <button
                               type="button"
                               onClick={() =>
-                                void updateContactMessage(msg.id, { status: 'arquivado' })
+                                void handleUpdateMessageStatus(msg.id, 'arquivado')
                               }
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                             >
@@ -1354,7 +1440,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
 
                           <button
                             type="button"
-                            onClick={() => void deleteContactMessage(msg.id, msg.threadToken)}
+                            onClick={() => void handleDeleteMessage(msg.id, msg.threadToken)}
                             aria-label="Excluir mensagem"
                             title="Excluir mensagem"
                             className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
@@ -1920,6 +2006,11 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                     </span>
                   )}
                 </div>
+                {publicConfigError && (
+                  <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                    {publicConfigError}
+                  </p>
+                )}
               </form>
             </section>
           </div>
@@ -1959,14 +2050,14 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => void toggleAuthorizedAdminActive(admin.email, !admin.active)}
+                          onClick={() => void handleToggleAdminActive(admin.email, !admin.active)}
                           className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                         >
                           {admin.active ? 'Pausar' : 'Reativar'}
                         </button>
                         <button
                           type="button"
-                          onClick={() => void removeAuthorizedAdmin(admin.email)}
+                          onClick={() => void handleRemoveAdmin(admin.email)}
                           className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                           aria-label={`Remover ${admin.email}`}
                           title="Remover e-mail"

@@ -20,7 +20,7 @@ import {
   PROFESSION_LABELS,
   VALID_PROFESSIONS,
 } from '../analytics/metrics';
-import { signInWithGoogle, signOutVisitor } from '../firebase/client';
+import { formatGoogleSignInError, signInWithGoogle, signOutVisitor } from '../firebase/client';
 import {
   DEFAULT_EMBLEM_OPACITY,
   FONT_SCALE_LABELS,
@@ -89,14 +89,7 @@ export function VisitorSettingsModal({
       await signInWithGoogle();
       setStatusFeedback('Conta Google conectada. Suas preferências estão liberadas.');
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      if (msg.includes('popup-closed-by-user')) {
-        setAuthError('A janela de login do Google foi fechada antes de concluir.');
-      } else if (msg.includes('popup-blocked')) {
-        setAuthError('O navegador bloqueou a janela de login. Permita popups e tente novamente.');
-      } else {
-        setAuthError('Não foi possível conectar com a conta Google agora. Tente novamente.');
-      }
+      setAuthError(formatGoogleSignInError(error));
     } finally {
       setSigningIn(false);
     }

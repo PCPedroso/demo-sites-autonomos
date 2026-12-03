@@ -10,7 +10,7 @@ import { AdminPortal } from './components/AdminPortal';
 import { DirectContactWidget } from './components/DirectContactWidget';
 import { ProjectRequestModal } from './components/ProjectRequestModal';
 import { VisitorSettingsModal } from './components/VisitorSettingsModal';
-import { subscribeAuthState } from './firebase/client';
+import { subscribeAuthState, verifyAdminAuthorization } from './firebase/client';
 import {
   applyVisitorPreferencesToSite,
   clearVisitorPreferences,
@@ -19,6 +19,7 @@ import {
   loadVisitorPreferences,
   normalizeVisitorPreferences,
   saveVisitorPreferences,
+  syncAdminAccessBadge,
   syncVisitorAuthBadge,
   type ColorModePreference,
   type HeroFxMode,
@@ -60,9 +61,14 @@ export default function App() {
   }));
 
   useEffect(() => {
+    let cancelled = false;
+    let checkSeq = 0;
+
     const unsub = subscribeAuthState((nextUser) => {
       setVisitorUser(nextUser);
       setAuthChecking(false);
+      checkSeq += 1;
+      const currentSeq = checkSeq;
 
       if (nextUser) {
         const cached = loadVisitorPreferences(nextUser.uid);
@@ -72,6 +78,18 @@ export default function App() {
           syncColor: true,
         });
         syncVisitorAuthBadge(true, nextUser.displayName || nextUser.email || undefined);
+        syncAdminAccessBadge(false);
+        void verifyAdminAuthorization(nextUser)
+          .then((allowed) => {
+            if (!cancelled && currentSeq === checkSeq) {
+              syncAdminAccessBadge(allowed);
+            }
+          })
+          .catch(() => {
+            if (!cancelled && currentSeq === checkSeq) {
+              syncAdminAccessBadge(false);
+            }
+          });
       } else {
         const fallback = normalizeVisitorPreferences(null, getActiveSiteColorMode());
         setPreferences(fallback);
@@ -80,9 +98,13 @@ export default function App() {
           syncColor: false,
         });
         syncVisitorAuthBadge(false);
+        syncAdminAccessBadge(false);
       }
     });
-    return unsub;
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -266,6 +288,17 @@ export default function App() {
         return;
       }
 
+      const scheduleTrigger = target?.closest('.js-open-schedule');
+      if (scheduleTrigger) {
+        event.preventDefault();
+        openDirectContact({
+          mode: 'compose',
+          topic: 'Agendar conversa inicial',
+          requireAuth: true,
+        });
+        return;
+      }
+
       const directTrigger = target?.closest('.js-open-direct-contact');
       if (directTrigger) {
         event.preventDefault();
@@ -293,6 +326,7 @@ export default function App() {
         isOpen={directContactOpen}
         initialOptions={directContactOptions}
         visitorUser={visitorUser}
+        authChecking={authChecking}
         autofillContact={preferences.autofillContact}
         onClose={closeDirectContact}
       />

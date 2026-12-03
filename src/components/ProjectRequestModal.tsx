@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -28,6 +28,8 @@ import {
   createOrToggleProjectShareLink,
   deleteProjectBriefing,
   fetchAuthenticatedStagingHtml,
+  formatGoogleSignInError,
+  loadProjectBriefingDetails,
   saveClientProjectDraft,
   signInWithGoogle,
   submitClientProjectRequest,
@@ -104,6 +106,41 @@ function isProfessionKey(val: string | undefined): val is ProjectProfessionKey {
   return Boolean(val && (PROJECT_PROFESSIONS as readonly string[]).includes(val));
 }
 
+function formatProjectActionError(err: unknown, fallback: string): string {
+  const rawMessage = err instanceof Error ? err.message : String(err || '');
+  let innerError = rawMessage;
+  let contextTag = '';
+  try {
+    const parsed = JSON.parse(rawMessage) as {
+      error?: unknown;
+      operationType?: unknown;
+      path?: unknown;
+    };
+    if (typeof parsed?.error === 'string' && parsed.error.trim()) {
+      innerError = parsed.error;
+    }
+    const op = typeof parsed?.operationType === 'string' ? parsed.operationType : '';
+    const docPath = typeof parsed?.path === 'string' ? parsed.path : '';
+    if (op || docPath) {
+      contextTag = ` [${[op, docPath].filter(Boolean).join(' · ')}]`;
+    }
+  } catch {
+    // Keep rawMessage when error is not structured FirestoreErrorInfo JSON
+  }
+
+  const lower = innerError.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return `${fallback} Permissão negada no Firestore${contextTag} (verifique se as regras atualizadas de firestore.rules foram publicadas no banco do projeto Firebase).`;
+  }
+  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+    return `${fallback} Cota gratuita diária do Firestore excedida${contextTag}.`;
+  }
+  if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
+    return `${fallback} Sem conexão com o Firestore no momento${contextTag}. Recarregue a página e tente novamente.`;
+  }
+  return innerError && innerError !== fallback ? `${fallback}${contextTag} (${innerError})` : `${fallback}${contextTag}`;
+}
+
 export function ProjectRequestModal({
   isOpen,
   user,
@@ -137,6 +174,7 @@ export function ProjectRequestModal({
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [revisionNoteInput, setRevisionNoteInput] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -148,6 +186,7 @@ export function ProjectRequestModal({
   const [stagingLoading, setStagingLoading] = useState(false);
   const [stagingHtml, setStagingHtml] = useState('');
   const [stagingViewport, setStagingViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const loadedDetailsKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -193,9 +232,7 @@ export function ProjectRequestModal({
       (err) => {
         setLoadingRequests(false);
         setLoadError(
-          err.message.toLowerCase().includes('permission')
-            ? 'Sem permissão para listar solicitações nesta conta.'
-            : 'Não foi possível carregar suas solicitações agora.',
+          formatProjectActionError(err, 'Não foi possível carregar suas solicitações agora.'),
         );
       },
     );
@@ -224,10 +261,40 @@ export function ProjectRequestModal({
   useEffect(() => {
     if (!user) return;
     if (selectedRecord) {
+      const cacheKey = `${selectedRecord.id}:${selectedRecord.updatedAtMs}`;
+      if (loadedDetailsKeyRef.current === cacheKey) {
+        return;
+      }
+      let cancelled = false;
       setDraft({ ...selectedRecord });
       setRevisionNoteInput(selectedRecord.clientRevisionNote || '');
-      return;
+      setLoadingDetails(true);
+      void loadProjectBriefingDetails(selectedRecord)
+        .then((full) => {
+          if (cancelled) return;
+          loadedDetailsKeyRef.current = cacheKey;
+          setDraft({ ...full });
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          setActionError(
+            formatProjectActionError(
+              err,
+              'Não foi possível carregar os detalhes completos desta solicitação.',
+            ),
+          );
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setLoadingDetails(false);
+          }
+        });
+      return () => {
+        cancelled = true;
+      };
     }
+    loadedDetailsKeyRef.current = null;
+    setLoadingDetails(false);
     if (!loadingRequests) {
       const prof = isProfessionKey(initialProfession) ? initialProfession : 'engenheiro';
       const blank = createBlankBriefing({
@@ -251,14 +318,7 @@ export function ProjectRequestModal({
     try {
       await signInWithGoogle();
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      if (msg.includes('popup-closed-by-user')) {
-        setAuthError('A janela de login do Google foi fechada antes de concluir.');
-      } else if (msg.includes('popup-blocked')) {
-        setAuthError('O navegador bloqueou o popup de login. Permita popups e tente novamente.');
-      } else {
-        setAuthError('Não foi possível conectar com a conta Google agora.');
-      }
+      setAuthError(formatGoogleSignInError(error));
     } finally {
       setSigningIn(false);
     }
@@ -332,6 +392,10 @@ export function ProjectRequestModal({
   };
 
   const handleSaveDraft = async () => {
+    if (loadingDetails) {
+      setActionError('Aguarde o carregamento completo dos detalhes antes de salvar.');
+      return;
+    }
     setActionError(null);
     setFeedbackMsg(null);
     setSaving(true);
@@ -340,14 +404,20 @@ export function ProjectRequestModal({
       setCreatingNew(false);
       setSelectedId(savedId);
       setFeedbackMsg('Rascunho salvo na sua conta Google. Você pode continuar depois.');
-    } catch {
-      setActionError('Não foi possível salvar o rascunho agora. Tente novamente.');
+    } catch (err) {
+      setActionError(
+        formatProjectActionError(err, 'Não foi possível salvar o rascunho agora. Tente novamente.'),
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleSubmitRequest = async () => {
+    if (loadingDetails) {
+      setActionError('Aguarde o carregamento completo dos detalhes antes de enviar.');
+      return;
+    }
     setActionError(null);
     setFeedbackMsg(null);
 
@@ -370,8 +440,13 @@ export function ProjectRequestModal({
       setFeedbackMsg(
         `Solicitação ${draft.requestCode} enviada com sucesso. Nossa equipe recebeu os dados e você acompanha cada etapa aqui.`,
       );
-    } catch {
-      setActionError('Não foi possível enviar a solicitação agora. Salve como rascunho e tente novamente.');
+    } catch (err) {
+      setActionError(
+        formatProjectActionError(
+          err,
+          'Não foi possível enviar a solicitação agora. Salve como rascunho e tente novamente.',
+        ),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -386,8 +461,8 @@ export function ProjectRequestModal({
       setSelectedId(null);
       setCreatingNew(false);
       setFeedbackMsg('Rascunho excluído.');
-    } catch {
-      setActionError('Não foi possível excluir este rascunho.');
+    } catch (err) {
+      setActionError(formatProjectActionError(err, 'Não foi possível excluir este rascunho.'));
     } finally {
       setDeleting(false);
     }
@@ -413,8 +488,10 @@ export function ProjectRequestModal({
           ? 'Conteúdo aprovado! A equipe foi avisada para seguir com a publicação final.'
           : 'Pedido de ajuste enviado para a equipe.',
       );
-    } catch {
-      setActionError('Não foi possível registrar sua revisão agora.');
+    } catch (err) {
+      setActionError(
+        formatProjectActionError(err, 'Não foi possível registrar sua revisão agora.'),
+      );
     } finally {
       setReviewing(false);
     }

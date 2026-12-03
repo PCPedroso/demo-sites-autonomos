@@ -29,6 +29,7 @@ export interface SitePrefsBridge {
   setDefaultProfession?: (prof: DefaultProfessionChoice) => void;
   openWelcomeGate?: () => void;
   setVisitorAuthBadge?: (loggedIn: boolean, label?: string) => void;
+  setAdminAccess?: (isAdmin: boolean) => void;
   setCommercialConfig?: (cfg: {
     deliveryEstimate?: string;
     maintenanceSingleRef?: string;
@@ -258,5 +259,34 @@ export function syncVisitorAuthBadge(loggedIn: boolean, label?: string): void {
   const btn = document.getElementById('visitor-settings-btn');
   if (btn) {
     btn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
+  }
+  const scheduleBtn = document.getElementById('header-schedule-btn');
+  if (scheduleBtn) {
+    scheduleBtn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
+    scheduleBtn.setAttribute(
+      'title',
+      loggedIn ? 'Agendar' : 'Agendar (requer login com Google)',
+    );
+    scheduleBtn.setAttribute(
+      'aria-label',
+      loggedIn ? 'Agendar' : 'Agendar (entre com sua conta Google)',
+    );
+  }
+}
+
+export function syncAdminAccessBadge(isAdmin: boolean): void {
+  if (typeof document === 'undefined') return;
+  if (window.__sitePrefs?.setAdminAccess) {
+    window.__sitePrefs.setAdminAccess(isAdmin);
+    return;
+  }
+  const adminBtn = document.getElementById('admin-entry-btn');
+  if (!adminBtn) return;
+  if (isAdmin) {
+    adminBtn.removeAttribute('hidden');
+    adminBtn.setAttribute('data-admin', 'true');
+  } else {
+    adminBtn.setAttribute('hidden', '');
+    adminBtn.setAttribute('data-admin', 'false');
   }
 }

@@ -22,6 +22,7 @@ export interface DirectContactOpenOptions {
   packageInterest?: PackageInterest;
   topic?: string;
   mode?: 'compose' | 'track';
+  requireAuth?: boolean;
 }
 
 export interface ProjectRequestOpenOptions {

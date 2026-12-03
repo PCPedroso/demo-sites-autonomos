@@ -18,6 +18,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   collection,
   query,
   orderBy,
@@ -144,6 +145,36 @@ export async function signInWithGoogle(): Promise<User> {
   provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
   return result.user;
+}
+
+export function formatGoogleSignInError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error);
+  const combined = `${code} ${msg}`;
+
+  if (combined.includes('popup-closed-by-user')) {
+    return 'A janela de login do Google foi fechada antes de concluir.';
+  }
+  if (combined.includes('popup-blocked')) {
+    return 'O navegador bloqueou a janela de login. Permita popups e tente novamente.';
+  }
+  if (combined.includes('unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'este domínio';
+    return `Domínio não autorizado no Firebase Auth (${host}). Adicione-o em Authentication → Settings → Authorized domains.`;
+  }
+  if (combined.includes('operation-not-allowed')) {
+    return 'O provedor Google não está ativado no Firebase Authentication deste projeto.';
+  }
+  if (combined.includes('network-request-failed')) {
+    return 'Falha de rede ao conectar com o Google/Firebase. Verifique sua conexão e tente novamente.';
+  }
+  if (code) {
+    return `Não foi possível conectar com a conta Google agora (${code}). Tente novamente.`;
+  }
+  return 'Não foi possível conectar com a conta Google agora. Tente novamente.';
 }
 
 export async function signOutAdmin(): Promise<void> {
@@ -963,72 +994,116 @@ function docToProjectBriefing(id: string, d: Record<string, unknown>): ProjectBr
   };
 }
 
-function toFirestoreProjectPayload(input: ProjectBriefingInput): Record<string, unknown> {
+function toFirestoreProjectSections(input: ProjectBriefingInput): {
+  parent: Record<string, unknown>;
+  content: Record<string, unknown>;
+  visual: Record<string, unknown>;
+} {
   const s = sanitizeProjectBriefing(input);
   return {
-    requestCode: s.requestCode,
-    ownerUid: s.ownerUid,
-    ownerEmail: s.ownerEmail,
-    ownerName: s.ownerName,
-    originMode: s.originMode,
-    status: s.status,
-    submittedAtIso: s.submittedAtIso,
-    approvedAtIso: s.approvedAtIso,
-    deliveredUrl: s.deliveredUrl,
-    stagingSlug: s.stagingSlug,
-    stagingShareToken: s.stagingShareToken,
-    adminReviewNote: s.adminReviewNote,
-    clientRevisionNote: s.clientRevisionNote,
-    professionKey: s.professionKey,
-    customProfessionLabel: s.customProfessionLabel,
-    serviceModality: s.serviceModality,
-    cityState: s.cityState,
-    displayName: s.displayName,
-    shortBrand: s.shortBrand,
-    specialtyHeadline: s.specialtyHeadline,
-    councilCode: s.councilCode,
-    heroTitle: s.heroTitle,
-    heroSubtitle: s.heroSubtitle,
-    statIndicators: s.statIndicators,
-    aboutTitle: s.aboutTitle,
-    aboutBio: s.aboutBio,
-    aboutHighlights: s.aboutHighlights,
-    whatsappNumber: s.whatsappNumber,
-    whatsappPrefill: s.whatsappPrefill,
-    phoneNumber: s.phoneNumber,
-    contactEmail: s.contactEmail,
-    fullAddress: s.fullAddress,
-    hideExactAddress: s.hideExactAddress,
-    serviceHours: s.serviceHours,
-    instagramUrl: s.instagramUrl,
-    linkedinUrl: s.linkedinUrl,
-    otherSocialUrl: s.otherSocialUrl,
-    domainPreference: s.domainPreference,
-    desiredDomain: s.desiredDomain,
-    formBehavior: s.formBehavior,
-    servicesIntro: s.servicesIntro,
-    services: s.services,
-    steps: s.steps,
-    proofSectionMode: s.proofSectionMode,
-    testimonials: s.testimonials,
-    ethicalBlockTitle: s.ethicalBlockTitle,
-    ethicalItems: s.ethicalItems,
-    faqs: s.faqs,
-    needsCopyHelp: s.needsCopyHelp,
-    initialColorMode: s.initialColorMode,
-    allowThemeToggle: s.allowThemeToggle,
-    accentColorHex: s.accentColorHex,
-    fontStyle: s.fontStyle,
-    heroFxMode: s.heroFxMode,
-    showHeroEmblem: s.showHeroEmblem,
-    emblemOpacity: s.emblemOpacity,
-    photoStatus: s.photoStatus,
-    photoUrl: s.photoUrl,
-    packageInterest: s.packageInterest,
-    extraFeatures: s.extraFeatures,
-    acceptFooterCredit: s.acceptFooterCredit,
-    additionalNotes: s.additionalNotes,
+    parent: {
+      requestCode: s.requestCode,
+      ownerUid: s.ownerUid,
+      ownerEmail: s.ownerEmail,
+      ownerName: s.ownerName,
+      originMode: s.originMode,
+      status: s.status,
+      submittedAtIso: s.submittedAtIso,
+      approvedAtIso: s.approvedAtIso,
+      deliveredUrl: s.deliveredUrl,
+      stagingSlug: s.stagingSlug,
+      stagingShareToken: s.stagingShareToken,
+      adminReviewNote: s.adminReviewNote,
+      clientRevisionNote: s.clientRevisionNote,
+      professionKey: s.professionKey,
+      customProfessionLabel: s.customProfessionLabel,
+      serviceModality: s.serviceModality,
+      cityState: s.cityState,
+      displayName: s.displayName,
+      packageInterest: s.packageInterest,
+      acceptFooterCredit: s.acceptFooterCredit,
+    },
+    content: {
+      heroTitle: s.heroTitle,
+      heroSubtitle: s.heroSubtitle,
+      statIndicators: s.statIndicators,
+      aboutTitle: s.aboutTitle,
+      aboutBio: s.aboutBio,
+      aboutHighlights: s.aboutHighlights,
+      servicesIntro: s.servicesIntro,
+      services: s.services,
+      steps: s.steps,
+      proofSectionMode: s.proofSectionMode,
+      testimonials: s.testimonials,
+      ethicalBlockTitle: s.ethicalBlockTitle,
+      ethicalItems: s.ethicalItems,
+      faqs: s.faqs,
+      needsCopyHelp: s.needsCopyHelp,
+      extraFeatures: s.extraFeatures,
+      additionalNotes: s.additionalNotes,
+    },
+    visual: {
+      shortBrand: s.shortBrand,
+      specialtyHeadline: s.specialtyHeadline,
+      councilCode: s.councilCode,
+      whatsappNumber: s.whatsappNumber,
+      whatsappPrefill: s.whatsappPrefill,
+      phoneNumber: s.phoneNumber,
+      contactEmail: s.contactEmail,
+      fullAddress: s.fullAddress,
+      hideExactAddress: s.hideExactAddress,
+      serviceHours: s.serviceHours,
+      instagramUrl: s.instagramUrl,
+      linkedinUrl: s.linkedinUrl,
+      otherSocialUrl: s.otherSocialUrl,
+      domainPreference: s.domainPreference,
+      desiredDomain: s.desiredDomain,
+      formBehavior: s.formBehavior,
+      initialColorMode: s.initialColorMode,
+      allowThemeToggle: s.allowThemeToggle,
+      accentColorHex: s.accentColorHex,
+      fontStyle: s.fontStyle,
+      heroFxMode: s.heroFxMode,
+      showHeroEmblem: s.showHeroEmblem,
+      emblemOpacity: s.emblemOpacity,
+      photoStatus: s.photoStatus,
+      photoUrl: s.photoUrl,
+    },
   };
+}
+
+export async function loadProjectBriefingDetails(
+  base: ProjectBriefing,
+): Promise<ProjectBriefing> {
+  const path = `solicitacoes_projeto/${base.id}/briefing`;
+  try {
+    const [contentSnap, visualSnap] = await Promise.all([
+      getDoc(doc(db, 'solicitacoes_projeto', base.id, 'briefing', 'conteudo')),
+      getDoc(doc(db, 'solicitacoes_projeto', base.id, 'briefing', 'visual')),
+    ]);
+    const contentData = contentSnap.exists()
+      ? (contentSnap.data() as Record<string, unknown>)
+      : {};
+    const visualData = visualSnap.exists()
+      ? (visualSnap.data() as Record<string, unknown>)
+      : {};
+    const merged = docToProjectBriefing(base.id, {
+      ...base,
+      ...contentData,
+      ...visualData,
+    });
+    return {
+      ...merged,
+      createdAtMs: base.createdAtMs,
+      updatedAtMs: Math.max(
+        base.updatedAtMs,
+        tsToMs(contentData.updatedAt),
+        tsToMs(visualData.updatedAt),
+      ),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
 }
 
 async function dispatchProjectAlert(params: {
@@ -1125,23 +1200,33 @@ export async function saveClientProjectDraft(
     stagingShareToken: existingId ? input.stagingShareToken : '',
     adminReviewNote: existingId ? input.adminReviewNote : '',
   });
-  const payload = toFirestoreProjectPayload(normalized);
+  const { parent, content, visual } = toFirestoreProjectSections(normalized);
   const path = existingId ? `solicitacoes_projeto/${existingId}` : 'solicitacoes_projeto';
 
   try {
+    const docRef = existingId
+      ? doc(db, 'solicitacoes_projeto', existingId)
+      : doc(collection(db, 'solicitacoes_projeto'));
+    const batch = writeBatch(db);
     if (existingId) {
-      await updateDoc(doc(db, 'solicitacoes_projeto', existingId), {
-        ...payload,
+      batch.update(docRef, { ...parent, updatedAt: serverTimestamp() });
+    } else {
+      batch.set(docRef, {
+        ...parent,
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      return existingId;
     }
-    const created = await addDoc(collection(db, 'solicitacoes_projeto'), {
-      ...payload,
-      createdAt: serverTimestamp(),
+    batch.set(doc(docRef, 'briefing', 'conteudo'), {
+      ...content,
       updatedAt: serverTimestamp(),
     });
-    return created.id;
+    batch.set(doc(docRef, 'briefing', 'visual'), {
+      ...visual,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return docRef.id;
   } catch (error) {
     handleFirestoreError(
       error,
@@ -1173,24 +1258,32 @@ export async function submitClientProjectRequest(
     stagingShareToken: existingId ? input.stagingShareToken : '',
     adminReviewNote: existingId ? input.adminReviewNote : '',
   });
-  const payload = toFirestoreProjectPayload(normalized);
+  const { parent, content, visual } = toFirestoreProjectSections(normalized);
   const path = existingId ? `solicitacoes_projeto/${existingId}` : 'solicitacoes_projeto';
 
   try {
-    let targetId = existingId;
+    const docRef = existingId
+      ? doc(db, 'solicitacoes_projeto', existingId)
+      : doc(collection(db, 'solicitacoes_projeto'));
+    const batch = writeBatch(db);
     if (existingId) {
-      await updateDoc(doc(db, 'solicitacoes_projeto', existingId), {
-        ...payload,
-        updatedAt: serverTimestamp(),
-      });
+      batch.update(docRef, { ...parent, updatedAt: serverTimestamp() });
     } else {
-      const created = await addDoc(collection(db, 'solicitacoes_projeto'), {
-        ...payload,
+      batch.set(docRef, {
+        ...parent,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      targetId = created.id;
     }
+    batch.set(doc(docRef, 'briefing', 'conteudo'), {
+      ...content,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(docRef, 'briefing', 'visual'), {
+      ...visual,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
 
     void dispatchProjectAlert({
       requestCode: normalized.requestCode,
@@ -1202,7 +1295,7 @@ export async function submitClientProjectRequest(
       note: normalized.additionalNotes,
     });
 
-    return targetId || '';
+    return docRef.id;
   } catch (error) {
     handleFirestoreError(
       error,
@@ -1262,23 +1355,33 @@ export async function saveAdminProjectBriefing(
         ? input.ownerName
         : user.displayName || input.displayName || user.email,
   });
-  const payload = toFirestoreProjectPayload(normalized);
+  const { parent, content, visual } = toFirestoreProjectSections(normalized);
   const path = existingId ? `solicitacoes_projeto/${existingId}` : 'solicitacoes_projeto';
 
   try {
+    const docRef = existingId
+      ? doc(db, 'solicitacoes_projeto', existingId)
+      : doc(collection(db, 'solicitacoes_projeto'));
+    const batch = writeBatch(db);
     if (existingId) {
-      await updateDoc(doc(db, 'solicitacoes_projeto', existingId), {
-        ...payload,
+      batch.update(docRef, { ...parent, updatedAt: serverTimestamp() });
+    } else {
+      batch.set(docRef, {
+        ...parent,
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      return existingId;
     }
-    const created = await addDoc(collection(db, 'solicitacoes_projeto'), {
-      ...payload,
-      createdAt: serverTimestamp(),
+    batch.set(doc(docRef, 'briefing', 'conteudo'), {
+      ...content,
       updatedAt: serverTimestamp(),
     });
-    return created.id;
+    batch.set(doc(docRef, 'briefing', 'visual'), {
+      ...visual,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return docRef.id;
   } catch (error) {
     handleFirestoreError(
       error,
@@ -1291,7 +1394,12 @@ export async function saveAdminProjectBriefing(
 export async function deleteProjectBriefing(requestId: string): Promise<void> {
   const path = `solicitacoes_projeto/${requestId}`;
   try {
-    await deleteDoc(doc(db, 'solicitacoes_projeto', requestId));
+    const docRef = doc(db, 'solicitacoes_projeto', requestId);
+    const batch = writeBatch(db);
+    batch.delete(doc(docRef, 'briefing', 'conteudo'));
+    batch.delete(doc(docRef, 'briefing', 'visual'));
+    batch.delete(docRef);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

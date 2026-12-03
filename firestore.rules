@@ -475,143 +475,38 @@ service cloud.firestore {
         slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
     }
 
-    function isValidProjectKeys(data) {
-      return data.keys().hasAll([
-          'requestCode',
-          'ownerUid',
-          'ownerEmail',
-          'ownerName',
-          'originMode',
-          'status',
-          'createdAt',
-          'updatedAt',
-          'submittedAtIso',
-          'approvedAtIso',
-          'deliveredUrl',
-          'stagingSlug',
-          'stagingShareToken',
-          'adminReviewNote',
-          'clientRevisionNote',
-          'professionKey',
-          'customProfessionLabel',
-          'serviceModality',
-          'cityState',
-          'displayName',
-          'shortBrand',
-          'specialtyHeadline',
-          'councilCode',
-          'heroTitle',
-          'heroSubtitle',
-          'statIndicators',
-          'aboutTitle',
-          'aboutBio',
-          'aboutHighlights',
-          'whatsappNumber',
-          'whatsappPrefill',
-          'phoneNumber',
-          'contactEmail',
-          'fullAddress',
-          'hideExactAddress',
-          'serviceHours',
-          'instagramUrl',
-          'linkedinUrl',
-          'otherSocialUrl',
-          'domainPreference',
-          'desiredDomain',
-          'formBehavior',
-          'servicesIntro',
-          'services',
-          'steps',
-          'proofSectionMode',
-          'testimonials',
-          'ethicalBlockTitle',
-          'ethicalItems',
-          'faqs',
-          'needsCopyHelp',
-          'initialColorMode',
-          'allowThemeToggle',
-          'accentColorHex',
-          'fontStyle',
-          'heroFxMode',
-          'showHeroEmblem',
-          'emblemOpacity',
-          'photoStatus',
-          'photoUrl',
-          'packageInterest',
-          'extraFeatures',
-          'acceptFooterCredit',
-          'additionalNotes'
-        ]) &&
-        data.keys().hasOnly([
-          'requestCode',
-          'ownerUid',
-          'ownerEmail',
-          'ownerName',
-          'originMode',
-          'status',
-          'createdAt',
-          'updatedAt',
-          'submittedAtIso',
-          'approvedAtIso',
-          'deliveredUrl',
-          'stagingSlug',
-          'stagingShareToken',
-          'adminReviewNote',
-          'clientRevisionNote',
-          'professionKey',
-          'customProfessionLabel',
-          'serviceModality',
-          'cityState',
-          'displayName',
-          'shortBrand',
-          'specialtyHeadline',
-          'councilCode',
-          'heroTitle',
-          'heroSubtitle',
-          'statIndicators',
-          'aboutTitle',
-          'aboutBio',
-          'aboutHighlights',
-          'whatsappNumber',
-          'whatsappPrefill',
-          'phoneNumber',
-          'contactEmail',
-          'fullAddress',
-          'hideExactAddress',
-          'serviceHours',
-          'instagramUrl',
-          'linkedinUrl',
-          'otherSocialUrl',
-          'domainPreference',
-          'desiredDomain',
-          'formBehavior',
-          'servicesIntro',
-          'services',
-          'steps',
-          'proofSectionMode',
-          'testimonials',
-          'ethicalBlockTitle',
-          'ethicalItems',
-          'faqs',
-          'needsCopyHelp',
-          'initialColorMode',
-          'allowThemeToggle',
-          'accentColorHex',
-          'fontStyle',
-          'heroFxMode',
-          'showHeroEmblem',
-          'emblemOpacity',
-          'photoStatus',
-          'photoUrl',
-          'packageInterest',
-          'extraFeatures',
-          'acceptFooterCredit',
-          'additionalNotes'
-        ]);
+    function isValidProjectParentKeys(data) {
+      let k = data.keys();
+      let allowed = [
+        'requestCode',
+        'ownerUid',
+        'ownerEmail',
+        'ownerName',
+        'originMode',
+        'status',
+        'createdAt',
+        'updatedAt',
+        'submittedAtIso',
+        'approvedAtIso',
+        'deliveredUrl',
+        'stagingSlug',
+        'stagingShareToken',
+        'adminReviewNote',
+        'clientRevisionNote',
+        'professionKey',
+        'customProfessionLabel',
+        'serviceModality',
+        'cityState',
+        'displayName',
+        'packageInterest',
+        'acceptFooterCredit'
+      ];
+      return k.hasAll(allowed) && k.hasOnly(allowed);
     }
 
-    function isValidProjectCoreAndIdentity(data) {
-      return data.requestCode is string &&
+    function isValidProjectParent(data) {
+      return isValidProjectParentKeys(data) &&
+        data.requestCode is string &&
         data.requestCode.size() >= 4 &&
         data.requestCode.size() <= 20 &&
         data.ownerUid is string &&
@@ -622,7 +517,6 @@ service cloud.firestore {
         data.ownerEmail.size() <= 140 &&
         data.ownerName is string &&
         data.ownerName.size() <= 120 &&
-        data.originMode is string &&
         data.originMode in ['solicitacao_cliente', 'manual_admin', 'simulacao_admin'] &&
         isValidProjectStatus(data.status) &&
         data.createdAt is timestamp &&
@@ -633,11 +527,7 @@ service cloud.firestore {
         data.approvedAtIso.size() <= 40 &&
         data.deliveredUrl is string &&
         data.deliveredUrl.size() <= 240 &&
-        data.stagingSlug is string &&
-        data.stagingSlug.size() <= 80 &&
         (data.stagingSlug == '' || isValidStagingSlug(data.stagingSlug)) &&
-        data.stagingShareToken is string &&
-        data.stagingShareToken.size() <= 64 &&
         (data.stagingShareToken == '' || isValidThreadToken(data.stagingShareToken)) &&
         data.adminReviewNote is string &&
         data.adminReviewNote.size() <= 600 &&
@@ -646,18 +536,150 @@ service cloud.firestore {
         isValidProjectProfession(data.professionKey) &&
         data.customProfessionLabel is string &&
         data.customProfessionLabel.size() <= 80 &&
-        data.serviceModality is string &&
         data.serviceModality in ['presencial', 'online', 'hibrido'] &&
         data.cityState is string &&
         data.cityState.size() <= 80 &&
         data.displayName is string &&
         data.displayName.size() <= 120 &&
-        data.shortBrand is string &&
-        data.shortBrand.size() <= 60 &&
-        data.specialtyHeadline is string &&
-        data.specialtyHeadline.size() <= 140 &&
-        data.councilCode is string &&
-        data.councilCode.size() <= 80 &&
+        data.packageInterest in ['nao_definido', 'essencial', 'profissional', 'completo'] &&
+        data.acceptFooterCredit is bool;
+    }
+
+    function isValidStrList(arr, maxItems, maxLen) {
+      return arr is list &&
+        arr.size() <= maxItems &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxLen));
+    }
+
+    function isValidStatMap(m) {
+      let k = m.keys();
+      let req = ['value', 'label'];
+      return k.hasAll(req) &&
+        k.hasOnly(req) &&
+        m.value is string &&
+        m.value.size() <= 16 &&
+        m.label is string &&
+        m.label.size() <= 64;
+    }
+
+    function isValidStatList(arr) {
+      return arr is list &&
+        arr.size() <= 3 &&
+        (arr.size() == 0 || (arr[0] is map && isValidStatMap(arr[0])));
+    }
+
+    function isValidServiceMap(m) {
+      let k = m.keys();
+      let req = ['icon', 'title', 'description'];
+      return k.hasAll(req) &&
+        k.hasOnly(req) &&
+        m.icon is string &&
+        m.icon.size() <= 24 &&
+        m.title is string &&
+        m.title.size() <= 80 &&
+        m.description is string &&
+        m.description.size() <= 260;
+    }
+
+    function isValidServiceList(arr) {
+      return arr is list &&
+        arr.size() <= 6 &&
+        (arr.size() == 0 || (arr[0] is map && isValidServiceMap(arr[0])));
+    }
+
+    function isValidStepMap(m) {
+      let k = m.keys();
+      let req = ['title', 'description'];
+      return k.hasAll(req) &&
+        k.hasOnly(req) &&
+        m.title is string &&
+        m.title.size() <= 80 &&
+        m.description is string &&
+        m.description.size() <= 240;
+    }
+
+    function isValidStepList(arr) {
+      return arr is list &&
+        arr.size() <= 4 &&
+        (arr.size() == 0 || (arr[0] is map && isValidStepMap(arr[0])));
+    }
+
+    function isValidTestimonialMap(m) {
+      let k = m.keys();
+      let req = ['initials', 'author', 'context', 'quote'];
+      return k.hasAll(req) &&
+        k.hasOnly(req) &&
+        m.initials is string &&
+        m.initials.size() <= 8 &&
+        m.author is string &&
+        m.author.size() <= 60 &&
+        m.context is string &&
+        m.context.size() <= 80 &&
+        m.quote is string &&
+        m.quote.size() <= 360;
+    }
+
+    function isValidTestimonialList(arr) {
+      return arr is list &&
+        arr.size() <= 3 &&
+        (arr.size() == 0 || (arr[0] is map && isValidTestimonialMap(arr[0])));
+    }
+
+    function isValidFaqMap(m) {
+      let k = m.keys();
+      let req = ['question', 'answer'];
+      return k.hasAll(req) &&
+        k.hasOnly(req) &&
+        m.question is string &&
+        m.question.size() <= 160 &&
+        m.answer is string &&
+        m.answer.size() <= 420;
+    }
+
+    function isValidFaqList(arr) {
+      return arr is list &&
+        arr.size() <= 5 &&
+        (arr.size() == 0 || (arr[0] is map && isValidFaqMap(arr[0])));
+    }
+
+    function isValidNeedsCopyMap(m) {
+      let k = m.keys();
+      let req = ['about', 'services', 'steps', 'faq'];
+      return k.hasAll(req) &&
+        k.hasOnly(req) &&
+        m.about is bool &&
+        m.services is bool &&
+        m.steps is bool &&
+        m.faq is bool;
+    }
+
+    function isValidProjectContentKeys(data) {
+      let k = data.keys();
+      let allowed = [
+        'heroTitle',
+        'heroSubtitle',
+        'statIndicators',
+        'aboutTitle',
+        'aboutBio',
+        'aboutHighlights',
+        'servicesIntro',
+        'services',
+        'steps',
+        'proofSectionMode',
+        'testimonials',
+        'ethicalBlockTitle',
+        'ethicalItems',
+        'faqs',
+        'needsCopyHelp',
+        'extraFeatures',
+        'additionalNotes',
+        'updatedAt'
+      ];
+      return k.hasAll(allowed) && k.hasOnly(allowed);
+    }
+
+    function isValidProjectContentSection(data) {
+      return isValidProjectContentKeys(data) &&
         data.heroTitle is string &&
         data.heroTitle.size() <= 180 &&
         data.heroSubtitle is string &&
@@ -665,11 +687,69 @@ service cloud.firestore {
         data.aboutTitle is string &&
         data.aboutTitle.size() <= 140 &&
         data.aboutBio is string &&
-        data.aboutBio.size() <= 1000;
+        data.aboutBio.size() <= 1000 &&
+        data.servicesIntro is string &&
+        data.servicesIntro.size() <= 260 &&
+        data.proofSectionMode in ['depoimentos', 'bloco_etico'] &&
+        data.ethicalBlockTitle is string &&
+        data.ethicalBlockTitle.size() <= 120 &&
+        data.additionalNotes is string &&
+        data.additionalNotes.size() <= 1000 &&
+        data.updatedAt is timestamp &&
+        isValidStatList(data.statIndicators) &&
+        isValidStrList(data.aboutHighlights, 3, 180) &&
+        isValidServiceList(data.services) &&
+        isValidStepList(data.steps) &&
+        isValidTestimonialList(data.testimonials) &&
+        isValidStrList(data.ethicalItems, 3, 240) &&
+        isValidFaqList(data.faqs) &&
+        isValidStrList(data.extraFeatures, 8, 40) &&
+        data.needsCopyHelp is map &&
+        isValidNeedsCopyMap(data.needsCopyHelp);
     }
 
-    function isValidProjectContactAndVisual(data) {
-      return data.whatsappNumber is string &&
+    function isValidProjectVisualKeys(data) {
+      let k = data.keys();
+      let allowed = [
+        'shortBrand',
+        'specialtyHeadline',
+        'councilCode',
+        'whatsappNumber',
+        'whatsappPrefill',
+        'phoneNumber',
+        'contactEmail',
+        'fullAddress',
+        'hideExactAddress',
+        'serviceHours',
+        'instagramUrl',
+        'linkedinUrl',
+        'otherSocialUrl',
+        'domainPreference',
+        'desiredDomain',
+        'formBehavior',
+        'initialColorMode',
+        'allowThemeToggle',
+        'accentColorHex',
+        'fontStyle',
+        'heroFxMode',
+        'showHeroEmblem',
+        'emblemOpacity',
+        'photoStatus',
+        'photoUrl',
+        'updatedAt'
+      ];
+      return k.hasAll(allowed) && k.hasOnly(allowed);
+    }
+
+    function isValidProjectVisualSection(data) {
+      return isValidProjectVisualKeys(data) &&
+        data.shortBrand is string &&
+        data.shortBrand.size() <= 60 &&
+        data.specialtyHeadline is string &&
+        data.specialtyHeadline.size() <= 140 &&
+        data.councilCode is string &&
+        data.councilCode.size() <= 80 &&
+        data.whatsappNumber is string &&
         data.whatsappNumber.size() <= 40 &&
         data.whatsappPrefill is string &&
         data.whatsappPrefill.size() <= 200 &&
@@ -688,128 +768,46 @@ service cloud.firestore {
         data.linkedinUrl.size() <= 200 &&
         data.otherSocialUrl is string &&
         data.otherSocialUrl.size() <= 200 &&
-        data.domainPreference is string &&
         data.domainPreference in ['ai_studio_gratuito', 'dominio_proprio'] &&
         data.desiredDomain is string &&
         data.desiredDomain.size() <= 140 &&
-        data.formBehavior is string &&
         data.formBehavior in ['whatsapp_formatado', 'email_gratuito', 'outro'] &&
-        data.servicesIntro is string &&
-        data.servicesIntro.size() <= 260 &&
-        data.proofSectionMode is string &&
-        data.proofSectionMode in ['depoimentos', 'bloco_etico'] &&
-        data.ethicalBlockTitle is string &&
-        data.ethicalBlockTitle.size() <= 120 &&
-        data.initialColorMode is string &&
         data.initialColorMode in ['dark', 'light'] &&
         data.allowThemeToggle is bool &&
         data.accentColorHex is string &&
         data.accentColorHex.size() == 7 &&
         data.accentColorHex.matches('^#[0-9A-Fa-f]{6}$') &&
-        data.fontStyle is string &&
         data.fontStyle in ['editorial_serif', 'tecnica_sans'] &&
-        data.heroFxMode is string &&
         data.heroFxMode in ['hibrido', 'constelacao', 'grade3d', 'aurora', 'estatico'] &&
         data.showHeroEmblem is bool &&
         data.emblemOpacity is int &&
         data.emblemOpacity >= 0 &&
         data.emblemOpacity <= 100 &&
-        data.photoStatus is string &&
         data.photoStatus in ['tenho_pronta', 'enviar_no_atendimento', 'preciso_orientacao'] &&
         data.photoUrl is string &&
         data.photoUrl.size() <= 300 &&
-        data.packageInterest is string &&
-        data.packageInterest in ['nao_definido', 'essencial', 'profissional', 'completo'] &&
-        data.acceptFooterCredit is bool &&
-        data.additionalNotes is string &&
-        data.additionalNotes.size() <= 1000;
+        data.updatedAt is timestamp;
     }
 
-    function isValidProjectArrays(data) {
-      return data.statIndicators is list &&
-        data.statIndicators.size() <= 3 &&
-        (data.statIndicators.size() == 0 || (
-          data.statIndicators[0] is map &&
-          data.statIndicators[0].keys().hasAll(['value', 'label']) &&
-          data.statIndicators[0].keys().hasOnly(['value', 'label']) &&
-          data.statIndicators[0].value is string &&
-          data.statIndicators[0].value.size() <= 16 &&
-          data.statIndicators[0].label is string &&
-          data.statIndicators[0].label.size() <= 64
-        )) &&
-        data.aboutHighlights is list &&
-        data.aboutHighlights.size() <= 3 &&
-        (data.aboutHighlights.size() == 0 || (data.aboutHighlights[0] is string && data.aboutHighlights[0].size() <= 180)) &&
-        data.services is list &&
-        data.services.size() <= 6 &&
-        (data.services.size() == 0 || (
-          data.services[0] is map &&
-          data.services[0].keys().hasAll(['icon', 'title', 'description']) &&
-          data.services[0].keys().hasOnly(['icon', 'title', 'description']) &&
-          data.services[0].icon is string &&
-          data.services[0].icon.size() <= 24 &&
-          data.services[0].title is string &&
-          data.services[0].title.size() <= 80 &&
-          data.services[0].description is string &&
-          data.services[0].description.size() <= 260
-        )) &&
-        data.steps is list &&
-        data.steps.size() <= 4 &&
-        (data.steps.size() == 0 || (
-          data.steps[0] is map &&
-          data.steps[0].keys().hasAll(['title', 'description']) &&
-          data.steps[0].keys().hasOnly(['title', 'description']) &&
-          data.steps[0].title is string &&
-          data.steps[0].title.size() <= 80 &&
-          data.steps[0].description is string &&
-          data.steps[0].description.size() <= 240
-        )) &&
-        data.testimonials is list &&
-        data.testimonials.size() <= 3 &&
-        (data.testimonials.size() == 0 || (
-          data.testimonials[0] is map &&
-          data.testimonials[0].keys().hasAll(['initials', 'author', 'context', 'quote']) &&
-          data.testimonials[0].keys().hasOnly(['initials', 'author', 'context', 'quote']) &&
-          data.testimonials[0].initials is string &&
-          data.testimonials[0].initials.size() <= 8 &&
-          data.testimonials[0].author is string &&
-          data.testimonials[0].author.size() <= 60 &&
-          data.testimonials[0].context is string &&
-          data.testimonials[0].context.size() <= 80 &&
-          data.testimonials[0].quote is string &&
-          data.testimonials[0].quote.size() <= 360
-        )) &&
-        data.ethicalItems is list &&
-        data.ethicalItems.size() <= 3 &&
-        (data.ethicalItems.size() == 0 || (data.ethicalItems[0] is string && data.ethicalItems[0].size() <= 240)) &&
-        data.faqs is list &&
-        data.faqs.size() <= 5 &&
-        (data.faqs.size() == 0 || (
-          data.faqs[0] is map &&
-          data.faqs[0].keys().hasAll(['question', 'answer']) &&
-          data.faqs[0].keys().hasOnly(['question', 'answer']) &&
-          data.faqs[0].question is string &&
-          data.faqs[0].question.size() <= 160 &&
-          data.faqs[0].answer is string &&
-          data.faqs[0].answer.size() <= 420
-        )) &&
-        data.extraFeatures is list &&
-        data.extraFeatures.size() <= 8 &&
-        (data.extraFeatures.size() == 0 || (data.extraFeatures[0] is string && data.extraFeatures[0].size() <= 40)) &&
-        data.needsCopyHelp is map &&
-        data.needsCopyHelp.keys().hasAll(['about', 'services', 'steps', 'faq']) &&
-        data.needsCopyHelp.keys().hasOnly(['about', 'services', 'steps', 'faq']) &&
-        data.needsCopyHelp.about is bool &&
-        data.needsCopyHelp.services is bool &&
-        data.needsCopyHelp.steps is bool &&
-        data.needsCopyHelp.faq is bool;
+    function isValidProjectSection(sectionId, data) {
+      return (sectionId == 'conteudo' && isValidProjectContentSection(data)) ||
+        (sectionId == 'visual' && isValidProjectVisualSection(data));
     }
 
-    function isValidProjectBriefing(data) {
-      return isValidProjectKeys(data) &&
-        isValidProjectCoreAndIdentity(data) &&
-        isValidProjectContactAndVisual(data) &&
-        isValidProjectArrays(data);
+    function canClientCreateSection(requestId) {
+      let parent = getAfter(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)).data;
+      return parent.ownerUid == request.auth.uid &&
+        parent.originMode == 'solicitacao_cliente' &&
+        parent.status in ['rascunho', 'enviado'];
+    }
+
+    function canClientUpdateSection(requestId) {
+      let parentBefore = get(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)).data;
+      let parentAfter = getAfter(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)).data;
+      return parentBefore.ownerUid == request.auth.uid &&
+        parentBefore.status == 'rascunho' &&
+        parentAfter.ownerUid == request.auth.uid &&
+        parentAfter.status in ['rascunho', 'enviado'];
     }
 
     match /solicitacoes_projeto/{requestId} {
@@ -819,10 +817,12 @@ service cloud.firestore {
         (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
       allow create: if isValidId(requestId) &&
         isVerifiedUser() &&
-        isValidProjectBriefing(incoming()) &&
+        isValidProjectParent(incoming()) &&
         incoming().ownerUid == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)/briefing/conteudo) &&
+        existsAfter(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)/briefing/visual) &&
         (
           isAdmin() ||
           (
@@ -836,7 +836,7 @@ service cloud.firestore {
         );
       allow update: if isValidId(requestId) &&
         isVerifiedUser() &&
-        isValidProjectBriefing(incoming()) &&
+        isValidProjectParent(incoming()) &&
         incoming().ownerUid == existing().ownerUid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
@@ -878,6 +878,46 @@ service cloud.firestore {
           isAdmin() ||
           (isVerifiedUser() && existing().ownerUid == request.auth.uid && existing().status == 'rascunho')
         );
+
+      match /briefing/{sectionId} {
+        allow get: if isValidId(requestId) &&
+          sectionId in ['conteudo', 'visual'] &&
+          isVerifiedUser() &&
+          (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)) &&
+              get(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)).data.ownerUid == request.auth.uid
+            )
+          );
+        allow list: if false;
+        allow create: if isValidId(requestId) &&
+          sectionId in ['conteudo', 'visual'] &&
+          isVerifiedUser() &&
+          isValidProjectSection(sectionId, incoming()) &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)) &&
+          (isAdmin() || canClientCreateSection(requestId));
+        allow update: if isValidId(requestId) &&
+          sectionId in ['conteudo', 'visual'] &&
+          isVerifiedUser() &&
+          isValidProjectSection(sectionId, incoming()) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)) &&
+          existsAfter(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)) &&
+          (isAdmin() || canClientUpdateSection(requestId));
+        allow delete: if isValidId(requestId) &&
+          sectionId in ['conteudo', 'visual'] &&
+          exists(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)) &&
+          (
+            isAdmin() ||
+            (
+              isVerifiedUser() &&
+              get(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)).data.ownerUid == request.auth.uid &&
+              get(/databases/$(database)/documents/solicitacoes_projeto/$(requestId)).data.status == 'rascunho'
+            )
+          );
+      }
     }
 
     function isValidStagingShareLink(data) {

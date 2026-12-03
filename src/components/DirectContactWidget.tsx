@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
   Clock,
   Copy,
+  Lock,
   MessageSquare,
   Send,
   ShieldCheck,
@@ -30,6 +31,8 @@ import {
 } from '../analytics/telemetry';
 import {
   appendThreadReply,
+  formatGoogleSignInError,
+  signInWithGoogle,
   subscribeContactPublicConfig,
   subscribeDirectThread,
 } from '../firebase/client';
@@ -38,6 +41,7 @@ interface DirectContactWidgetProps {
   isOpen: boolean;
   initialOptions: DirectContactOpenOptions;
   visitorUser?: User | null;
+  authChecking?: boolean;
   autofillContact?: boolean;
   onClose: () => void;
 }
@@ -63,12 +67,15 @@ export function DirectContactWidget({
   isOpen,
   initialOptions,
   visitorUser = null,
+  authChecking = false,
   autofillContact = true,
   onClose,
 }: DirectContactWidgetProps) {
   const [config, setConfig] = useState<ContactPublicConfig>(DEFAULT_CONTACT_PUBLIC_CONFIG);
   const [savedThread, setSavedThread] = useState<SavedThreadRef | null>(() => getSavedThreadRef());
   const [tab, setTab] = useState<'compose' | 'track'>('compose');
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Compose form state
   const [topic, setTopic] = useState<string>(TOPIC_OPTIONS[0]);
@@ -113,6 +120,7 @@ export function DirectContactWidget({
 
   useEffect(() => {
     if (!isOpen) return;
+    setAuthError(null);
     if (initialOptions.topic) {
       setTopic(initialOptions.topic);
     }
@@ -135,6 +143,18 @@ export function DirectContactWidget({
       }
     }
   }, [isOpen, initialOptions, visitorUser, autofillContact]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      setAuthError(formatGoogleSignInError(error));
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -214,8 +234,36 @@ export function DirectContactWidget({
       }
       setMessage('');
       setTab('track');
-    } catch {
-      setFormError('Não foi possível registrar seu contato agora. Tente novamente em instantes.');
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : String(err || '');
+      let contextTag = '';
+      let inner = rawMessage;
+      try {
+        const parsed = JSON.parse(rawMessage) as {
+          error?: unknown;
+          operationType?: unknown;
+          path?: unknown;
+        };
+        if (typeof parsed?.error === 'string' && parsed.error.trim()) {
+          inner = parsed.error;
+        }
+        const op = typeof parsed?.operationType === 'string' ? parsed.operationType : '';
+        const docPath = typeof parsed?.path === 'string' ? parsed.path : '';
+        if (op || docPath) {
+          contextTag = ` [${[op, docPath].filter(Boolean).join(' · ')}]`;
+        }
+      } catch {
+        // Not structured JSON
+      }
+      if (inner.toLowerCase().includes('permission')) {
+        setFormError(
+          `Não foi possível registrar seu contato por permissão no Firestore${contextTag}. Tente novamente em instantes.`,
+        );
+      } else {
+        setFormError(
+          `Não foi possível registrar seu contato agora${contextTag}. Tente novamente em instantes.`,
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -258,6 +306,8 @@ export function DirectContactWidget({
     });
   };
 
+  const requiresGoogleGate = Boolean(initialOptions.requireAuth && !visitorUser);
+
   return (
     <div
       id="direct-contact-overlay"
@@ -273,7 +323,7 @@ export function DirectContactWidget({
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-xs">
           <div className="space-y-1 min-w-0">
             <h2 id="direct-contact-title" className="text-lg font-bold tracking-tight">
-              {config.welcomeHeadline}
+              {requiresGoogleGate ? 'Entre com sua conta Google para agendar' : config.welcomeHeadline}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -292,37 +342,77 @@ export function DirectContactWidget({
           </button>
         </div>
 
-        <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('compose')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-              tab === 'compose'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            Nova mensagem
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('track')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-              tab === 'track'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>
-              Acompanhar atendimento
-              {savedThread ? ` (${thread?.protocol || savedThread.protocol})` : ''}
-            </span>
-          </button>
-        </div>
+        {!requiresGoogleGate && (
+          <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTab('compose')}
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                tab === 'compose'
+                  ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Nova mensagem
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('track')}
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                tab === 'track'
+                  ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                Acompanhar atendimento
+                {savedThread ? ` (${thread?.protocol || savedThread.protocol})` : ''}
+              </span>
+            </button>
+          </div>
+        )}
 
         <div className="p-5 sm:p-6">
-          {tab === 'compose' ? (
+          {initialOptions.requireAuth && authChecking ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
+              Verificando sua sessão Google...
+            </p>
+          ) : requiresGoogleGate ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1120] p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shrink-0">
+                    <Lock className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold">
+                      Login necessário para agendar atendimento
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Para usar o botão Agendar, entre com sua conta Google. Seus dados básicos serão preenchidos automaticamente e você poderá acompanhar o protocolo do atendimento.
+                    </p>
+                  </div>
+                </div>
+
+                {authError && (
+                  <p className="text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-lg p-3">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  id="schedule-google-signin-btn"
+                  onClick={() => void handleGoogleSignIn()}
+                  disabled={signingIn}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  <span>{signingIn ? 'Conectando...' : 'Entrar com conta Google e agendar'}</span>
+                </button>
+              </div>
+            </div>
+          ) : tab === 'compose' ? (
             !config.directContactEnabled ? (
               <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-4 text-sm space-y-2">
                 <p className="font-semibold">Atendimento temporariamente pausado</p>

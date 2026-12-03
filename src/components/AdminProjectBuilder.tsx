@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
@@ -28,6 +28,7 @@ import {
   createOrToggleProjectShareLink,
   deleteProjectBriefing,
   fetchAuthenticatedStagingHtml,
+  loadProjectBriefingDetails,
   saveAdminProjectBriefing,
   subscribeAllProjectRequests,
   subscribeStagingShareLink,
@@ -107,10 +108,20 @@ function downloadTextFile(filename: string, content: string, mimeType: string): 
 function formatFirestoreActionError(err: unknown, fallback: string): string {
   const rawMessage = err instanceof Error ? err.message : String(err || '');
   let innerError = rawMessage;
+  let contextTag = '';
   try {
-    const parsed = JSON.parse(rawMessage) as { error?: unknown };
+    const parsed = JSON.parse(rawMessage) as {
+      error?: unknown;
+      operationType?: unknown;
+      path?: unknown;
+    };
     if (typeof parsed?.error === 'string' && parsed.error.trim()) {
       innerError = parsed.error;
+    }
+    const op = typeof parsed?.operationType === 'string' ? parsed.operationType : '';
+    const docPath = typeof parsed?.path === 'string' ? parsed.path : '';
+    if (op || docPath) {
+      contextTag = ` [${[op, docPath].filter(Boolean).join(' · ')}]`;
     }
   } catch {
     // Keep rawMessage when error is not structured FirestoreErrorInfo JSON
@@ -121,15 +132,15 @@ function formatFirestoreActionError(err: unknown, fallback: string): string {
     return innerError;
   }
   if (lower.includes('permission') || lower.includes('insufficient')) {
-    return `${fallback} Permissão negada no Firestore (verifique se sua conta Google é Admin autorizada e se as regras de segurança foram implantadas).`;
+    return `${fallback} Permissão negada no Firestore${contextTag} (verifique se sua conta Google é Admin autorizada e se as regras atualizadas de firestore.rules foram publicadas).`;
   }
   if (lower.includes('quota') || lower.includes('resource-exhausted')) {
-    return `${fallback} Cota gratuita diária do Firestore excedida.`;
+    return `${fallback} Cota gratuita diária do Firestore excedida${contextTag}.`;
   }
   if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
-    return `${fallback} Sem conexão com o Firestore no momento. Recarregue a página e tente novamente.`;
+    return `${fallback} Sem conexão com o Firestore no momento${contextTag}. Recarregue a página e tente novamente.`;
   }
-  return innerError ? `${fallback} (${innerError})` : fallback;
+  return innerError ? `${fallback}${contextTag} (${innerError})` : `${fallback}${contextTag}`;
 }
 
 export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
@@ -157,6 +168,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<'prompt' | 'json' | 'shareUrl' | null>(null);
@@ -167,6 +179,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   const [stagingLoading, setStagingLoading] = useState(false);
   const [stagingHtml, setStagingHtml] = useState('');
   const [stagingViewport, setStagingViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const latestLoadIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     setLoadingList(true);
@@ -188,16 +201,37 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
             ) || items[0];
           if (pendingClient) {
             setSelectedId(pendingClient.id);
+            latestLoadIdRef.current = pendingClient.id;
             setDraft({ ...pendingClient });
+            setLoadingDetails(true);
+            void loadProjectBriefingDetails(pendingClient)
+              .then((full) => {
+                if (latestLoadIdRef.current === pendingClient.id) {
+                  setDraft({ ...full });
+                }
+              })
+              .catch((err) => {
+                if (latestLoadIdRef.current === pendingClient.id) {
+                  setActionError(
+                    formatFirestoreActionError(
+                      err,
+                      'Não foi possível carregar os detalhes completos deste projeto.',
+                    ),
+                  );
+                }
+              })
+              .finally(() => {
+                if (latestLoadIdRef.current === pendingClient.id) {
+                  setLoadingDetails(false);
+                }
+              });
           }
         }
       },
       (err) => {
         setLoadingList(false);
         setListError(
-          err.message.toLowerCase().includes('permission')
-            ? 'Sem permissão para listar solicitações de projeto.'
-            : 'Não foi possível carregar a fila de solicitações agora.',
+          formatFirestoreActionError(err, 'Não foi possível carregar a fila de solicitações agora.'),
         );
       },
     );
@@ -253,12 +287,37 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
 
   const handleLoadRecord = (item: ProjectBriefing) => {
     setSelectedId(item.id);
+    latestLoadIdRef.current = item.id;
     setDraft({ ...item });
-    setFeedback(`Solicitação ${item.requestCode} carregada no editor.`);
+    setFeedback(`Carregando detalhes completos de ${item.requestCode}...`);
     setActionError(null);
+    setLoadingDetails(true);
+    void loadProjectBriefingDetails(item)
+      .then((full) => {
+        if (latestLoadIdRef.current !== item.id) return;
+        setDraft({ ...full });
+        setFeedback(`Solicitação ${full.requestCode} carregada no editor.`);
+      })
+      .catch((err) => {
+        if (latestLoadIdRef.current !== item.id) return;
+        setFeedback(null);
+        setActionError(
+          formatFirestoreActionError(
+            err,
+            'Não foi possível carregar os detalhes completos deste projeto.',
+          ),
+        );
+      })
+      .finally(() => {
+        if (latestLoadIdRef.current === item.id) {
+          setLoadingDetails(false);
+        }
+      });
   };
 
   const handleStartManual = () => {
+    latestLoadIdRef.current = null;
+    setLoadingDetails(false);
     setSelectedId(null);
     setDraft(
       createBlankBriefing({
@@ -275,6 +334,8 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   };
 
   const handleSimulateProfession = (prof: ProjectProfessionKey) => {
+    latestLoadIdRef.current = null;
+    setLoadingDetails(false);
     setSelectedId(null);
     setDraft(
       buildBriefingPreset(prof, {
@@ -293,6 +354,10 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   };
 
   const handleSave = async (overrideStatus?: ProjectStatus) => {
+    if (loadingDetails) {
+      setActionError('Aguarde o carregamento completo dos detalhes antes de salvar.');
+      return;
+    }
     setSaving(true);
     setActionError(null);
     setFeedback(null);
@@ -318,6 +383,10 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   };
 
   const handleSaveAsNew = async () => {
+    if (loadingDetails) {
+      setActionError('Aguarde o carregamento completo dos detalhes antes de duplicar.');
+      return;
+    }
     setSaving(true);
     setActionError(null);
     setFeedback(null);

@@ -382,7 +382,7 @@
     },
     "ProjectBriefing": {
       "title": "ProjectBriefing",
-      "description": "Synchronized client project request and admin simulation/production briefing.",
+      "description": "Parent metadata, workflow status, routing, and review fields for a client project request.",
       "type": "object",
       "properties": {
         "requestCode": { "type": "string", "minLength": 4, "maxLength": 20 },
@@ -436,15 +436,93 @@
         },
         "cityState": { "type": "string", "maxLength": 80 },
         "displayName": { "type": "string", "maxLength": 120 },
-        "shortBrand": { "type": "string", "maxLength": 60 },
-        "specialtyHeadline": { "type": "string", "maxLength": 140 },
-        "councilCode": { "type": "string", "maxLength": 80 },
+        "packageInterest": {
+          "type": "string",
+          "enum": ["nao_definido", "essencial", "profissional", "completo"]
+        },
+        "acceptFooterCredit": { "type": "boolean" }
+      },
+      "required": [
+        "requestCode",
+        "ownerUid",
+        "ownerEmail",
+        "ownerName",
+        "originMode",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "submittedAtIso",
+        "approvedAtIso",
+        "deliveredUrl",
+        "stagingSlug",
+        "stagingShareToken",
+        "adminReviewNote",
+        "clientRevisionNote",
+        "professionKey",
+        "customProfessionLabel",
+        "serviceModality",
+        "cityState",
+        "displayName",
+        "packageInterest",
+        "acceptFooterCredit"
+      ]
+    },
+    "ProjectBriefingContent": {
+      "title": "ProjectBriefingContent",
+      "description": "Website copy, services, steps, testimonials/ethics, FAQs, and additional notes section stored under /solicitacoes_projeto/{requestId}/briefing/conteudo.",
+      "type": "object",
+      "properties": {
         "heroTitle": { "type": "string", "maxLength": 180 },
         "heroSubtitle": { "type": "string", "maxLength": 360 },
         "statIndicators": { "type": "array" },
         "aboutTitle": { "type": "string", "maxLength": 140 },
         "aboutBio": { "type": "string", "maxLength": 1000 },
         "aboutHighlights": { "type": "array" },
+        "servicesIntro": { "type": "string", "maxLength": 260 },
+        "services": { "type": "array" },
+        "steps": { "type": "array" },
+        "proofSectionMode": {
+          "type": "string",
+          "enum": ["depoimentos", "bloco_etico"]
+        },
+        "testimonials": { "type": "array" },
+        "ethicalBlockTitle": { "type": "string", "maxLength": 120 },
+        "ethicalItems": { "type": "array" },
+        "faqs": { "type": "array" },
+        "needsCopyHelp": { "type": "object" },
+        "extraFeatures": { "type": "array" },
+        "additionalNotes": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroTitle",
+        "heroSubtitle",
+        "statIndicators",
+        "aboutTitle",
+        "aboutBio",
+        "aboutHighlights",
+        "servicesIntro",
+        "services",
+        "steps",
+        "proofSectionMode",
+        "testimonials",
+        "ethicalBlockTitle",
+        "ethicalItems",
+        "faqs",
+        "needsCopyHelp",
+        "extraFeatures",
+        "additionalNotes",
+        "updatedAt"
+      ]
+    },
+    "ProjectBriefingVisual": {
+      "title": "ProjectBriefingVisual",
+      "description": "Brand identity, contact channels, domain settings, and visual style stored under /solicitacoes_projeto/{requestId}/briefing/visual.",
+      "type": "object",
+      "properties": {
+        "shortBrand": { "type": "string", "maxLength": 60 },
+        "specialtyHeadline": { "type": "string", "maxLength": 140 },
+        "councilCode": { "type": "string", "maxLength": 80 },
         "whatsappNumber": { "type": "string", "maxLength": 40 },
         "whatsappPrefill": { "type": "string", "maxLength": 200 },
         "phoneNumber": { "type": "string", "maxLength": 40 },
@@ -464,18 +542,6 @@
           "type": "string",
           "enum": ["whatsapp_formatado", "email_gratuito", "outro"]
         },
-        "servicesIntro": { "type": "string", "maxLength": 260 },
-        "services": { "type": "array" },
-        "steps": { "type": "array" },
-        "proofSectionMode": {
-          "type": "string",
-          "enum": ["depoimentos", "bloco_etico"]
-        },
-        "testimonials": { "type": "array" },
-        "ethicalBlockTitle": { "type": "string", "maxLength": 120 },
-        "ethicalItems": { "type": "array" },
-        "faqs": { "type": "array" },
-        "needsCopyHelp": { "type": "object" },
         "initialColorMode": { "type": "string", "enum": ["dark", "light"] },
         "allowThemeToggle": { "type": "boolean" },
         "accentColorHex": {
@@ -499,44 +565,12 @@
           "enum": ["tenho_pronta", "enviar_no_atendimento", "preciso_orientacao"]
         },
         "photoUrl": { "type": "string", "maxLength": 300 },
-        "packageInterest": {
-          "type": "string",
-          "enum": ["nao_definido", "essencial", "profissional", "completo"]
-        },
-        "extraFeatures": { "type": "array" },
-        "acceptFooterCredit": { "type": "boolean" },
-        "additionalNotes": { "type": "string", "maxLength": 1000 }
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "requestCode",
-        "ownerUid",
-        "ownerEmail",
-        "ownerName",
-        "originMode",
-        "status",
-        "createdAt",
-        "updatedAt",
-        "submittedAtIso",
-        "approvedAtIso",
-        "deliveredUrl",
-        "stagingSlug",
-        "stagingShareToken",
-        "adminReviewNote",
-        "clientRevisionNote",
-        "professionKey",
-        "customProfessionLabel",
-        "serviceModality",
-        "cityState",
-        "displayName",
         "shortBrand",
         "specialtyHeadline",
         "councilCode",
-        "heroTitle",
-        "heroSubtitle",
-        "statIndicators",
-        "aboutTitle",
-        "aboutBio",
-        "aboutHighlights",
         "whatsappNumber",
         "whatsappPrefill",
         "phoneNumber",
@@ -550,15 +584,6 @@
         "domainPreference",
         "desiredDomain",
         "formBehavior",
-        "servicesIntro",
-        "services",
-        "steps",
-        "proofSectionMode",
-        "testimonials",
-        "ethicalBlockTitle",
-        "ethicalItems",
-        "faqs",
-        "needsCopyHelp",
         "initialColorMode",
         "allowThemeToggle",
         "accentColorHex",
@@ -568,10 +593,7 @@
         "emblemOpacity",
         "photoStatus",
         "photoUrl",
-        "packageInterest",
-        "extraFeatures",
-        "acceptFooterCredit",
-        "additionalNotes"
+        "updatedAt"
       ]
     },
     "StagingShareLink": {
@@ -634,7 +656,11 @@
     },
     "/solicitacoes_projeto/{requestId}": {
       "schema": { "$ref": "#/entities/ProjectBriefing" },
-      "description": "Client Google-authenticated project requests and admin simulations/production briefings."
+      "description": "Client Google-authenticated project requests and admin simulations/production briefings (parent summary & workflow)."
+    },
+    "/solicitacoes_projeto/{requestId}/briefing/{sectionId}": {
+      "schema": { "$ref": "#/entities/ProjectBriefingContent" },
+      "description": "Split briefing subcollection ('conteudo' for ProjectBriefingContent, 'visual' for ProjectBriefingVisual) synchronized atomically with the parent project."
     },
     "/homologacao_links/{shareToken}": {
       "schema": { "$ref": "#/entities/StagingShareLink" },
