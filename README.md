@@ -28,10 +28,10 @@ O projeto evoluiu de uma página estática pura para uma arquitetura híbrida qu
 - **Camadas interativas em React 19 + TypeScript (`src/App.tsx`, `src/components/*`, `src/projects/*`):** montadas sobre `#admin-root` com estilização Tailwind CSS v4 (`src/index.css`) apenas quando abertas ou necessárias:
   - `DirectContactWidget.tsx`: modal de contato direto com abertura de protocolo, histórico em tempo real via Firestore (`atendimentos/{threadToken}`), preenchimento opcional via conta Google e sincronização dos parâmetros comerciais em `#quero-meu-site`;
   - `VisitorSettingsModal.tsx`: painel **"Preferências e conta Google"** para visitantes personalizarem opacidade do emblema (`0–100%`), modo claro/escuro, efeito de fundo da capa, escala de fonte, redução de movimento, profissão padrão, exibição da barra fixa inferior, autopreenchimento de contato e atalho direto para solicitar criação do site;
-  - `ProjectRequestModal.tsx`: fluxo guiado em **6 etapas** (*Área*, *Identidade*, *Contato*, *Conteúdo*, *Visual* e *Escopo*) para clientes logados com conta Google salvarem rascunhos na nuvem (`solicitacoes_projeto`), aplicarem sugestões automáticas por área, acompanharem a linha do tempo e aprovarem ou pedirem ajustes no conteúdo refinado;
-  - `AdminPortal.tsx`, `AdminDashboard.tsx` e `AdminProjectBuilder.tsx`: painel administrativo protegido por login Google + allowlist no Firestore (`admins_autorizados`), com métricas de acessos, origens UTM/referrer, taxa de conversão, triagem de mensagens, resposta ao vivo no chat do protocolo, diagnóstico/teste de alertas do servidor, gestão de parâmetros comerciais (`config_atendimento/publico`), gestão de administradores e aba **Projetos & Simulação** — que carrega solicitações reais do Firestore ou gera simulações (como **Engenheiro** ou qualquer uma das 8 profissões) com saída ao vivo em **Prévia Simulada** isolada, **Prompt de Produção Pronto** e **JSON Estruturado**.
-- **Backend Express (`server.ts`) + Configurador de Alertas (`src/analytics/alertConfig.ts`):** serve o Vite em desenvolvimento (porta `3000`) e o build `dist/` em produção, expõe rotas `/api/alerts/*` (incluindo `/api/alerts/project-request`) com validação de token Firebase e dispatch em segundo plano (Webhook, Telegram, Resend, WhatsApp silencioso) e entrega com cabeçalhos `X-Robots-Tag: noindex, nofollow, noarchive` a camada de **Incubação na AM**: `/api/staging/:requestId/html` (homologação privada autenticada para cliente dono e Admin) e `/homologacao/:shareToken` (link compartilhável opcional e revogável).
-- **Persistência e Segurança Firebase (`firebase-applet-config.json`, `firebase-blueprint.json`, `firestore.rules`):** regras rigorosas validadas com `@firebase/eslint-plugin-security-rules` (isolamento de PII em `mensagens_contato`, threads sem PII em `atendimentos`, solicitações isoladas por `ownerUid`/admin em `solicitacoes_projeto`, links de homologação zero-PII e revogáveis em `homologacao_links`, escrita controlada em `visitas_pagina` e leitura pública apenas do documento `config_atendimento/publico`).
+  - `ProjectRequestModal.tsx`: fluxo guiado em **6 etapas** (*Área*, *Identidade*, *Contato*, *Conteúdo*, *Visual* e *Escopo*) para clientes logados com conta Google salvarem rascunhos na nuvem (`solicitacoes_projeto`), aplicarem sugestões automáticas por área, acompanharem a linha do tempo, aprovarem/revisarem textos e visualizarem a homologação privada com link revogável — reutilizando blocos compartilhados de `src/components/projects/`;
+  - `AdminPortal.tsx`, `AdminDashboard.tsx`, abas em `src/components/admin/` e `AdminProjectBuilder.tsx`: painel administrativo protegido por login Google + allowlist no Firestore (`admins_autorizados`), com separação entre acessos externos e tráfego próprio da equipe (`filtros_telemetria`), identificação de IP/Cidade de origem, filtros por coluna com seleção múltipla, intervalo de datas e operador `!=`, gráficos interativos, triagem de mensagens e resposta ao vivo no chat do protocolo, diagnóstico/teste de alertas do servidor, gestão de parâmetros comerciais (`config_atendimento/publico`), gestão de administradores e aba **Projetos & Simulação** — que carrega solicitações reais do Firestore ou gera simulações (como **Engenheiro** ou qualquer uma das 8 profissões) com saída ao vivo em **Prévia Simulada** isolada, **Prompt de Produção Pronto** e **JSON Estruturado**.
+- **Backend Express Modular (`server.ts` + `server/`):** serve o Vite em desenvolvimento (porta `3000`) e o build `dist/` em produção, centraliza autenticação Firebase em middleware único (`server/middleware/auth.ts`), expõe `GET /api/telemetry/context` (resolução segura de IP e geolocalização via `src/analytics/originGeo.ts`), rotas `/api/alerts/*` com dispatch em segundo plano (Webhook, Telegram, Resend, WhatsApp silencioso) e entrega com cabeçalhos `X-Robots-Tag: noindex, nofollow, noarchive` a camada de **Incubação na AM**: `/api/staging/provision`, `/api/staging/:requestId/html` (homologação privada autenticada para cliente dono e Admin) e `/homologacao/:shareToken` (link compartilhável opcional e revogável).
+- **Persistência e Segurança Firebase (`firebase-applet-config.json`, `firebase-blueprint.json`, `firestore.rules`, `src/firebase/`):** repositórios divididos por domínio (`app.ts`, `auth.ts`, `errors.ts`, `telemetryRepo.ts`, `messagesRepo.ts`, `projectsRepo.ts` e barrel compatível `client.ts`) com regras rigorosas validadas com `@firebase/eslint-plugin-security-rules` (isolamento de PII em `mensagens_contato`, threads sem PII em `atendimentos`, exclusões de telemetria restritas a admins em `filtros_telemetria`, solicitações com subcoleções `briefing/conteudo` e `briefing/visual` em `solicitacoes_projeto`, links zero-PII revogáveis em `homologacao_links`, escrita controlada em `visitas_pagina` e leitura pública apenas de `config_atendimento/publico`).
 
 ---
 
@@ -73,7 +73,7 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 ### 5. Atendimento Direto, Seção Comercial e Painel Administrativo
 - **Atendimento direto na aplicação (`DirectContactWidget`):** substitui os antigos links públicos `wa.me`, gera protocolo (`ATD-XXXX`), mantém conversa em tempo real e notifica a equipe pelos canais configurados no servidor.
 - **Seção "Quero meu site" (`#quero-meu-site`):** exibe argumentos de prova prática, 3 pacotes (**Essencial**, **Profissional** e **Completo**), passo a passo de contratação, bloco dinâmico de **Prazo estimado e manutenção pós-entrega** (sincronizado com `config_atendimento/publico`) e compartilhamento resiliente (`#share-btn` + `#share-fallback`).
-- **Painel Administrativo (`#admin`):** acessível pelo botão de cadeado (`#admin-entry-btn`) ou rodapé, com abas de visão geral/métricas, atendimentos com resposta ao vivo, diagnóstico/teste de alertas em segundo plano, edição de textos e **parâmetros comerciais públicos** (`deliveryEstimate`, `maintenanceSingleRef`, `maintenanceMonthlyRef`) e controle de e-mails autorizados.
+- **Painel Administrativo (`#admin`):** acessível pelo botão de cadeado (`#admin-entry-btn`) ou rodapé, dividido em abas independentes com **Visão Geral & Métricas** (autoexclusão de IPs/navegadores da equipe, KPIs externos, gráficos interativos por dia/profissão/canal e tabela detalhada com filtros de data inicial/final, múltipla seleção e operador `!=`), **Projetos & Simulação**, **Atendimentos** (resposta ao vivo e notas internas), **Alertas & Atendimento Público** e **Admins Autorizados**.
 
 ---
 
@@ -82,7 +82,18 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 ```text
 .
 ├── index.html                      # Vitrine single-page (Welcome Gate, 8 temas, Canvas FX, #quero-meu-site, __sitePrefs)
-├── server.ts                       # Servidor Express (Vite dev / dist prod + APIs protegidas de alerta em segundo plano)
+├── server.ts                       # Entrada Express (middlewares globais, montagem das rotas e Vite dev / dist prod na porta 3000)
+├── server/                         # Backend modularizado por responsabilidade
+│   ├── firebaseConfig.ts           # Leitura segura de firebase-applet-config.json e sanitizadores compartilhados
+│   ├── middleware/
+│   │   └── auth.ts                 # Validação única Google Bearer (requireSignedInUser e requireAdmin)
+│   ├── routes/
+│   │   ├── alerts.ts               # Rotas /api/alerts/* (contato, projeto, status admin e teste)
+│   │   ├── staging.ts              # Rotas /api/staging/* e /homologacao/:shareToken*
+│   │   └── telemetry.ts            # Rota GET /api/telemetry/context (IP e geolocalização)
+│   └── services/
+│       ├── alertsDispatcher.ts     # Despacho em segundo plano (Discord, Slack, Telegram, Resend, WhatsApp)
+│       └── stagingFiles.ts         # Segurança de caminhos em clientes/, MIME types, noindex e leitura Firestore REST
 ├── package.json                    # Dependências e scripts (dev, build, start, lint, test)
 ├── tsconfig.json                   # Configuração TypeScript
 ├── vite.config.ts                  # Configuração Vite (porta 3000)
@@ -94,6 +105,8 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 ├── .env.example                    # Modelo das variáveis de ambiente de alertas do servidor
 ├── docs/
 │   ├── GUIA_PARA_CLIENTES.md       # Guia comercial transparente para interessados
+│   ├── GUIA_DESENVOLVEDORES.md     # Mapa de propriedade por módulo, rotas, repositórios e checklist dev
+│   ├── PLANO_MODULARIZACAO.md      # Histórico concluído da arquitetura modular em 6 etapas
 │   └── PROMPT_PRODUCAO_AGENTE.md   # Prompt estruturado para gerar sites reais a partir da AM
 ├── public/
 │   ├── og-image.jpg                # Imagem de compartilhamento Open Graph / Twitter Card
@@ -108,23 +121,46 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 │   ├── index.css                   # Entrada Tailwind CSS v4
 │   ├── analytics/
 │   │   ├── alertConfig.ts          # Resolução de canais de alerta, sentinelas e segurança de webhooks
-│   │   ├── metrics.ts              # Tipos, normalização UTM/referrer, agregação de métricas e CSV
-│   │   └── telemetry.ts            # Ponte window.__siteAnalytics, sessão e protocolo ativo
+│   │   ├── metrics.ts              # Tipos, normalização UTM/referrer, filtros de coluna/data, métricas e CSV
+│   │   ├── originGeo.ts            # Extração de IP cliente, detecção de rede local e geolocalização
+│   │   └── telemetry.ts            # Ponte window.__siteAnalytics, browserId, sessão e protocolo ativo
 │   ├── components/
-│   │   ├── AdminDashboard.tsx      # Painel completo (métricas, projetos & simulação, chat ao vivo, alertas, parâmetros comerciais)
+│   │   ├── AdminDashboard.tsx      # Orquestrador fino do Painel Admin (cabeçalho, abas, banner de alertas)
 │   │   ├── AdminPortal.tsx         # Fluxo de autenticação Google e verificação de admin autorizado
 │   │   ├── AdminProjectBuilder.tsx # Simulador (Engenheiro/8 áreas) + gerador de Prévia HTML, Prompt e JSON
 │   │   ├── DirectContactWidget.tsx # Modal de contato direto e acompanhamento em tempo real
 │   │   ├── ErrorBoundary.tsx       # Limite de erro para componentes React
 │   │   ├── ProjectRequestModal.tsx # Briefing guiado em 6 etapas para cliente logado + timeline e revisão
-│   │   └── VisitorSettingsModal.tsx# Modal de login Google e preferências do visitante
-│   ├── firebase/
-│   │   └── client.ts               # SDK Firebase (Auth + Firestore) e wrappers com tratamento de erro
+│   │   ├── VisitorSettingsModal.tsx# Modal de login Google e preferências do visitante
+│   │   ├── admin/                  # Abas e helpers isolados do Painel Administrativo
+│   │   │   ├── adminUtils.tsx      # Tipos, ícones de origem, formatação de data, chime e download CSV
+│   │   │   ├── OverviewTab.tsx     # Autoexclusão, KPIs, gráficos, funil e registro detalhado filtrável
+│   │   │   ├── MessagesTab.tsx     # Triagem, busca, exportação CSV, chat ao vivo e notas internas
+│   │   │   ├── AlertsTab.tsx       # Alertas navegador/som, diagnóstico servidor e parâmetros públicos
+│   │   │   └── AdminsTab.tsx       # Gestão de e-mails Google autorizados
+│   │   └── projects/               # Blocos compartilhados entre AdminProjectBuilder e ProjectRequestModal
+│   │       ├── projectFormConstants.ts # Passos de briefing, FX_LABELS e opções de pacotes
+│   │       ├── BriefingVisualSection.tsx # Formulário compartilhado da etapa Visual & Mídia
+│   │       ├── BriefingScopeSection.tsx  # Formulário compartilhado da etapa Escopo & Observações
+│   │       ├── ShareLinkControls.tsx     # Controles compartilhados do link revogável de homologação
+│   │       └── StagingPreviewModal.tsx   # Modal desktop/mobile para homologação autenticada
+│   ├── firebase/                   # Repositórios Firebase separados por domínio
+│   │   ├── app.ts                  # Inicialização Firebase App/Auth/Firestore, testConnection e timestamps
+│   │   ├── auth.ts                 # Login Google, verifyAdminAuthorization e tokens de sessão
+│   │   ├── errors.ts               # Formatação amigável de erros de permissão/rede Firestore
+│   │   ├── telemetryRepo.ts        # Gravação/leitura/exclusão de visitas e exclusões de telemetria
+│   │   ├── messagesRepo.ts         # Mensagens de contato, threads ao vivo, config pública e admins
+│   │   ├── projectsRepo.ts         # Briefing/subcoleções, provisionamento de pasta e links de homologação
+│   │   └── client.ts               # Barrel de re-exportação compatível com imports legados
 │   ├── preferences/
 │   │   └── visitorPreferences.ts   # Normalização, cache localStorage por UID e ponte DOM __sitePrefs
 │   └── projects/
 │       ├── projectBriefing.ts      # Schema ProjectBriefing, presets das 8 profissões e gerador de Prompt
-│       └── previewGenerator.ts     # Gerador de Prévia Simulada HTML limpa (sem elementos exclusivos da AM)
+│       ├── previewGenerator.ts     # Gerador de Prévia Simulada HTML limpa (sem elementos exclusivos da AM)
+│       ├── htmlUtils.ts            # Escape HTML/script JSON, sanitização de URL e links WhatsApp/telefone
+│       ├── heroFxScript.ts         # Motor compartilhado de Canvas FX embutido na prévia/homologação
+│       ├── stagingHydrator.ts      # Hidratação de homologação em clientes/ a partir do Firestore
+│       └── stagingProvisioner.ts   # Provisionamento seguro de pastas/arquivos de homologação em clientes/
 ├── clientes/                       # Área temporária de Incubação na AM (staging + roteiro de emancipação)
 │   ├── README.md                   # Regras da incubação temporária e checklist para novo projeto/GitHub
 │   └── eng-marcelo-tavares/        # Piloto funcional de Engenheiro pronto para homologação e extração
@@ -133,10 +169,11 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 │       ├── package.json            # Manifesto mínimo do projeto emancipado
 │       └── README.md               # Roteiro de publicação independente e remoção na AM
 └── tests/
-    ├── analytics.test.ts           # Testes de métricas, CSV, alertas, sentinelas e webhooks
+    ├── analytics.test.ts           # Testes de métricas, filtros de coluna/data, autoexclusão, CSV e alertas
     ├── app.test.ts                 # Testes JSDOM de fluxo da vitrine, emblema 50%, no-WhatsApp e __sitePrefs
     ├── preferences.test.ts         # Testes de normalização, clamp e cache por UID das preferências
-    └── projects.test.ts            # Testes de presets (Engenheiro), sanitização, Prompt, Prévia e Incubação AM
+    ├── projects.test.ts            # Testes de presets (Engenheiro), sanitização, Prompt, Prévia e Incubação AM
+    └── visualPreview.test.ts       # Testes do motor Canvas FX em prévia simulada, emblema e proteção srcDoc
 ```
 
 ---
@@ -169,11 +206,12 @@ npm run build
 
 ## Cobertura dos Testes Automatizados (`tests/`)
 
-As suítes utilizam **Vitest** (com **JSDOM** para a camada pública) cobrindo:
+As **5 suítes** utilizam **Vitest** (com **JSDOM** para a camada pública, totalizando 60 testes) cobrindo:
 1. **`tests/app.test.ts`:** *Welcome Gate*, integridade física das imagens em `public/`, desbloqueio por clique ou hash (`/#psicologo`), troca de profissão no menu superior e retorno à tela inicial, modo escuro/claro, menu de efeitos de fundo, simulação do formulário, meta tags Open Graph/Twitter e adaptação de `--obg`/`--oa`, cabeçalho responsivo `.nav-icons-only`, canvas `#wg-fx`/`#hero-fx`, captura de UTMs e limpeza de URL, ausência total de `wa.me`/WhatsApp público na vitrine, emblema central a `50%` sem controle provisório na capa e sincronização via `__sitePrefs` (incluindo parâmetros comerciais dinâmicos em `#quero-meu-site`).
-2. **`tests/analytics.test.ts`:** normalização de origem (UTM, `fbclid`, `gclid`, referrer e acesso direto), detecção mobile/desktop, agregação de métricas e taxa de conversão, exportação CSV com BOM UTF-8, sentinelas seguros (`disabled`, `off`, etc.), bloqueio SSRF em webhooks e formatação automática Discord/Slack.
+2. **`tests/analytics.test.ts`:** normalização de origem (UTM, `fbclid`, `gclid`, referrer e acesso direto), detecção mobile/desktop, agregação de métricas e taxa de conversão, filtros por coluna/data com múltipla seleção e operador `!=`, autoexclusão por IP/`browserId`, exportação CSV com BOM UTF-8, sentinelas seguros (`disabled`, `off`, etc.), bloqueio SSRF em webhooks e formatação automática Discord/Slack.
 3. **`tests/preferences.test.ts`:** clamp de opacidade (`0–100%`), validação de valores padrão, isolamento de cache em `localStorage` por `uid` do visitante e fallback seguro de valores corrompidos.
-4. **`tests/projects.test.ts`:** preset completo de **Engenheiro** (`buildBriefingPreset`), sanitização segura de campos (`sanitizeProjectBriefing`), geração do prompt de produção estruturado (`buildProductionPromptText`) e isolamento completo da **Prévia Simulada** (`buildClientPreviewHtml`) sem elementos exclusivos da AM.
+4. **`tests/projects.test.ts`:** preset completo de **Engenheiro** (`buildBriefingPreset`), sanitização segura de campos (`sanitizeProjectBriefing`), geração do prompt de produção estruturado (`buildProductionPromptText`), hidratação REST do Firestore e isolamento completo da **Prévia Simulada** (`buildClientPreviewHtml`) sem elementos exclusivos da AM.
+5. **`tests/visualPreview.test.ts`:** execução do motor **Canvas FX** na prévia simulada em todos os modos sem recarregar a página (`__amUpdateHeroFx`), controle de emblema central e proteção `prepareSrcDocHtml` contra navegação indevida em âncoras `#`.
 
 ---
 
@@ -182,6 +220,8 @@ As suítes utilizam **Vitest** (com **JSDOM** para a camada pública) cobrindo:
 Este repositório atua como a **Aplicação Mestre (AM)** — além de servir como vitrine interativa pública, é a base de referência e ponto de partida para gerar os sites individuais de cada cliente:
 
 - **[Guia para Possíveis Clientes (`docs/GUIA_PARA_CLIENTES.md`)](docs/GUIA_PARA_CLIENTES.md):** documento comercial explicando o que está incluído no modelo base, opções de endereço (`.ai.studio` gratuito vs. domínio próprio `.com.br`), prazos, modalidades de manutenção (avulsa ou mensal), observações éticas e possibilidades de expansão sob orçamento.
+- **[Guia de Desenvolvedores e Arquitetura Modular (`docs/GUIA_DESENVOLVEDORES.md`)](docs/GUIA_DESENVOLVEDORES.md):** mapa de propriedade por pasta para desenvolvimento paralelo sem conflitos, catálogo de rotas Express, middlewares de autenticação, repositórios Firebase e checklist de qualidade.
+- **[Plano de Modularização (`docs/PLANO_MODULARIZACAO.md`)](docs/PLANO_MODULARIZACAO.md):** histórico das 6 etapas executadas para isolar backend, dados e telas administrativas.
 - **[Prompt de Produção para Agente (`docs/PROMPT_PRODUCAO_AGENTE.md`)](docs/PROMPT_PRODUCAO_AGENTE.md):** prompt estruturado para iniciar a produção do site real de um cliente a partir da AM, conduzindo primeiro a coleta dos dados reais e aplicando automaticamente as regras de limpeza completa dos módulos exclusivos da AM, conformidade ética por profissão, formulário funcional gratuito e crédito discreto no rodapé com link para a AM.
 
 ### Evoluções da Aplicação Mestre (AM) por Fases

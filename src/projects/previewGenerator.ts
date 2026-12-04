@@ -1,34 +1,10 @@
 import { HERO_FX_INLINE_SCRIPT, parseHexToRgb } from './heroFxScript';
+import { escapeHtml, formatWaLink, sanitizeSafeUrl } from './htmlUtils';
 import {
   getEffectiveProfessionLabel,
   sanitizeProjectBriefing,
   type ProjectBriefingInput,
 } from './projectBriefing';
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function sanitizeSafeUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith('/assets/')) return trimmed;
-  return '';
-}
-
-function formatWaLink(whatsappNumber: string, prefill: string): string {
-  const digits = whatsappNumber.replace(/\D/g, '');
-  if (digits.length < 8) return '#contato';
-  const withCountry = digits.startsWith('55') ? digits : `55${digits}`;
-  const msg = encodeURIComponent(prefill || 'Olá! Vim pelo seu site.');
-  return `https://wa.me/${withCountry}?text=${msg}`;
-}
 
 export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): string {
   const b = sanitizeProjectBriefing(rawBriefing);

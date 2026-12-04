@@ -12,18 +12,14 @@ import {
   Globe,
   HardHat,
   Monitor,
-  Pause,
-  Play,
   Plus,
   RefreshCw,
   Save,
   Send,
-  Share2,
   Smartphone,
   Trash2,
-  X,
 } from 'lucide-react';
-import { PACKAGE_LABELS, VALID_PROFESSIONS, type PackageInterest } from '../analytics/metrics';
+import { VALID_PROFESSIONS } from '../analytics/metrics';
 import {
   createOrToggleProjectShareLink,
   deleteProjectBriefing,
@@ -34,19 +30,16 @@ import {
   subscribeAllProjectRequests,
   subscribeStagingShareLink,
 } from '../firebase/client';
+import { formatFirestoreActionError } from '../firebase/errors';
 import { buildClientPreviewHtml, prepareSrcDocHtml } from '../projects/previewGenerator';
 import {
   buildBriefingPreset,
   buildProductionPromptText,
   createBlankBriefing,
   DOMAIN_PREFERENCE_LABELS,
-  EXTRA_FEATURE_KEYS,
-  EXTRA_FEATURE_LABELS,
   FORM_BEHAVIOR_LABELS,
   generateProjectRequestCode,
   getEffectiveProfessionLabel,
-  HERO_FX_CHOICES,
-  PHOTO_STATUS_LABELS,
   PILOT_STAGING_SLUGS,
   PROJECT_ORIGIN_LABELS,
   PROJECT_PROFESSION_LABELS,
@@ -59,10 +52,7 @@ import {
   SERVICE_MODALITY_LABELS,
   suggestStagingSlugFromName,
   type DomainPreference,
-  type FontStyleChoice,
   type FormBehavior,
-  type HeroFxChoice,
-  type PhotoStatus,
   type ProjectBriefing,
   type ProjectBriefingInput,
   type ProjectProfessionKey,
@@ -70,30 +60,18 @@ import {
   type ServiceModality,
   type StagingShareLinkRecord,
 } from '../projects/projectBriefing';
+import { BriefingScopeSection } from './projects/BriefingScopeSection';
+import { BriefingVisualSection } from './projects/BriefingVisualSection';
+import { BRIEFING_STEPS, type BriefingStepNumber } from './projects/projectFormConstants';
+import { ShareLinkControls } from './projects/ShareLinkControls';
+import { StagingPreviewModal } from './projects/StagingPreviewModal';
 
 interface AdminProjectBuilderProps {
   user: User;
 }
 
-type EditorSection = 1 | 2 | 3 | 4 | 5 | 6;
+type EditorSection = BriefingStepNumber;
 type OutputTab = 'preview' | 'prompt' | 'json';
-
-const SECTION_TABS: Array<{ id: EditorSection; label: string }> = [
-  { id: 1, label: '1. Área' },
-  { id: 2, label: '2. Identidade' },
-  { id: 3, label: '3. Contato' },
-  { id: 4, label: '4. Conteúdo' },
-  { id: 5, label: '5. Visual' },
-  { id: 6, label: '6. Escopo' },
-];
-
-const FX_LABELS: Record<HeroFxChoice, string> = {
-  hibrido: 'Híbrido',
-  constelacao: 'Constelação',
-  grade3d: 'Grade 3D',
-  aurora: 'Aurora',
-  estatico: 'Fundo estático',
-};
 
 function downloadTextFile(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
@@ -105,44 +83,6 @@ function downloadTextFile(filename: string, content: string, mimeType: string): 
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-}
-
-function formatFirestoreActionError(err: unknown, fallback: string): string {
-  const rawMessage = err instanceof Error ? err.message : String(err || '');
-  let innerError = rawMessage;
-  let contextTag = '';
-  try {
-    const parsed = JSON.parse(rawMessage) as {
-      error?: unknown;
-      operationType?: unknown;
-      path?: unknown;
-    };
-    if (typeof parsed?.error === 'string' && parsed.error.trim()) {
-      innerError = parsed.error;
-    }
-    const op = typeof parsed?.operationType === 'string' ? parsed.operationType : '';
-    const docPath = typeof parsed?.path === 'string' ? parsed.path : '';
-    if (op || docPath) {
-      contextTag = ` [${[op, docPath].filter(Boolean).join(' · ')}]`;
-    }
-  } catch {
-    // Keep rawMessage when error is not structured FirestoreErrorInfo JSON
-  }
-
-  const lower = innerError.toLowerCase();
-  if (lower.includes('sessão administrativa expirada')) {
-    return innerError;
-  }
-  if (lower.includes('permission') || lower.includes('insufficient')) {
-    return `${fallback} Permissão negada no Firestore${contextTag} (verifique se sua conta Google é Admin autorizada e se as regras atualizadas de firestore.rules foram publicadas).`;
-  }
-  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
-    return `${fallback} Cota gratuita diária do Firestore excedida${contextTag}.`;
-  }
-  if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
-    return `${fallback} Sem conexão com o Firestore no momento${contextTag}. Recarregue a página e tente novamente.`;
-  }
-  return innerError ? `${fallback}${contextTag} (${innerError})` : `${fallback}${contextTag}`;
 }
 
 export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
@@ -857,92 +797,35 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                       Há alterações não salvas no editor. Clique em &quot;Atualizar registro&quot; para sincronizá-las com a homologação real.
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-slate-600 dark:text-slate-300">
-                      Link compartilhável com terceiros (noindex)
-                    </span>
-                    <span className="font-semibold text-slate-500 dark:text-slate-400">
-                      {activeShareToken
+                  <ShareLinkControls
+                    idPrefix="admin"
+                    compact
+                    heading="Link compartilhável com terceiros (noindex)"
+                    statusLabel={
+                      activeShareToken
                         ? isShareActive
                           ? 'Ativo'
                           : 'Pausado'
-                        : 'Não gerado'}
-                    </span>
-                  </div>
-
-                  {!activeShareToken ? (
-                    <button
-                      type="button"
-                      id="admin-create-share-btn"
-                      onClick={() => void handleShareAction({ active: true })}
-                      disabled={shareBusy}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131C31] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                    >
-                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{shareBusy ? 'Gerando...' : 'Gerar link para terceiros'}</span>
-                    </button>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
-                        <input
-                          type="text"
-                          readOnly
-                          aria-label="URL compartilhável de homologação"
-                          value={shareUrl}
-                          onFocus={(e) => e.currentTarget.select()}
-                          className="flex-1 min-w-0 px-2.5 py-1.5 text-[11px] font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void handleCopy('shareUrl')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                        >
-                          {copiedType === 'shareUrl' ? (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                              <span>Copiado</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Copiar</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleShareAction({ active: !isShareActive })}
-                          disabled={shareBusy}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                        >
-                          {isShareActive ? (
-                            <>
-                              <Pause className="w-3 h-3" aria-hidden="true" />
-                              <span>Pausar acesso</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="w-3 h-3" aria-hidden="true" />
-                              <span>Reativar acesso</span>
-                            </>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void handleShareAction({ active: true, rotate: true })}
-                          disabled={shareBusy}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                        >
-                          <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                          <span>Gerar novo token</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                        : 'Não gerado'
+                    }
+                    shareUrl={shareUrl}
+                    hasToken={Boolean(activeShareToken)}
+                    isActive={isShareActive}
+                    busy={shareBusy}
+                    copied={copiedType === 'shareUrl'}
+                    generateLabel="Gerar link para terceiros"
+                    copyLabel="Copiar"
+                    rotateLabel="Gerar novo token"
+                    inputAriaLabel="URL compartilhável de homologação"
+                    onCopy={() => void handleCopy('shareUrl')}
+                    onActivate={() => void handleShareAction({ active: true })}
+                    onToggleActive={() =>
+                      void handleShareAction({ active: !isShareActive })
+                    }
+                    onRotate={() =>
+                      void handleShareAction({ active: true, rotate: true })
+                    }
+                  />
                 </div>
               )}
             </div>
@@ -950,7 +833,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
 
           {/* 6 Section Selector */}
           <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0B1120]">
-            {SECTION_TABS.map((t) => (
+            {BRIEFING_STEPS.map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -961,7 +844,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {t.label}
+                {t.numberedLabel}
               </button>
             ))}
           </div>
@@ -1387,230 +1270,12 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
 
           {/* Section 5 */}
           {section === 5 && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="adm-color-mode" className="block text-xs font-semibold">
-                    Tema inicial
-                  </label>
-                  <select
-                    id="adm-color-mode"
-                    value={draft.initialColorMode}
-                    onChange={(e) =>
-                      setDraft((p) => ({
-                        ...p,
-                        initialColorMode: e.target.value === 'light' ? 'light' : 'dark',
-                      }))
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                  >
-                    <option value="dark">Escuro</option>
-                    <option value="light">Claro</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="adm-accent" className="block text-xs font-semibold">
-                    Cor destaque
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="adm-accent"
-                      type="color"
-                      value={draft.accentColorHex}
-                      onChange={(e) =>
-                        setDraft((p) => ({
-                          ...p,
-                          accentColorHex: e.target.value.toUpperCase(),
-                        }))
-                      }
-                      className="w-9 h-8 rounded border border-slate-200 dark:border-slate-700 cursor-pointer"
-                    />
-                    <span className="text-xs font-mono tabular-nums">{draft.accentColorHex}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="adm-font" className="block text-xs font-semibold">
-                    Tipografia
-                  </label>
-                  <select
-                    id="adm-font"
-                    value={draft.fontStyle}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, fontStyle: e.target.value as FontStyleChoice }))
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                  >
-                    <option value="tecnica_sans">Técnica (Sans)</option>
-                    <option value="editorial_serif">Editorial (Serifada)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="adm-fx" className="block text-xs font-semibold">
-                    Canvas FX
-                  </label>
-                  <select
-                    id="adm-fx"
-                    value={draft.heroFxMode}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, heroFxMode: e.target.value as HeroFxChoice }))
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                  >
-                    {HERO_FX_CHOICES.map((fx) => (
-                      <option key={fx} value={fx}>
-                        {FX_LABELS[fx]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="adm-op" className="text-xs font-semibold">
-                      Emblema ({draft.emblemOpacity}%)
-                    </label>
-                    <label className="inline-flex items-center gap-1 text-xs cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={draft.showHeroEmblem}
-                        onChange={(e) =>
-                          setDraft((p) => ({ ...p, showHeroEmblem: e.target.checked }))
-                        }
-                      />
-                      <span>Ativo</span>
-                    </label>
-                  </div>
-                  <input
-                    id="adm-op"
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={draft.emblemOpacity}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, emblemOpacity: Number(e.target.value) }))
-                    }
-                    className="w-full accent-slate-900 dark:accent-emerald-400 cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="adm-photo-st" className="block text-xs font-semibold">
-                    Status da foto
-                  </label>
-                  <select
-                    id="adm-photo-st"
-                    value={draft.photoStatus}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, photoStatus: e.target.value as PhotoStatus }))
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                  >
-                    {Object.entries(PHOTO_STATUS_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="adm-photo-url" className="block text-xs font-semibold">
-                    URL da foto
-                  </label>
-                  <input
-                    id="adm-photo-url"
-                    type="text"
-                    maxLength={300}
-                    value={draft.photoUrl}
-                    onChange={(e) => setDraft((p) => ({ ...p, photoUrl: e.target.value }))}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                  />
-                </div>
-              </div>
-            </div>
+            <BriefingVisualSection draft={draft} setDraft={setDraft} variant="admin" />
           )}
 
           {/* Section 6 */}
           {section === 6 && (
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label htmlFor="adm-pkg" className="block text-xs font-semibold">
-                  Pacote
-                </label>
-                <select
-                  id="adm-pkg"
-                  value={draft.packageInterest}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, packageInterest: e.target.value as PackageInterest }))
-                  }
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                >
-                  {(['essencial', 'profissional', 'completo', 'nao_definido'] as const).map(
-                    (k) => (
-                      <option key={k} value={k}>
-                        {PACKAGE_LABELS[k]}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {EXTRA_FEATURE_KEYS.map((key) => (
-                  <label
-                    key={key}
-                    className="flex items-center gap-2 text-xs rounded border border-slate-200 dark:border-slate-800 p-2 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={draft.extraFeatures.includes(key)}
-                      onChange={(e) =>
-                        setDraft((p) => ({
-                          ...p,
-                          extraFeatures: e.target.checked
-                            ? [...p.extraFeatures, key]
-                            : p.extraFeatures.filter((item) => item !== key),
-                        }))
-                      }
-                    />
-                    <span>{EXTRA_FEATURE_LABELS[key]}</span>
-                  </label>
-                ))}
-              </div>
-
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={draft.acceptFooterCredit}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, acceptFooterCredit: e.target.checked }))
-                  }
-                />
-                <span>Crédito discreto no rodapé para Aplicação Mestre</span>
-              </label>
-
-              <div className="space-y-1">
-                <label htmlFor="adm-notes" className="block text-xs font-semibold">
-                  Observações adicionais
-                </label>
-                <textarea
-                  id="adm-notes"
-                  rows={3}
-                  maxLength={1000}
-                  value={draft.additionalNotes}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, additionalNotes: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                />
-              </div>
-            </div>
+            <BriefingScopeSection draft={draft} setDraft={setDraft} variant="admin" />
           )}
 
           {/* Save / Approval / Delete Action Bar */}
@@ -1817,87 +1482,22 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
         </section>
       </div>
 
-      {stagingModalOpen && selectedId && effectiveSavedSlug && (
-        <div
-          id="admin-staging-preview-overlay"
-          className="fixed inset-0 z-[95] flex flex-col p-3 sm:p-5 bg-slate-950/80 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="admin-staging-preview-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setStagingModalOpen(false);
-          }}
-        >
-          <div className="flex-1 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] overflow-hidden shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31]">
-              <div className="min-w-0">
-                <h3 id="admin-staging-preview-title" className="text-sm font-bold truncate">
-                  Homologação Real — clientes/{effectiveSavedSlug}/
-                </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Visualização autenticada da versão incubada na AM sincronizada com o último registro salvo no Firestore (sem indexação pública).
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStagingViewport('desktop')}
-                  aria-label="Visualizar homologação em desktop"
-                  className={`p-1.5 rounded border cursor-pointer ${
-                    stagingViewport === 'desktop'
-                      ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
-                      : 'border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStagingViewport('mobile')}
-                  aria-label="Visualizar homologação em celular"
-                  className={`p-1.5 rounded border cursor-pointer ${
-                    stagingViewport === 'mobile'
-                      ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
-                      : 'border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStagingModalOpen(false)}
-                  aria-label="Fechar visualização da homologação"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Fechar</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 bg-slate-100 dark:bg-[#0B1120] p-2 sm:p-4 flex justify-center overflow-hidden">
-              {stagingLoading ? (
-                <div className="self-center text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Carregando homologação real...
-                </div>
-              ) : (
-                <iframe
-                  title={`Homologação real ${effectiveSavedSlug}`}
-                  srcDoc={prepareSrcDocHtml(
-                    stagingHtml,
-                    typeof window !== 'undefined' ? window.location.origin : '',
-                  )}
-                  sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-                  className={`h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white transition-all ${
-                    stagingViewport === 'mobile' ? 'w-[375px]' : 'w-full'
-                  }`}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <StagingPreviewModal
+        isOpen={Boolean(stagingModalOpen && selectedId && effectiveSavedSlug)}
+        overlayId="admin-staging-preview-overlay"
+        titleId="admin-staging-preview-title"
+        zIndexClass="z-[95]"
+        title={`Homologação Real — clientes/${effectiveSavedSlug}/`}
+        subtitle="Visualização autenticada da versão incubada na AM sincronizada com o último registro salvo no Firestore (sem indexação pública)."
+        iframeTitle={`Homologação real ${effectiveSavedSlug}`}
+        loading={stagingLoading}
+        loadingText="Carregando homologação real..."
+        html={stagingHtml}
+        viewport={stagingViewport}
+        onViewportChange={setStagingViewport}
+        onClose={() => setStagingModalOpen(false)}
+        closeAriaLabel="Fechar visualização da homologação"
+      />
     </div>
   );
 }

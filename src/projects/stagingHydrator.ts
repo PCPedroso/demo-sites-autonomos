@@ -1,5 +1,12 @@
 import { HERO_FX_INLINE_SCRIPT } from './heroFxScript.ts';
 import {
+  escapeHtml,
+  escapeScriptJson,
+  formatPhoneHref,
+  formatWaDigits,
+  sanitizeSafeUrl,
+} from './htmlUtils.ts';
+import {
   getEffectiveProfessionLabel,
   sanitizeProjectBriefing,
   type ProjectBriefingInput,
@@ -46,45 +53,6 @@ export function decodeFirestoreRestFields(
     }
   }
   return out;
-}
-
-function escapeHtmlText(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function escapeScriptJson(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
-}
-
-function sanitizeSafePhotoUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith('/assets/')) return trimmed;
-  return '';
-}
-
-function formatWaDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length < 8) return '';
-  return digits.startsWith('55') ? digits : `55${digits}`;
-}
-
-function formatPhoneHref(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length < 8) return '';
-  const withCountry = digits.startsWith('55') ? digits : `55${digits}`;
-  return `tel:+${withCountry}`;
 }
 
 function getContrastTextHex(hexColor: string): string {
@@ -613,7 +581,7 @@ export function hydrateStagingHtmlWithBriefing(
     );
 
   if (b.displayName) {
-    const newTitle = escapeHtmlText(
+    const newTitle = escapeHtml(
       `${b.displayName} | ${b.specialtyHeadline || professionLabel}${b.cityState ? ` em ${b.cityState}` : ''}`,
     );
     html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${newTitle}</title>`);
@@ -659,7 +627,7 @@ export function hydrateStagingHtmlWithBriefing(
     heroFxMode: b.heroFxMode,
     showHeroEmblem: b.showHeroEmblem,
     emblemOpacity: b.emblemOpacity,
-    photoUrl: sanitizeSafePhotoUrl(b.photoUrl),
+    photoUrl: sanitizeSafeUrl(b.photoUrl),
     acceptFooterCredit: b.acceptFooterCredit,
   };
 

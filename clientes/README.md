@@ -6,7 +6,7 @@ Esta pasta abriga temporariamente os **bundles estáticos em homologação** de 
 
 1. **Isolamento fora de `src/` e `public/`:**
    - Os arquivos aqui dentro **não** são incluídos no bundle público da vitrine (`dist/`) nem listados como assets públicos estáticos em `/`.
-   - O acesso acontece exclusivamente por duas vias controladas pelo servidor Express (`server.ts`):
+   - O acesso acontece exclusivamente por duas vias controladas pelo servidor Express (`server.ts` + `server/routes/staging.ts`):
      - **Prévia privada autenticada (`GET /api/staging/:requestId/html`)**: exige token Google válido e permissão verificada no Firestore (`ownerUid == auth.uid` ou Admin autorizado).
      - **Link compartilhável revogável (`GET /homologacao/:shareToken`)**: protegido por token aleatório sem PII na coleção `homologacao_links`, podendo ser pausado ou revogado pelo cliente ou pelo Admin a qualquer momento.
 2. **Bloqueio de indexação (`noindex`) enquanto estiver na AM:**

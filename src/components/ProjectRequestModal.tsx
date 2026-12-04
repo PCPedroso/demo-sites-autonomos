@@ -4,21 +4,14 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Copy,
   ExternalLink,
   Eye,
   FileCheck2,
   FolderPlus,
   Lock,
-  Monitor,
-  Pause,
-  Play,
   Plus,
-  RefreshCw,
   Save,
   Send,
-  Share2,
-  Smartphone,
   Sparkles,
   Trash2,
   X,
@@ -37,28 +30,21 @@ import {
   subscribeStagingShareLink,
   subscribeUserProjectRequests,
 } from '../firebase/client';
-import { prepareSrcDocHtml } from '../projects/previewGenerator';
+import { formatFirestoreActionError } from '../firebase/errors';
 import {
   buildBriefingPreset,
   createBlankBriefing,
   DOMAIN_PREFERENCE_LABELS,
-  EXTRA_FEATURE_KEYS,
-  EXTRA_FEATURE_LABELS,
   FORM_BEHAVIOR_LABELS,
   getEffectiveProfessionLabel,
-  HERO_FX_CHOICES,
   isEthicalRestrictedProfession,
-  PHOTO_STATUS_LABELS,
   PROJECT_PROFESSION_LABELS,
   PROJECT_PROFESSIONS,
   PROJECT_STATUS_LABELS,
   SERVICE_MODALITIES,
   SERVICE_MODALITY_LABELS,
   type DomainPreference,
-  type FontStyleChoice,
   type FormBehavior,
-  type HeroFxChoice,
-  type PhotoStatus,
   type ProjectBriefing,
   type ProjectBriefingInput,
   type ProjectProfessionKey,
@@ -66,6 +52,11 @@ import {
   type ServiceModality,
   type StagingShareLinkRecord,
 } from '../projects/projectBriefing';
+import { BriefingScopeSection } from './projects/BriefingScopeSection';
+import { BriefingVisualSection } from './projects/BriefingVisualSection';
+import { BRIEFING_STEPS } from './projects/projectFormConstants';
+import { ShareLinkControls } from './projects/ShareLinkControls';
+import { StagingPreviewModal } from './projects/StagingPreviewModal';
 
 interface ProjectRequestModalProps {
   isOpen: boolean;
@@ -75,15 +66,6 @@ interface ProjectRequestModalProps {
   initialPackage?: PackageInterest;
   onClose: () => void;
 }
-
-const WIZARD_STEPS = [
-  { num: 1, label: 'Área' },
-  { num: 2, label: 'Identidade' },
-  { num: 3, label: 'Contato' },
-  { num: 4, label: 'Conteúdo' },
-  { num: 5, label: 'Visual' },
-  { num: 6, label: 'Escopo' },
-] as const;
 
 const TIMELINE_ORDER: ProjectStatus[] = [
   'rascunho',
@@ -95,51 +77,8 @@ const TIMELINE_ORDER: ProjectStatus[] = [
   'entregue',
 ];
 
-const FX_LABELS: Record<HeroFxChoice, string> = {
-  hibrido: 'Híbrido',
-  constelacao: 'Constelação',
-  grade3d: 'Grade 3D',
-  aurora: 'Aurora',
-  estatico: 'Fundo estático',
-};
-
 function isProfessionKey(val: string | undefined): val is ProjectProfessionKey {
   return Boolean(val && (PROJECT_PROFESSIONS as readonly string[]).includes(val));
-}
-
-function formatProjectActionError(err: unknown, fallback: string): string {
-  const rawMessage = err instanceof Error ? err.message : String(err || '');
-  let innerError = rawMessage;
-  let contextTag = '';
-  try {
-    const parsed = JSON.parse(rawMessage) as {
-      error?: unknown;
-      operationType?: unknown;
-      path?: unknown;
-    };
-    if (typeof parsed?.error === 'string' && parsed.error.trim()) {
-      innerError = parsed.error;
-    }
-    const op = typeof parsed?.operationType === 'string' ? parsed.operationType : '';
-    const docPath = typeof parsed?.path === 'string' ? parsed.path : '';
-    if (op || docPath) {
-      contextTag = ` [${[op, docPath].filter(Boolean).join(' · ')}]`;
-    }
-  } catch {
-    // Keep rawMessage when error is not structured FirestoreErrorInfo JSON
-  }
-
-  const lower = innerError.toLowerCase();
-  if (lower.includes('permission') || lower.includes('insufficient')) {
-    return `${fallback} Permissão negada no Firestore${contextTag} (verifique se as regras atualizadas de firestore.rules foram publicadas no banco do projeto Firebase).`;
-  }
-  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
-    return `${fallback} Cota gratuita diária do Firestore excedida${contextTag}.`;
-  }
-  if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
-    return `${fallback} Sem conexão com o Firestore no momento${contextTag}. Recarregue a página e tente novamente.`;
-  }
-  return innerError && innerError !== fallback ? `${fallback}${contextTag} (${innerError})` : `${fallback}${contextTag}`;
 }
 
 export function ProjectRequestModal({
@@ -233,7 +172,7 @@ export function ProjectRequestModal({
       (err) => {
         setLoadingRequests(false);
         setLoadError(
-          formatProjectActionError(err, 'Não foi possível carregar suas solicitações agora.'),
+          formatFirestoreActionError(err, 'Não foi possível carregar suas solicitações agora.'),
         );
       },
     );
@@ -279,7 +218,7 @@ export function ProjectRequestModal({
         .catch((err) => {
           if (cancelled) return;
           setActionError(
-            formatProjectActionError(
+            formatFirestoreActionError(
               err,
               'Não foi possível carregar os detalhes completos desta solicitação.',
             ),
@@ -407,7 +346,7 @@ export function ProjectRequestModal({
       setFeedbackMsg('Rascunho salvo na sua conta Google. Você pode continuar depois.');
     } catch (err) {
       setActionError(
-        formatProjectActionError(err, 'Não foi possível salvar o rascunho agora. Tente novamente.'),
+        formatFirestoreActionError(err, 'Não foi possível salvar o rascunho agora. Tente novamente.'),
       );
     } finally {
       setSaving(false);
@@ -443,7 +382,7 @@ export function ProjectRequestModal({
       );
     } catch (err) {
       setActionError(
-        formatProjectActionError(
+        formatFirestoreActionError(
           err,
           'Não foi possível enviar a solicitação agora. Salve como rascunho e tente novamente.',
         ),
@@ -463,7 +402,7 @@ export function ProjectRequestModal({
       setCreatingNew(false);
       setFeedbackMsg('Rascunho excluído.');
     } catch (err) {
-      setActionError(formatProjectActionError(err, 'Não foi possível excluir este rascunho.'));
+      setActionError(formatFirestoreActionError(err, 'Não foi possível excluir este rascunho.'));
     } finally {
       setDeleting(false);
     }
@@ -491,7 +430,7 @@ export function ProjectRequestModal({
       );
     } catch (err) {
       setActionError(
-        formatProjectActionError(err, 'Não foi possível registrar sua revisão agora.'),
+        formatFirestoreActionError(err, 'Não foi possível registrar sua revisão agora.'),
       );
     } finally {
       setReviewing(false);
@@ -810,100 +749,41 @@ export function ProjectRequestModal({
                         </button>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-slate-700 dark:text-slate-200">
-                            Compartilhar com terceiros (opcional)
-                          </span>
-                          {!isShareLockedByStatus && (
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                              {activeShareToken
-                                ? isShareActive
-                                  ? 'Ativo'
-                                  : 'Pausado'
-                                : 'Privado (apenas você)'}
-                            </span>
-                          )}
-                        </div>
-
-                        {isShareLockedByStatus ? (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Projeto finalizado — criação e alteração de links de homologação encerradas.
-                          </p>
-                        ) : !activeShareToken ? (
-                          <button
-                            type="button"
-                            id="client-create-share-btn"
-                            onClick={() => void handleClientShareAction({ active: true })}
-                            disabled={shareBusy}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                          >
-                            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>{shareBusy ? 'Gerando...' : 'Gerar link compartilhável'}</span>
-                          </button>
-                        ) : (
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                              <input
-                                type="text"
-                                readOnly
-                                aria-label="Link compartilhável com terceiros"
-                                value={clientShareUrl}
-                                onFocus={(e) => e.currentTarget.select()}
-                                className="flex-1 min-w-0 px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#131C31]"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => void handleCopyClientShareUrl(clientShareUrl)}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                              >
-                                {copiedShareUrl ? (
-                                  <>
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                                    <span>Copiado</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>Copiar link</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => void handleClientShareAction({ active: !isShareActive })}
-                                disabled={shareBusy}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                              >
-                                {isShareActive ? (
-                                  <>
-                                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>Pausar acesso</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>Reativar acesso</span>
-                                  </>
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => void handleClientShareAction({ active: true, rotate: true })}
-                                disabled={shareBusy}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                              >
-                                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Trocar link (revogar anterior)</span>
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      <ShareLinkControls
+                        idPrefix="client"
+                        heading="Compartilhar com terceiros (opcional)"
+                        statusLabel={
+                          !isShareLockedByStatus
+                            ? activeShareToken
+                              ? isShareActive
+                                ? 'Ativo'
+                                : 'Pausado'
+                              : 'Privado (apenas você)'
+                            : null
+                        }
+                        shareUrl={clientShareUrl}
+                        hasToken={Boolean(activeShareToken)}
+                        isActive={isShareActive}
+                        busy={shareBusy}
+                        copied={copiedShareUrl}
+                        lockedMessage={
+                          isShareLockedByStatus
+                            ? 'Projeto finalizado — criação e alteração de links de homologação encerradas.'
+                            : null
+                        }
+                        generateLabel="Gerar link compartilhável"
+                        copyLabel="Copiar link"
+                        rotateLabel="Trocar link (revogar anterior)"
+                        inputAriaLabel="Link compartilhável com terceiros"
+                        onCopy={() => void handleCopyClientShareUrl(clientShareUrl)}
+                        onActivate={() => void handleClientShareAction({ active: true })}
+                        onToggleActive={() =>
+                          void handleClientShareAction({ active: !isShareActive })
+                        }
+                        onRotate={() =>
+                          void handleClientShareAction({ active: true, rotate: true })
+                        }
+                      />
                     </div>
                   )}
 
@@ -1027,18 +907,18 @@ export function ProjectRequestModal({
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-lg bg-slate-100 dark:bg-[#0B1120]">
-                      {WIZARD_STEPS.map((item) => (
+                      {BRIEFING_STEPS.map((item) => (
                         <button
-                          key={item.num}
+                          key={item.id}
                           type="button"
-                          onClick={() => setStep(item.num)}
+                          onClick={() => setStep(item.id)}
                           className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                            step === item.num
+                            step === item.id
                               ? 'bg-white dark:bg-[#1A2540] text-slate-900 dark:text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
-                          {item.num}. {item.label}
+                          {item.numberedLabel}
                         </button>
                       ))}
                     </div>
@@ -1667,257 +1547,15 @@ export function ProjectRequestModal({
 
                   {/* Step 5: Visual & Media */}
                   {step === 5 && (
-                    <section className="space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="space-y-1.5">
-                          <label htmlFor="cli-color-mode" className="block text-xs font-semibold">
-                            Tema inicial do seu site
-                          </label>
-                          <select
-                            id="cli-color-mode"
-                            value={draft.initialColorMode}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                initialColorMode: e.target.value === 'light' ? 'light' : 'dark',
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                          >
-                            <option value="dark">Escuro</option>
-                            <option value="light">Claro</option>
-                          </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label htmlFor="cli-accent-hex" className="block text-xs font-semibold">
-                            Cor de destaque
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <input
-                              id="cli-accent-hex"
-                              type="color"
-                              value={draft.accentColorHex}
-                              onChange={(e) =>
-                                setDraft((p) => ({
-                                  ...p,
-                                  accentColorHex: e.target.value.toUpperCase(),
-                                }))
-                              }
-                              className="w-10 h-9 rounded border border-slate-200 dark:border-slate-700 cursor-pointer"
-                            />
-                            <span className="text-xs font-mono tabular-nums">
-                              {draft.accentColorHex}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label htmlFor="cli-font-style" className="block text-xs font-semibold">
-                            Estilo tipográfico
-                          </label>
-                          <select
-                            id="cli-font-style"
-                            value={draft.fontStyle}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                fontStyle: e.target.value as FontStyleChoice,
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                          >
-                            <option value="tecnica_sans">Moderna / Técnica (Sans)</option>
-                            <option value="editorial_serif">Clássica / Editorial (Serifada)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label htmlFor="cli-fx" className="block text-xs font-semibold">
-                            Efeito de fundo da capa
-                          </label>
-                          <select
-                            id="cli-fx"
-                            value={draft.heroFxMode}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                heroFxMode: e.target.value as HeroFxChoice,
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                          >
-                            {HERO_FX_CHOICES.map((fx) => (
-                              <option key={fx} value={fx}>
-                                {FX_LABELS[fx]}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <label htmlFor="cli-emblem-op" className="text-xs font-semibold">
-                              Emblema central da capa ({draft.emblemOpacity}%)
-                            </label>
-                            <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={draft.showHeroEmblem}
-                                onChange={(e) =>
-                                  setDraft((p) => ({ ...p, showHeroEmblem: e.target.checked }))
-                                }
-                              />
-                              <span>Exibir</span>
-                            </label>
-                          </div>
-                          <input
-                            id="cli-emblem-op"
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={draft.emblemOpacity}
-                            disabled={!draft.showHeroEmblem}
-                            onChange={(e) =>
-                              setDraft((p) => ({ ...p, emblemOpacity: Number(e.target.value) }))
-                            }
-                            className="w-full accent-slate-900 dark:accent-emerald-400 cursor-pointer"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label htmlFor="cli-photo-status" className="block text-xs font-semibold">
-                            Foto profissional e mídia
-                          </label>
-                          <select
-                            id="cli-photo-status"
-                            value={draft.photoStatus}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                photoStatus: e.target.value as PhotoStatus,
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                          >
-                            {Object.entries(PHOTO_STATUS_LABELS).map(([k, label]) => (
-                              <option key={k} value={k}>
-                                {label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label htmlFor="cli-photo-url" className="block text-xs font-semibold">
-                            Link da foto (opcional)
-                          </label>
-                          <input
-                            id="cli-photo-url"
-                            type="text"
-                            maxLength={300}
-                            value={draft.photoUrl}
-                            onChange={(e) => setDraft((p) => ({ ...p, photoUrl: e.target.value }))}
-                            placeholder="https://... (ou envie depois no atendimento)"
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                          />
-                        </div>
-                      </div>
+                    <section>
+                      <BriefingVisualSection draft={draft} setDraft={setDraft} variant="client" />
                     </section>
                   )}
 
                   {/* Step 6: Scope & Submit */}
                   {step === 6 && (
-                    <section className="space-y-4">
-                      <div className="space-y-1.5">
-                        <label htmlFor="cli-pkg" className="block text-xs font-semibold">
-                          Estrutura base desejada
-                        </label>
-                        <select
-                          id="cli-pkg"
-                          value={draft.packageInterest}
-                          onChange={(e) =>
-                            setDraft((p) => ({
-                              ...p,
-                              packageInterest: e.target.value as PackageInterest,
-                            }))
-                          }
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                        >
-                          {(['essencial', 'profissional', 'completo', 'nao_definido'] as const).map(
-                            (k) => (
-                              <option key={k} value={k}>
-                                {PACKAGE_LABELS[k]}
-                              </option>
-                            ),
-                          )}
-                        </select>
-                      </div>
-
-                      <div className="space-y-2">
-                        <span className="block text-xs font-semibold">
-                          Recursos adicionais para orçamento (opcional)
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {EXTRA_FEATURE_KEYS.map((key) => {
-                            const checked = draft.extraFeatures.includes(key);
-                            return (
-                              <label
-                                key={key}
-                                className="flex items-center gap-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 cursor-pointer"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={(e) =>
-                                    setDraft((p) => ({
-                                      ...p,
-                                      extraFeatures: e.target.checked
-                                        ? [...p.extraFeatures, key]
-                                        : p.extraFeatures.filter((item) => item !== key),
-                                    }))
-                                  }
-                                />
-                                <span>{EXTRA_FEATURE_LABELS[key]}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <label className="flex items-center gap-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 p-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={draft.acceptFooterCredit}
-                          onChange={(e) =>
-                            setDraft((p) => ({ ...p, acceptFooterCredit: e.target.checked }))
-                          }
-                        />
-                        <span>
-                          Manter crédito discreto de desenvolvimento no rodapé (recomendado)
-                        </span>
-                      </label>
-
-                      <div className="space-y-1.5">
-                        <label htmlFor="cli-notes" className="block text-xs font-semibold">
-                          Observações adicionais ou referências visuais
-                        </label>
-                        <textarea
-                          id="cli-notes"
-                          rows={3}
-                          maxLength={1000}
-                          value={draft.additionalNotes}
-                          onChange={(e) =>
-                            setDraft((p) => ({ ...p, additionalNotes: e.target.value }))
-                          }
-                          placeholder="Algum detalhe especial do seu atendimento, prazo ou referência?"
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
-                        />
-                      </div>
+                    <section>
+                      <BriefingScopeSection draft={draft} setDraft={setDraft} variant="client" />
                     </section>
                   )}
                 </div>
@@ -1996,87 +1634,22 @@ export function ProjectRequestModal({
         )}
       </div>
 
-      {stagingModalOpen && selectedRecord && (
-        <div
-          id="client-staging-preview-overlay"
-          className="fixed inset-0 z-[96] flex flex-col p-3 sm:p-5 bg-slate-950/85 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="client-staging-preview-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setStagingModalOpen(false);
-          }}
-        >
-          <div className="flex-1 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] overflow-hidden shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31]">
-              <div className="min-w-0">
-                <h3 id="client-staging-preview-title" className="text-sm font-bold truncate">
-                  Homologação do Projeto {selectedRecord.requestCode}
-                </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Prévia real em ambiente isolado (sem indexação no Google).
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStagingViewport('desktop')}
-                  aria-label="Visualizar homologação em desktop"
-                  className={`p-1.5 rounded border cursor-pointer ${
-                    stagingViewport === 'desktop'
-                      ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
-                      : 'border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStagingViewport('mobile')}
-                  aria-label="Visualizar homologação em celular"
-                  className={`p-1.5 rounded border cursor-pointer ${
-                    stagingViewport === 'mobile'
-                      ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
-                      : 'border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStagingModalOpen(false)}
-                  aria-label="Fechar homologação do site"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Fechar</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 bg-slate-100 dark:bg-[#0B1120] p-2 sm:p-4 flex justify-center overflow-hidden">
-              {stagingLoading ? (
-                <div className="self-center text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Carregando sua versão em homologação...
-                </div>
-              ) : (
-                <iframe
-                  title={`Homologação ${selectedRecord.requestCode}`}
-                  srcDoc={prepareSrcDocHtml(
-                    stagingHtml,
-                    typeof window !== 'undefined' ? window.location.origin : '',
-                  )}
-                  sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-                  className={`h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white transition-all ${
-                    stagingViewport === 'mobile' ? 'w-[375px]' : 'w-full'
-                  }`}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <StagingPreviewModal
+        isOpen={Boolean(stagingModalOpen && selectedRecord)}
+        overlayId="client-staging-preview-overlay"
+        titleId="client-staging-preview-title"
+        zIndexClass="z-[96]"
+        title={`Homologação do Projeto ${selectedRecord?.requestCode || ''}`}
+        subtitle="Prévia real em ambiente isolado (sem indexação no Google)."
+        iframeTitle={`Homologação ${selectedRecord?.requestCode || ''}`}
+        loading={stagingLoading}
+        loadingText="Carregando sua versão em homologação..."
+        html={stagingHtml}
+        viewport={stagingViewport}
+        onViewportChange={setStagingViewport}
+        onClose={() => setStagingModalOpen(false)}
+        closeAriaLabel="Fechar homologação do site"
+      />
     </div>
   );
 }
