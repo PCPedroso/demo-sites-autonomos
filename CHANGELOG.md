@@ -7,12 +7,20 @@ Este arquivo funciona como o **controle oficial de entregas entre o ambiente AI 
 ## [Em andamento — Próximo commit]
 
 **Mensagem sugerida para commit:**
-`docs(workflow): adiciona CHANGELOG.md e padrão de controle de commits para equipe`
+`feat(admin,projects): aplica design system Stitch com suporte claro/escuro nas 4 abas complementares do painel`
+
+### Painel Administrativo e Projetos (Google Stitch — Etapa 2)
+- **Projetos & Simulação (`src/components/AdminProjectBuilder.tsx` e `src/components/projects/*`):** aplicado novo layout modular com barra superior de ações/fila de solicitações, workspace split 6/6, subcard dedicado de incubação na AM (`clientes/<slug>/`), navegador segmentado em 6 etapas, moldura de prévia limpa (`Desktop`/`Celular`) e abas de saída (`Prévia Simulada`, `Prompt Pronto`, `JSON`), preservando todos os IDs e compatibilidade total com `ProjectRequestModal.tsx` (`variant="client"`).
+- **Atendimentos (`src/components/admin/MessagesTab.tsx`):** refatorado para layout **Master-Detail** em 2 colunas (caixa de entrada à esquerda + painel de metadados, nota interna e chat ao vivo à direita com balões diferenciados por remetente).
+- **Alertas & Atendimento Público (`src/components/admin/AlertsTab.tsx`):** reorganizado com switches de alertas locais, painel de diagnóstico com botão individual **"Testar canal"** por provedor no servidor e subcard destacado para os parâmetros comerciais da seção `#quero-meu-site`.
+- **Admins Autorizados (`src/components/admin/AdminsTab.tsx`):** aplicado layout em 2 colunas (lista de contas autorizadas com badge de proteção principal e card lateral para autorizar novos e-mails Google).
+- **Dual-Theme (Claro e Escuro):** todos os componentes traduzem os tokens semânticos do Stitch para suporte completo a Light Mode (`slate-*`) e Dark Mode (`dark:bg-[#0B1120]`, `dark:bg-[#131C31]`, `dark:bg-[#0F172A]`, `dark:bg-[#10B981]`).
 
 ### Documentação e Fluxo de Trabalho
 - **Adicionado** `CHANGELOG.md` na raiz para rastrear o conteúdo de cada envio ao GitHub e o escopo em andamento.
+- **Adicionado** `docs/PROXIMA_ETAPA_STITCH.md` com o prompt completo para o Google Stitch das 4 abas complementares do Painel Administrativo (`Projetos & Simulação`, `Atendimentos`, `Alertas & Atendimento Público` e `Admins Autorizados`) e o roteiro exato de retomada para o próximo chat.
 - **Atualizado** `docs/GUIA_DESENVOLVEDORES.md` (seção 5) com convenção de commits semânticos por escopo (`vitrine`, `admin`, `projects`, `server`, `firebase`, `analytics`, `docs`), estratégia de branches paralelas para Git local e fluxo de fechamento de commit via AI Studio.
-- **Atualizado** `README.md` referenciando o `CHANGELOG.md`.
+- **Atualizado** `README.md` referenciando `CHANGELOG.md` e `docs/PROXIMA_ETAPA_STITCH.md`.
 
 ---
 

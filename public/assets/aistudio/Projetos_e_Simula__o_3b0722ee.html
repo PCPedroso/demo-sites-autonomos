@@ -1,0 +1,444 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo — Projetos &amp; Simulação</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#10B981',
+        'on-primary': '#002113',
+        'primary-container': '#003824',
+        'on-primary-container': '#6FFBBE',
+        'secondary': '#38BDF8',
+        'on-secondary': '#001E2C',
+        'secondary-container': '#00354A',
+        'on-secondary-container': '#C4E7FF',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#68000A',
+        'on-error-container': '#FFDAD7',
+        'surface': '#0B1120',
+        'surface-dim': '#080D1A',
+        'surface-bright': '#1E293B',
+        'surface-container-low': '#0F172A',
+        'surface-container': '#131C31',
+        'surface-container-high': '#1A2540',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#94A3B8',
+        'outline': '#475569',
+        'outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Sticky Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-surface-container/95 backdrop-blur border-b border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-gutter-md sm:px-gutter-lg">
+      <div class="py-gutter-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <a href="VisaoGeral.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Voltar ao site</span>
+          </a>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-lg text-on-surface tracking-tight">Painel Administrativo</h1>
+            <p class="font-body text-body-sm text-on-surface-variant">carlos.mendes@studioalpha.com.br</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <div role="group" aria-label="Período de análise" class="inline-flex items-center p-gutter-xs rounded bg-surface-container-low border border-outline-variant">
+            <button type="button" class="px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Hoje</button>
+            <button type="button" aria-pressed="true" class="px-gutter-sm py-1 rounded-sm font-label text-label-md bg-surface-container-high text-primary border border-outline-variant transition-colors duration-state-change">7 dias</button>
+            <button type="button" class="px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">30 dias</button>
+            <button type="button" class="px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Tudo</button>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Exportar Acessos CSV</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Atualizar dados" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-bright font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Sair</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <nav aria-label="Navegação do painel">
+        <div role="tablist" aria-label="Seções do painel" class="flex items-center gap-gutter-lg overflow-x-auto">
+          <a href="VisaoGeral.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Visão Geral</span>
+          </a>
+          <a href="ProjetosSimulacao.html" role="tab" aria-selected="true" class="inline-flex items-center gap-gutter-xs py-gutter-sm border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Projetos &amp; Simulação</span>
+            <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">3</span>
+          </a>
+          <a href="Atendimentos.html" role="tab" aria-selected="false" class="inline-flex items-center gap-gutter-xs py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Atendimentos (2 pendentes)</span>
+          </a>
+          <a href="AlertasAtendimento.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Alertas e Atendimento</span>
+          </a>
+          <a href="AdminsAutorizados.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Administradores</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1200px] mx-auto px-gutter-md sm:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Card Superior: Solicitações Reais, Preenchimento Manual e Simulação -->
+    <section aria-label="Fila de projetos e simulação" class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface">Solicitações Reais, Preenchimento Manual e Simulação</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Selecione um projeto salvo ou gere um protótipo rápido por especialidade</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-colors duration-state-change">
+            <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Simular Engenheiro</span>
+          </button>
+
+          <select aria-label="Simular outra área" class="px-gutter-sm py-gutter-sm rounded bg-surface-container-low border border-outline-variant font-label text-label-md text-on-surface focus:border-primary focus:ring-primary">
+            <option>Simular outra área...</option>
+            <option>Advogado(a)</option>
+            <option>Fisioterapeuta</option>
+            <option>Personal Trainer</option>
+            <option>Nutricionista</option>
+            <option>Psicólogo(a)</option>
+            <option>Arquiteto(a)</option>
+            <option>Contador(a)</option>
+          </select>
+
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+            <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Novo Manual</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila clicável de projetos salvos -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+        <button type="button" class="text-left p-gutter-md rounded bg-surface-container-high border border-primary flex flex-col gap-1 transition-colors duration-state-change">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-primary tabular-nums">PRJ-2041</span>
+            <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Em incubação</span>
+          </div>
+          <p class="font-label text-label-lg text-on-surface">Ricardo Almeida · Engenharia Civil</p>
+          <p class="font-body text-body-sm text-on-surface-variant">Origem: Formulário público</p>
+        </button>
+
+        <button type="button" class="text-left p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:bg-surface-container-high flex flex-col gap-1 transition-colors duration-state-change">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">PRJ-2040</span>
+            <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Aguardando aprovação</span>
+          </div>
+          <p class="font-label text-label-lg text-on-surface">Dra. Camila Duarte · Advocacia</p>
+          <p class="font-body text-body-sm text-on-surface-variant">Origem: WhatsApp</p>
+        </button>
+
+        <button type="button" class="text-left p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:bg-surface-container-high flex flex-col gap-1 transition-colors duration-state-change">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">PRJ-2038</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">Simulação</span>
+          </div>
+          <p class="font-label text-label-lg text-on-surface">Piloto · Fisioterapia Esportiva</p>
+          <p class="font-body text-body-sm text-on-surface-variant">Origem: Preenchimento manual</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Workspace 2 Colunas (6/6 no desktop, empilhado no mobile) -->
+    <section aria-label="Editor e saídas sincronizadas" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+      <!-- Coluna Esquerda: Editor (6 cols) -->
+      <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Cabeçalho do projeto + Status -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-mono text-mono-md text-primary tabular-nums">PRJ-2041</span>
+              <span class="font-body text-body-sm text-on-surface-variant">· Formulário público</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant">ricardo.almeida@engenharia.br</p>
+          </div>
+
+          <label class="flex items-center gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface-variant">Status:</span>
+            <select class="px-gutter-sm py-1.5 rounded bg-surface-container-low border border-outline-variant font-label text-label-md text-on-surface focus:border-primary focus:ring-primary">
+              <option selected>Em incubação</option>
+              <option>Aguardando aprovação</option>
+              <option>Aprovado pelo cliente</option>
+              <option>Publicado</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Nota para o cliente & URL publicada -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-surface-variant">Nota para o cliente (visível na aprovação)</span>
+            <input type="text" value="Versão inicial com foco em laudos técnicos e obras." class="px-gutter-sm py-gutter-sm rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface focus:border-primary focus:ring-primary">
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-surface-variant">URL publicada (quando entregue)</span>
+            <input type="url" placeholder="https://ricardoalmeida.eng.br" class="px-gutter-sm py-gutter-sm rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary">
+          </label>
+        </div>
+
+        <!-- Subcard Incubação na AM -->
+        <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+            <h3 class="font-headline text-headline-sm text-on-surface">Incubação na AM (clientes/&lt;slug&gt;/)</h3>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Ativo</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <input type="text" value="ricardo-almeida-eng" aria-label="Slug do projeto" class="flex-1 min-w-[180px] px-gutter-sm py-1.5 rounded bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-primary">
+            <button type="button" class="px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-bright transition-colors duration-state-change">Gerar do nome</button>
+            <button type="button" class="px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-bright transition-colors duration-state-change">Vincular piloto</button>
+            <button type="button" aria-label="Abrir homologação real" title="Abrir homologação real" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high border border-outline-variant text-primary hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="external-link" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-outline-variant">
+            <span class="font-label text-label-sm text-on-surface-variant">Link compartilhável revogável</span>
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <input type="text" readonly value="https://am.studioalpha.com.br/homolog/tk_9f4a21c8" class="flex-1 min-w-[200px] px-gutter-sm py-1.5 rounded bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface-variant">
+              <button type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Copiar</span>
+              </button>
+              <button type="button" class="px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-warning hover:bg-surface-bright transition-colors duration-state-change">Pausar acesso</button>
+              <button type="button" class="px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">Gerar novo token</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navegador segmentado de 6 etapas -->
+        <div class="flex flex-col gap-gutter-sm">
+          <div role="tablist" aria-label="Etapas do briefing" class="grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 rounded bg-surface-container-low border border-outline-variant">
+            <button type="button" class="step-btn px-2 py-1.5 rounded-sm bg-surface-container-high text-primary font-label text-label-sm text-center whitespace-nowrap">1. Área</button>
+            <button type="button" class="step-btn px-2 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm text-center whitespace-nowrap">2. Identidade</button>
+            <button type="button" class="step-btn px-2 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm text-center whitespace-nowrap">3. Contato</button>
+            <button type="button" class="step-btn px-2 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm text-center whitespace-nowrap">4. Conteúdo</button>
+            <button type="button" class="step-btn px-2 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm text-center whitespace-nowrap">5. Visual</button>
+            <button type="button" class="step-btn px-2 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm text-center whitespace-nowrap">6. Escopo</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm p-gutter-md rounded bg-surface-container-low border border-outline-variant">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Profissão / Nicho</span>
+              <input type="text" value="Engenheiro Civil" class="px-gutter-sm py-gutter-sm rounded bg-surface-container border border-outline-variant font-body text-body-sm text-on-surface focus:border-primary focus:ring-primary">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Registro Profissional</span>
+              <input type="text" value="CREA-PR 148920/D" class="px-gutter-sm py-gutter-sm rounded bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-primary">
+            </label>
+            <label class="sm:col-span-2 flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Especialidades principais</span>
+              <input type="text" value="Laudos estruturais, regularização de obras e projetos residenciais" class="px-gutter-sm py-gutter-sm rounded bg-surface-container border border-outline-variant font-body text-body-sm text-on-surface focus:border-primary focus:ring-primary">
+            </label>
+          </div>
+        </div>
+
+        <!-- Barra inferior de ações -->
+        <footer class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" class="px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">Atualizar registro</button>
+            <button type="button" class="px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">Duplicar como novo</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-colors duration-state-change">Liberar para aprovação do cliente</button>
+            <button type="button" class="px-gutter-sm py-gutter-sm rounded bg-error-container border border-error font-label text-label-md text-on-error-container hover:bg-error hover:text-on-error transition-colors duration-state-change">Excluir</button>
+          </div>
+        </footer>
+      </article>
+
+      <!-- Coluna Direita: Saídas Sincronizadas (6 cols) -->
+      <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div role="tablist" aria-label="Formato de saída" class="inline-flex p-1 rounded bg-surface-container-low border border-outline-variant">
+            <button type="button" data-output-tab="previa" class="output-tab px-gutter-sm py-1 rounded-sm bg-surface-container-high text-primary font-label text-label-md">Prévia Simulada</button>
+            <button type="button" data-output-tab="prompt" class="output-tab px-gutter-sm py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md">Prompt Pronto</button>
+            <button type="button" data-output-tab="json" class="output-tab px-gutter-sm py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md">JSON</button>
+          </div>
+
+          <div class="flex items-center gap-gutter-xs">
+            <div class="inline-flex p-0.5 rounded bg-surface-container-low border border-outline-variant">
+              <button type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-surface-container-high text-secondary font-label text-label-sm">
+                <i data-lucide="monitor" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Desktop</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Celular</span>
+              </button>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Copiar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Moldura limpa da Prévia -->
+        <div id="output-previa" class="rounded-md border border-outline-variant bg-surface-dim overflow-hidden">
+          <div class="px-gutter-md py-gutter-xs bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+            <span class="font-mono text-mono-sm text-on-surface-variant">ricardo-almeida-eng.am.dev</span>
+            <span class="font-label text-label-sm text-primary">1280px</span>
+          </div>
+          <div class="p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+              <span class="font-headline text-headline-sm text-on-surface">Eng. Ricardo Almeida</span>
+              <span class="px-gutter-sm py-1 rounded bg-primary text-on-primary font-label text-label-sm">Solicitar Laudo</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs py-gutter-sm">
+              <span class="font-mono text-mono-sm text-primary">CREA-PR 148920/D · Curitiba e Região</span>
+              <h3 class="font-headline text-headline-lg text-on-surface">Laudos estruturais e regularização de obras com precisão técnica</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">Vistorias cautelares, perícias de engenharia e projetos executivos com emissão de ART.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant">
+                <p class="font-label text-label-md text-on-surface">Laudos &amp; ART</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Entrega em 48h</p>
+              </div>
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant">
+                <p class="font-label text-label-md text-on-surface">Obras Civis</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Acompanhamento</p>
+              </div>
+              <div class="p-gutter-sm rounded bg-surface-container border border-outline-variant">
+                <p class="font-label text-label-md text-on-surface">Vistorias</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Cautelar de vizinhança</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prompt Pronto (hidden by default) -->
+        <pre id="output-prompt" hidden class="p-gutter-md rounded-md border border-outline-variant bg-surface-dim font-mono text-mono-sm text-on-surface overflow-x-auto whitespace-pre-wrap">Crie uma landing page institucional para Eng. Ricardo Almeida (CREA-PR 148920/D), especialista em laudos estruturais e regularização de obras em Curitiba/PR.</pre>
+
+        <!-- JSON (hidden by default) -->
+        <pre id="output-json" hidden class="p-gutter-md rounded-md border border-outline-variant bg-surface-dim font-mono text-mono-sm text-on-primary-container overflow-x-auto">{
+  &#34;codigo&#34;: &#34;PRJ-2041&#34;,
+  &#34;slug&#34;: &#34;ricardo-almeida-eng&#34;,
+  &#34;area&#34;: &#34;Engenheiro Civil&#34;,
+  &#34;status&#34;: &#34;em_incubacao&#34;
+}</pre>
+      </article>
+    </section>
+
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const outputTabs = document.querySelectorAll('.output-tab');
+      const outputViews = {
+        previa: document.getElementById('output-previa'),
+        prompt: document.getElementById('output-prompt'),
+        json: document.getElementById('output-json')
+      };
+
+      outputTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-output-tab');
+          outputTabs.forEach((t) => {
+            t.className = 'output-tab px-gutter-sm py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md';
+          });
+          tab.className = 'output-tab px-gutter-sm py-1 rounded-sm bg-surface-container-high text-primary font-label text-label-md';
+          Object.entries(outputViews).forEach(([k, el]) => {
+            if (k === target) el.removeAttribute('hidden');
+            else el.setAttribute('hidden', '');
+          });
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

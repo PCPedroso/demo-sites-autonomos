@@ -22,11 +22,16 @@ export function BriefingScopeSection({
   const ids = isAdmin
     ? { pkg: 'adm-pkg', notes: 'adm-notes' }
     : { pkg: 'cli-pkg', notes: 'cli-notes' };
+  const labelClass =
+    'block text-xs font-medium text-slate-600 dark:text-[#94A3B8]';
+  const controlClass = `w-full px-3 py-2 ${
+    isAdmin ? 'text-xs' : 'text-sm'
+  } rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131C31] text-slate-900 dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40 focus:border-emerald-600 dark:focus:border-[#10B981] transition-colors`;
 
   return (
-    <div className={isAdmin ? 'space-y-3' : 'space-y-4'}>
-      <div className={isAdmin ? 'space-y-1' : 'space-y-1.5'}>
-        <label htmlFor={ids.pkg} className="block text-xs font-semibold">
+    <div className={isAdmin ? 'space-y-3.5' : 'space-y-4'}>
+      <div className="space-y-1.5">
+        <label htmlFor={ids.pkg} className={labelClass}>
           {isAdmin ? 'Pacote' : 'Estrutura base desejada'}
         </label>
         <select
@@ -38,9 +43,7 @@ export function BriefingScopeSection({
               packageInterest: e.target.value as PackageInterest,
             }))
           }
-          className={`w-full px-3 py-2 ${
-            isAdmin ? 'text-xs' : 'text-sm'
-          } rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+          className={controlClass}
         >
           {PACKAGE_INTEREST_CHOICES.map((k) => (
             <option key={k} value={k}>
@@ -50,43 +53,27 @@ export function BriefingScopeSection({
         </select>
       </div>
 
-      {isAdmin ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {EXTRA_FEATURE_KEYS.map((key) => (
-            <label
-              key={key}
-              className="flex items-center gap-2 text-xs rounded border border-slate-200 dark:border-slate-800 p-2 cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={draft.extraFeatures.includes(key)}
-                onChange={(e) =>
-                  setDraft((p) => ({
-                    ...p,
-                    extraFeatures: e.target.checked
-                      ? [...p.extraFeatures, key]
-                      : p.extraFeatures.filter((item) => item !== key),
-                  }))
-                }
-              />
-              <span>{EXTRA_FEATURE_LABELS[key]}</span>
-            </label>
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <span className="block text-xs font-semibold">
+      <div className="space-y-2">
+        {!isAdmin && (
+          <span className={labelClass}>
             Recursos adicionais para orçamento (opcional)
           </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {EXTRA_FEATURE_KEYS.map((key) => (
+        )}
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'gap-2' : 'gap-2.5'}`}>
+          {EXTRA_FEATURE_KEYS.map((key) => {
+            const checked = draft.extraFeatures.includes(key);
+            return (
               <label
                 key={key}
-                className="flex items-center gap-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 cursor-pointer"
+                className={`flex items-center gap-2 text-xs rounded-lg border p-2.5 cursor-pointer transition-colors ${
+                  checked
+                    ? 'border-emerald-600/50 dark:border-[#10B981]/50 bg-emerald-50/70 dark:bg-[#003824]/40 text-slate-900 dark:text-[#F1F5F9]'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-700 dark:text-[#94A3B8] hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
               >
                 <input
                   type="checkbox"
-                  checked={draft.extraFeatures.includes(key)}
+                  checked={checked}
                   onChange={(e) =>
                     setDraft((p) => ({
                       ...p,
@@ -95,19 +82,20 @@ export function BriefingScopeSection({
                         : p.extraFeatures.filter((item) => item !== key),
                     }))
                   }
+                  className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600 dark:accent-[#10B981]"
                 />
                 <span>{EXTRA_FEATURE_LABELS[key]}</span>
               </label>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      )}
+      </div>
 
       <label
         className={
           isAdmin
-            ? 'flex items-center gap-2 text-xs cursor-pointer'
-            : 'flex items-center gap-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 p-3 cursor-pointer'
+            ? 'flex items-center gap-2 text-xs text-slate-700 dark:text-[#F1F5F9] cursor-pointer'
+            : 'flex items-center gap-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-700 dark:text-[#F1F5F9] p-3 cursor-pointer'
         }
       >
         <input
@@ -116,6 +104,7 @@ export function BriefingScopeSection({
           onChange={(e) =>
             setDraft((p) => ({ ...p, acceptFooterCredit: e.target.checked }))
           }
+          className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600 dark:accent-[#10B981]"
         />
         <span>
           {isAdmin
@@ -124,8 +113,8 @@ export function BriefingScopeSection({
         </span>
       </label>
 
-      <div className={isAdmin ? 'space-y-1' : 'space-y-1.5'}>
-        <label htmlFor={ids.notes} className="block text-xs font-semibold">
+      <div className="space-y-1.5">
+        <label htmlFor={ids.notes} className={labelClass}>
           {isAdmin
             ? 'Observações adicionais'
             : 'Observações adicionais ou referências visuais'}
@@ -138,12 +127,10 @@ export function BriefingScopeSection({
           onChange={(e) => setDraft((p) => ({ ...p, additionalNotes: e.target.value }))}
           placeholder={
             isAdmin
-              ? undefined
+              ? 'Notas internas ou referências visuais...'
               : 'Algum detalhe especial do seu atendimento, prazo ou referência?'
           }
-          className={`w-full px-3 py-2 ${
-            isAdmin ? 'text-xs' : 'text-sm'
-          } rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+          className={controlClass}
         />
       </div>
     </div>

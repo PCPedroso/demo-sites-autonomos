@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, SlidersHorizontal, Volume2 } from 'lucide-react';
+import { Bell, Send, Server, SlidersHorizontal, Sparkles, Volume2 } from 'lucide-react';
 import { type ContactPublicConfig } from '../../analytics/metrics';
 import { getCurrentIdToken, saveContactPublicConfig } from '../../firebase/client';
 import { formatFirestoreActionError } from '../../firebase/errors';
@@ -23,6 +23,17 @@ interface AlertsTabProps {
   onRefreshServerAlerts: () => Promise<void>;
   publicConfig: Omit<ContactPublicConfig, 'updatedAtMs'>;
 }
+
+const SURFACE_CARD =
+  'rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31]';
+const SUB_CARD =
+  'rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A]';
+const INPUT_BASE =
+  'w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8]/70 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-[#10B981]';
+const PRIMARY_BTN =
+  'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 transition-opacity disabled:opacity-45 cursor-pointer';
+const SECONDARY_BTN =
+  'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#1A2540] text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors disabled:opacity-45 cursor-pointer';
 
 export function AlertsTab({
   browserAlertEnabled,
@@ -151,30 +162,34 @@ export function AlertsTab({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      {/* Bloco 1 — Alertas Locais no Navegador & Diagnóstico do Servidor */}
       <div className="space-y-6">
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 space-y-4">
+        <section className={`${SURFACE_CARD} p-5 sm:p-6 space-y-4`}>
           <div>
-            <h2 className="text-base font-bold">Alertas no painel e navegador</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
+              Alertas locais no navegador e áudio
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
               Receba aviso imediato quando um visitante enviar nova mensagem enquanto o painel estiver aberto.
             </p>
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <Bell
-                  className="w-4 h-4 text-slate-700 dark:text-emerald-400 shrink-0"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-semibold">Notificações do navegador</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className={`${SUB_CARD} flex items-center justify-between gap-3 p-3.5`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="p-2 rounded-lg bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-[#10B981] shrink-0">
+                  <Bell className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Notificações do navegador
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                     {notificationPermission === 'granted'
                       ? browserAlertEnabled
-                        ? 'Ativas para este navegador'
-                        : 'Permissão concedida (pausadas)'
+                        ? 'Permissão concedida · Alertas ativos neste navegador'
+                        : 'Permissão concedida · Pausadas manualmente'
                       : notificationPermission === 'denied'
                         ? 'Bloqueadas nas permissões do navegador'
                         : notificationPermission === 'unsupported'
@@ -185,37 +200,42 @@ export function AlertsTab({
               </div>
               <button
                 type="button"
+                role="switch"
+                aria-checked={browserAlertEnabled}
                 onClick={() => void onToggleBrowserAlerts()}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
                   browserAlertEnabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30'
+                    : 'bg-white dark:bg-[#1A2540] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {browserAlertEnabled ? 'Ativo' : 'Ativar'}
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <Volume2
-                  className="w-4 h-4 text-slate-700 dark:text-emerald-400 shrink-0"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-semibold">Alerta sonoro discreto</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className={`${SUB_CARD} flex items-center justify-between gap-3 p-3.5`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="p-2 rounded-lg bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-[#10B981] shrink-0">
+                  <Volume2 className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Alerta sonoro discreto (Chime)
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                     Toca um sinal suave no painel ao chegar um novo contato
                   </p>
                 </div>
               </div>
               <button
                 type="button"
+                role="switch"
+                aria-checked={soundAlertEnabled}
                 onClick={onToggleSoundAlerts}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
                   soundAlertEnabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30'
+                    : 'bg-white dark:bg-[#1A2540] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {soundAlertEnabled ? 'Ativo' : 'Silenciado'}
@@ -224,74 +244,63 @@ export function AlertsTab({
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 space-y-4">
+        <section className={`${SURFACE_CARD} p-5 sm:p-6 space-y-4`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold">
-                Alertas silenciosos em segundo plano
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Teste individualmente as chaves configuradas em Secrets (Discord, Telegram e Resend) ou dispare em todos os canais ativos.
-              </p>
+            <div className="flex items-start gap-2.5">
+              <Server
+                className="w-4 h-4 text-slate-700 dark:text-[#38BDF8] mt-1 shrink-0"
+                aria-hidden="true"
+              />
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
+                  Canais em Segundo Plano no Servidor
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                  Diagnóstico das variáveis de ambiente e teste individual ou em lote dos provedores conectados.
+                </p>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={testingServerAlert !== null}
-                onClick={() => void handleTestBackgroundAlert('webhook')}
-                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                {testingServerAlert === 'webhook' ? 'Testando...' : 'Testar Discord'}
-              </button>
-              <button
-                type="button"
-                disabled={testingServerAlert !== null}
-                onClick={() => void handleTestBackgroundAlert('telegram')}
-                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                {testingServerAlert === 'telegram' ? 'Testando...' : 'Testar Telegram'}
-              </button>
-              <button
-                type="button"
-                disabled={testingServerAlert !== null}
-                onClick={() => void handleTestBackgroundAlert('resendEmail')}
-                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                {testingServerAlert === 'resendEmail' ? 'Testando...' : 'Testar Resend'}
-              </button>
-              <button
-                type="button"
-                disabled={testingServerAlert !== null}
-                onClick={() => void handleTestBackgroundAlert()}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-50 whitespace-nowrap cursor-pointer shrink-0"
-              >
-                {testingServerAlert === 'all' ? 'Testando...' : 'Testar todos'}
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={testingServerAlert !== null}
+              onClick={() => void handleTestBackgroundAlert()}
+              className={`${PRIMARY_BTN} py-2 whitespace-nowrap shrink-0`}
+            >
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {testingServerAlert === 'all'
+                  ? 'Testando canais...'
+                  : 'Testar todos os canais ativos'}
+              </span>
+            </button>
           </div>
 
           {serverAlertError && (
-            <p className="text-xs text-red-600 dark:text-red-400">{serverAlertError}</p>
+            <p className="text-xs font-medium text-red-700 dark:text-[#FFDAD7] rounded-lg border border-red-200 dark:border-[#EF4444]/40 bg-red-50 dark:bg-[#68000A]/50 px-3 py-2">
+              {serverAlertError}
+            </p>
           )}
 
           {loadingServerAlerts ? (
-            <p className="text-xs text-slate-500">Verificando canais no servidor...</p>
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Verificando canais no servidor...
+            </p>
           ) : serverAlerts ? (
-            <div className="space-y-3 text-xs">
-              <div className="rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-1.5">
-                <p>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Destino pré-definido:{' '}
+            <div className="space-y-3.5 text-xs">
+              <div className={`${SUB_CARD} p-3.5 space-y-1.5`}>
+                <p className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 dark:text-[#94A3B8]">
+                    Destino pré-definido:
                   </span>
-                  <strong className="font-semibold tabular-nums">
+                  <strong className="font-mono font-semibold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
                     {serverAlerts.targetMasked}
                   </strong>
                 </p>
-                <p>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Canais externos reconhecidos:{' '}
+                <p className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 dark:text-[#94A3B8]">
+                    Canais externos reconhecidos:
                   </span>
-                  <strong className="font-semibold">
+                  <strong className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
                     {activeServerChannelNames.length > 0
                       ? activeServerChannelNames.join(', ')
                       : 'Nenhum canal externo ativo no momento'}
@@ -300,19 +309,19 @@ export function AlertsTab({
               </div>
 
               {serverAlerts.diagnostics && serverAlerts.diagnostics.length > 0 && (
-                <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800">
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-[#0F172A]">
                   {serverAlerts.diagnostics.map((item) => {
                     const badgeClass =
                       item.state === 'active'
-                        ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30'
                         : item.state === 'disabled'
-                          ? 'text-slate-500 dark:text-slate-400'
-                          : 'text-amber-700 dark:text-amber-400 font-semibold';
+                          ? 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#1A2540] dark:text-[#94A3B8] dark:border-slate-700'
+                          : 'bg-amber-100 text-amber-900 border-amber-200 dark:bg-[#472A00] dark:text-[#FFDDB8] dark:border-[#F59E0B]/30';
                     const stateLabel =
                       item.state === 'active'
                         ? 'Ativo'
                         : item.state === 'disabled'
-                          ? 'Desativado'
+                          ? 'Inativo'
                           : item.state === 'incomplete'
                             ? 'Incompleto'
                             : 'Formato inválido';
@@ -320,17 +329,32 @@ export function AlertsTab({
                     return (
                       <div
                         key={item.key}
-                        className="px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                        className="px-3.5 py-3 flex flex-wrap items-center justify-between gap-3"
                       >
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-800 dark:text-slate-200">
-                            {item.label}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                              {item.label}
+                            </p>
+                            <span
+                              className={`px-2 py-0.5 text-[10px] font-semibold rounded-md border ${badgeClass}`}
+                            >
+                              {stateLabel}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                             {item.hint}
                           </p>
                         </div>
-                        <span className={badgeClass}>{stateLabel}</span>
+
+                        <button
+                          type="button"
+                          disabled={testingServerAlert !== null}
+                          onClick={() => void handleTestBackgroundAlert(item.key)}
+                          className={`${SECONDARY_BTN} shrink-0 whitespace-nowrap`}
+                        >
+                          {testingServerAlert === item.key ? 'Testando...' : 'Testar canal'}
+                        </button>
                       </div>
                     );
                   })}
@@ -342,26 +366,28 @@ export function AlertsTab({
                   <p
                     className={`text-xs font-medium rounded-lg p-3 border ${
                       testAlertDetails.some((d) => !d.ok)
-                        ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50'
-                        : 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50'
+                        ? 'text-amber-900 dark:text-[#FFDDB8] bg-amber-50 dark:bg-[#472A00]/60 border-amber-200 dark:border-[#F59E0B]/30'
+                        : 'text-emerald-800 dark:text-[#6FFBBE] bg-emerald-50 dark:bg-[#003824]/60 border-emerald-200 dark:border-[#10B981]/30'
                     }`}
                   >
                     {testAlertFeedback}
                   </p>
 
                   {testAlertDetails.length > 0 && (
-                    <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800">
+                    <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A]">
                       {testAlertDetails.map((d, idx) => (
                         <div
                           key={`${d.channel}-${idx}`}
                           className="px-3 py-2 flex flex-wrap items-center justify-between gap-2"
                         >
-                          <span className="font-semibold">{d.label}</span>
+                          <span className="font-semibold text-slate-800 dark:text-[#F1F5F9]">
+                            {d.label}
+                          </span>
                           <span
                             className={
                               d.ok
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-red-600 dark:text-red-400'
+                                ? 'text-emerald-700 dark:text-[#6FFBBE]'
+                                : 'text-red-600 dark:text-[#FFDAD7]'
                             }
                           >
                             {d.detail}
@@ -374,28 +400,30 @@ export function AlertsTab({
               )}
 
               {serverAlerts.recentDispatches.length > 0 && (
-                <div className="space-y-1.5 pt-1">
-                  <p className="font-semibold text-slate-600 dark:text-slate-300">
+                <div className="space-y-2 pt-1">
+                  <p className="font-semibold text-slate-700 dark:text-[#F1F5F9]">
                     Últimos registros de alerta do servidor
                   </p>
-                  <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800">
+                  <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F172A]">
                     {serverAlerts.recentDispatches.slice(0, 5).map((item, idx) => (
                       <div
                         key={`${item.protocol}-${idx}`}
-                        className="px-3 py-2 flex items-center justify-between gap-2"
+                        className="px-3 py-2 flex flex-wrap items-center justify-between gap-2"
                       >
-                        <span className="font-medium tabular-nums">
+                        <span className="font-mono font-medium tabular-nums text-slate-800 dark:text-[#F1F5F9]">
                           {item.protocol} ·{' '}
-                          {item.event === 'followup' ? 'Nova resposta' : 'Novo contato'}
+                          <span className="font-sans">
+                            {item.event === 'followup' ? 'Nova resposta' : 'Novo contato'}
+                          </span>
                         </span>
-                        <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span className="text-slate-500 dark:text-[#94A3B8] tabular-nums">
                           {item.succeeded.length > 0
                             ? `Enviado (${item.succeeded.join(', ')})`
                             : item.attempted.length > 0
                               ? `Falha (${item.attempted.join(', ')})`
                               : 'Painel'}
                           {' · '}
-                          {formatIsoTime(item.atIso)}
+                          <span className="font-mono">{formatIsoTime(item.atIso)}</span>
                         </span>
                       </div>
                     ))}
@@ -407,24 +435,35 @@ export function AlertsTab({
         </section>
       </div>
 
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 space-y-4 h-fit">
-        <div className="flex items-center gap-2">
+      {/* Bloco 2 — Parâmetros Públicos do Atendimento e Seção Comercial (#quero-meu-site) */}
+      <section className={`${SURFACE_CARD} p-5 sm:p-6 space-y-5 h-fit`}>
+        <div className="flex items-start gap-2.5">
           <SlidersHorizontal
-            className="w-4 h-4 text-slate-700 dark:text-emerald-400"
+            className="w-4 h-4 text-slate-700 dark:text-[#10B981] mt-1 shrink-0"
             aria-hidden="true"
           />
           <div>
-            <h2 className="text-base font-bold">
-              Textos e horário do atendimento no site
+            <h2 className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
+              Parâmetros Públicos do Atendimento e Vitrine
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Atualiza instantaneamente a janela de contato direto exibida aos visitantes.
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
+              Atualiza instantaneamente a janela de contato direto e a seção comercial exibida aos visitantes.
             </p>
           </div>
         </div>
 
-        <form onSubmit={(e) => void handleSavePublicConfig(e)} className="space-y-3.5">
-          <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+        <form onSubmit={(e) => void handleSavePublicConfig(e)} className="space-y-4">
+          <label className={`${SUB_CARD} flex items-center justify-between gap-3 p-3.5 cursor-pointer`}>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                Atendimento direto no site ativo
+              </p>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                {publicConfigDraft.directContactEnabled
+                  ? 'Recebendo novos contatos diretos pela aplicação'
+                  : 'Atendimento direto pausado temporariamente na vitrine'}
+              </p>
+            </div>
             <input
               type="checkbox"
               checked={publicConfigDraft.directContactEnabled}
@@ -434,14 +473,16 @@ export function AlertsTab({
                   directContactEnabled: e.target.checked,
                 }))
               }
-              className="rounded border-slate-300"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 accent-slate-900 dark:accent-[#10B981] shrink-0"
             />
-            <span>Receber novos contatos diretos pela aplicação</span>
           </label>
 
           <div>
-            <label htmlFor="cfg-headline" className="block text-xs font-semibold mb-1">
-              Título da janela de contato
+            <label
+              htmlFor="cfg-headline"
+              className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
+            >
+              Título de boas-vindas da janela de contato
             </label>
             <input
               id="cfg-headline"
@@ -455,13 +496,16 @@ export function AlertsTab({
                   welcomeHeadline: e.target.value,
                 }))
               }
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+              className={INPUT_BASE}
             />
           </div>
 
           <div>
-            <label htmlFor="cfg-desc" className="block text-xs font-semibold mb-1">
-              Mensagem de boas-vindas
+            <label
+              htmlFor="cfg-desc"
+              className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
+            >
+              Descrição curta / mensagem de boas-vindas
             </label>
             <textarea
               id="cfg-desc"
@@ -475,14 +519,17 @@ export function AlertsTab({
                   welcomeDescription: e.target.value,
                 }))
               }
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+              className={INPUT_BASE}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="cfg-sla" className="block text-xs font-semibold mb-1">
-                Prazo informado de retorno
+              <label
+                htmlFor="cfg-sla"
+                className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
+              >
+                Prazo de retorno (SLA)
               </label>
               <input
                 id="cfg-sla"
@@ -496,11 +543,14 @@ export function AlertsTab({
                     responseSla: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                className={INPUT_BASE}
               />
             </div>
             <div>
-              <label htmlFor="cfg-hours" className="block text-xs font-semibold mb-1">
+              <label
+                htmlFor="cfg-hours"
+                className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
+              >
                 Horário de atendimento
               </label>
               <input
@@ -516,23 +566,32 @@ export function AlertsTab({
                     serviceHours: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                className={INPUT_BASE}
               />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
-            <div>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Parâmetros comerciais públicos (seção &ldquo;Quero meu site&rdquo;)
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Exibidos dinamicamente na página principal conforme a demanda atual.
-              </p>
+          <div className="rounded-xl border border-emerald-200/80 dark:border-[#10B981]/25 bg-emerald-50/40 dark:bg-[#003824]/20 p-4 space-y-3">
+            <div className="flex items-start gap-2">
+              <Sparkles
+                className="w-4 h-4 text-emerald-700 dark:text-[#10B981] mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-[#F1F5F9]">
+                  Parâmetros Comerciais Exibidos na Vitrine (<code className="font-mono text-[11px]">#quero-meu-site</code>)
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                  Exibidos dinamicamente na página principal conforme a demanda atual.
+                </p>
+              </div>
             </div>
 
             <div>
-              <label htmlFor="cfg-delivery" className="block text-xs font-semibold mb-1">
+              <label
+                htmlFor="cfg-delivery"
+                className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
+              >
                 Prazo estimado de entrega
               </label>
               <input
@@ -548,16 +607,16 @@ export function AlertsTab({
                     deliveryEstimate: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="cfg-maint-single"
-                className="block text-xs font-semibold mb-1"
+                className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
               >
-                Manutenção avulsa (referência)
+                Referência de manutenção avulsa
               </label>
               <input
                 id="cfg-maint-single"
@@ -572,16 +631,16 @@ export function AlertsTab({
                     maintenanceSingleRef: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="cfg-maint-monthly"
-                className="block text-xs font-semibold mb-1"
+                className="block text-xs font-semibold text-slate-700 dark:text-[#94A3B8] mb-1.5"
               >
-                Plano mensal de manutenção (referência)
+                Referência de plano mensal de manutenção
               </label>
               <input
                 id="cfg-maint-monthly"
@@ -596,27 +655,27 @@ export function AlertsTab({
                     maintenanceMonthlyRef: e.target.value,
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-[#10B981]"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="submit"
               disabled={savingPublicConfig}
-              className="px-4 py-2.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className={PRIMARY_BTN}
             >
-              {savingPublicConfig ? 'Salvando...' : 'Salvar configurações'}
+              {savingPublicConfig ? 'Salvando...' : 'Salvar configurações públicas'}
             </button>
             {publicConfigSaved && (
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs font-semibold text-emerald-700 dark:text-[#6FFBBE]">
                 Configurações atualizadas no site!
               </span>
             )}
           </div>
           {publicConfigError && (
-            <p className="text-xs font-medium text-red-600 dark:text-red-400">
+            <p className="text-xs font-medium text-red-700 dark:text-[#FFDAD7]">
               {publicConfigError}
             </p>
           )}
@@ -625,3 +684,4 @@ export function AlertsTab({
     </div>
   );
 }
+

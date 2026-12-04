@@ -23,7 +23,10 @@ export function BriefingVisualSection({
   const isAdmin = variant === 'admin';
   const inputTextClass = isAdmin ? 'text-xs' : 'text-sm';
   const gridGapClass = isAdmin ? 'gap-3' : 'gap-4';
-  const fieldSpaceClass = isAdmin ? 'space-y-1' : 'space-y-1.5';
+  const fieldSpaceClass = isAdmin ? 'space-y-1.5' : 'space-y-1.5';
+  const labelClass =
+    'block text-xs font-medium text-slate-600 dark:text-[#94A3B8]';
+  const controlClass = `w-full px-3 py-2 ${inputTextClass} rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131C31] text-slate-900 dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40 focus:border-emerald-600 dark:focus:border-[#10B981] transition-colors`;
 
   const ids = isAdmin
     ? {
@@ -46,10 +49,10 @@ export function BriefingVisualSection({
       };
 
   return (
-    <div className={isAdmin ? 'space-y-3' : 'space-y-4'}>
+    <div className={isAdmin ? 'space-y-3.5' : 'space-y-4'}>
       <div className={`grid grid-cols-1 sm:grid-cols-3 ${gridGapClass}`}>
         <div className={fieldSpaceClass}>
-          <label htmlFor={ids.colorMode} className="block text-xs font-semibold">
+          <label htmlFor={ids.colorMode} className={labelClass}>
             {isAdmin ? 'Tema inicial' : 'Tema inicial do seu site'}
           </label>
           <select
@@ -61,7 +64,7 @@ export function BriefingVisualSection({
                 initialColorMode: e.target.value === 'light' ? 'light' : 'dark',
               }))
             }
-            className={`w-full px-3 py-2 ${inputTextClass} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+            className={controlClass}
           >
             <option value="dark">Escuro</option>
             <option value="light">Claro</option>
@@ -69,10 +72,10 @@ export function BriefingVisualSection({
         </div>
 
         <div className={fieldSpaceClass}>
-          <label htmlFor={ids.accentHex} className="block text-xs font-semibold">
+          <label htmlFor={ids.accentHex} className={labelClass}>
             {isAdmin ? 'Cor destaque' : 'Cor de destaque'}
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <input
               id={ids.accentHex}
               type="color"
@@ -85,14 +88,16 @@ export function BriefingVisualSection({
               }
               className={`${
                 isAdmin ? 'w-9 h-8' : 'w-10 h-9'
-              } rounded border border-slate-200 dark:border-slate-700 cursor-pointer`}
+              } rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131C31] cursor-pointer`}
             />
-            <span className="text-xs font-mono tabular-nums">{draft.accentColorHex}</span>
+            <span className="text-xs font-mono tabular-nums text-slate-700 dark:text-[#F1F5F9]">
+              {draft.accentColorHex}
+            </span>
           </div>
         </div>
 
         <div className={fieldSpaceClass}>
-          <label htmlFor={ids.fontStyle} className="block text-xs font-semibold">
+          <label htmlFor={ids.fontStyle} className={labelClass}>
             {isAdmin ? 'Tipografia' : 'Estilo tipográfico'}
           </label>
           <select
@@ -104,7 +109,7 @@ export function BriefingVisualSection({
                 fontStyle: e.target.value as FontStyleChoice,
               }))
             }
-            className={`w-full px-3 py-2 ${inputTextClass} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+            className={controlClass}
           >
             <option value="tecnica_sans">
               {isAdmin ? 'Técnica (Sans)' : 'Moderna / Técnica (Sans)'}
@@ -118,7 +123,7 @@ export function BriefingVisualSection({
 
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${gridGapClass}`}>
         <div className={fieldSpaceClass}>
-          <label htmlFor={ids.fxMode} className="block text-xs font-semibold">
+          <label htmlFor={ids.fxMode} className={labelClass}>
             {isAdmin ? 'Canvas FX' : 'Efeito de fundo da capa'}
           </label>
           <select
@@ -130,7 +135,7 @@ export function BriefingVisualSection({
                 heroFxMode: e.target.value as HeroFxChoice,
               }))
             }
-            className={`w-full px-3 py-2 ${inputTextClass} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+            className={controlClass}
           >
             {HERO_FX_CHOICES.map((fx) => (
               <option key={fx} value={fx}>
@@ -142,15 +147,15 @@ export function BriefingVisualSection({
 
         <div className={fieldSpaceClass}>
           <div className="flex items-center justify-between">
-            <label htmlFor={ids.emblemOpacity} className="text-xs font-semibold">
+            <label htmlFor={ids.emblemOpacity} className={`${labelClass} tabular-nums`}>
               {isAdmin
                 ? `Emblema (${draft.emblemOpacity}%)`
                 : `Emblema central da capa (${draft.emblemOpacity}%)`}
             </label>
             <label
               className={`inline-flex items-center ${
-                isAdmin ? 'gap-1' : 'gap-1.5'
-              } text-xs cursor-pointer`}
+                isAdmin ? 'gap-1.5' : 'gap-1.5'
+              } text-xs font-medium text-slate-700 dark:text-[#F1F5F9] cursor-pointer`}
             >
               <input
                 type="checkbox"
@@ -158,6 +163,7 @@ export function BriefingVisualSection({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, showHeroEmblem: e.target.checked }))
                 }
+                className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600 dark:accent-[#10B981]"
               />
               <span>{isAdmin ? 'Ativo' : 'Exibir'}</span>
             </label>
@@ -172,14 +178,14 @@ export function BriefingVisualSection({
             onChange={(e) =>
               setDraft((p) => ({ ...p, emblemOpacity: Number(e.target.value) }))
             }
-            className="w-full accent-slate-900 dark:accent-emerald-400 cursor-pointer"
+            className="w-full accent-slate-900 dark:accent-[#10B981] cursor-pointer"
           />
         </div>
       </div>
 
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${gridGapClass}`}>
         <div className={fieldSpaceClass}>
-          <label htmlFor={ids.photoStatus} className="block text-xs font-semibold">
+          <label htmlFor={ids.photoStatus} className={labelClass}>
             {isAdmin ? 'Status da foto' : 'Foto profissional e mídia'}
           </label>
           <select
@@ -191,7 +197,7 @@ export function BriefingVisualSection({
                 photoStatus: e.target.value as PhotoStatus,
               }))
             }
-            className={`w-full px-3 py-2 ${inputTextClass} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+            className={controlClass}
           >
             {Object.entries(PHOTO_STATUS_LABELS).map(([k, label]) => (
               <option key={k} value={k}>
@@ -202,7 +208,7 @@ export function BriefingVisualSection({
         </div>
 
         <div className={fieldSpaceClass}>
-          <label htmlFor={ids.photoUrl} className="block text-xs font-semibold">
+          <label htmlFor={ids.photoUrl} className={labelClass}>
             {isAdmin ? 'URL da foto' : 'Link da foto (opcional)'}
           </label>
           <input
@@ -212,9 +218,9 @@ export function BriefingVisualSection({
             value={draft.photoUrl}
             onChange={(e) => setDraft((p) => ({ ...p, photoUrl: e.target.value }))}
             placeholder={
-              isAdmin ? undefined : 'https://... (ou envie depois no atendimento)'
+              isAdmin ? 'https://...' : 'https://... (ou envie depois no atendimento)'
             }
-            className={`w-full px-3 py-2 ${inputTextClass} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]`}
+            className={`${controlClass} font-mono`}
           />
         </div>
       </div>
