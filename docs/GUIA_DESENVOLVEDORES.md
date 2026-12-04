@@ -71,3 +71,35 @@ O arquivo `server.ts` apenas configura limites de JSON (`64kb` para `/api/stagin
    npm run build
    npx eslint firestore.rules
    ```
+
+---
+
+## 5. Controle de Commits, Branches e Changelog (`CHANGELOG.md`)
+
+Como o ambiente AI Studio não mantém repositório `.git` local, o histórico de commits não fica visível para agentes em sessões futuras. Por isso, o arquivo **`CHANGELOG.md`** na raiz funciona como ponte oficial entre o AI Studio e o GitHub.
+
+### Padrão de Mensagens de Commit (Escopos Alinhados às Pastas)
+Use mensagens curtas no formato `tipo(escopo): resumo imperativo`:
+
+- **Tipos:** `feat` (nova funcionalidade), `fix` (correção), `refactor` (reorganização sem mudar comportamento), `docs` (documentação), `test` (testes), `chore` (configuração/dependências).
+- **Escopos oficiais:**
+  - `vitrine` → `index.html`, `public/assets/*`
+  - `admin` → `src/components/AdminDashboard.tsx`, `src/components/admin/*`
+  - `projects` → `src/components/projects/*`, `AdminProjectBuilder.tsx`, `ProjectRequestModal.tsx`, `src/projects/*`
+  - `server` → `server.ts`, `server/*`
+  - `firebase` → `src/firebase/*`, `firestore.rules`, `firebase-blueprint.json`
+  - `analytics` → `src/analytics/*`
+  - `docs` / `workflow` → `README.md`, `CHANGELOG.md`, `docs/*`
+
+*Exemplo:* `feat(admin): adiciona filtro por campanha UTM na aba Visão Geral`
+
+### Fluxo no AI Studio (Envios pelo Painel para o GitHub)
+1. **Trabalhar uma frente lógica por envio** sempre que possível, mantendo o commit limpo para revisão.
+2. Enquanto alterações estiverem sendo feitas, elas ficam listadas na seção **`[Em andamento — Próximo commit]`** do `CHANGELOG.md`, junto com uma sugestão pronta de mensagem de commit.
+3. Ao enviar para o GitHub, avisar no chat (*"enviei para o GitHub"*); o agente fecha o bloco pendente com a data do push e abre um novo `[Em andamento — Próximo commit]` vazio para o próximo ciclo.
+
+### Fluxo para Desenvolvedores em Git Local (VS Code / Cursor)
+- Criar branches curtas a partir da `main` usando o escopo da tarefa: `feat/admin-utm-filter`, `fix/staging-headers`, `refactor/projects-preview`.
+- Manter cada commit focado em uma única pasta de responsabilidade (Seção 1) para evitar conflitos entre desenvolvedores.
+- Se uma entrega alterar comportamento relevante, rotas ou schema do banco, incluir a atualização do `CHANGELOG.md` no próprio PR/commit antes de mesclar na `main`.
+

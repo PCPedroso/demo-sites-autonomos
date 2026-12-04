@@ -102,6 +102,7 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 ├── firebase-blueprint.json         # Schema formal (IR) das coleções e entidades no Firestore
 ├── firestore.rules                 # Regras de segurança Firestore validadas e implantadas
 ├── metadata.json                   # Metadados da aplicação
+├── CHANGELOG.md                    # Controle de commits enviados ao GitHub e alterações em andamento
 ├── .env.example                    # Modelo das variáveis de ambiente de alertas do servidor
 ├── docs/
 │   ├── GUIA_PARA_CLIENTES.md       # Guia comercial transparente para interessados
@@ -220,7 +221,8 @@ As **5 suítes** utilizam **Vitest** (com **JSDOM** para a camada pública, tota
 Este repositório atua como a **Aplicação Mestre (AM)** — além de servir como vitrine interativa pública, é a base de referência e ponto de partida para gerar os sites individuais de cada cliente:
 
 - **[Guia para Possíveis Clientes (`docs/GUIA_PARA_CLIENTES.md`)](docs/GUIA_PARA_CLIENTES.md):** documento comercial explicando o que está incluído no modelo base, opções de endereço (`.ai.studio` gratuito vs. domínio próprio `.com.br`), prazos, modalidades de manutenção (avulsa ou mensal), observações éticas e possibilidades de expansão sob orçamento.
-- **[Guia de Desenvolvedores e Arquitetura Modular (`docs/GUIA_DESENVOLVEDORES.md`)](docs/GUIA_DESENVOLVEDORES.md):** mapa de propriedade por pasta para desenvolvimento paralelo sem conflitos, catálogo de rotas Express, middlewares de autenticação, repositórios Firebase e checklist de qualidade.
+- **[Guia de Desenvolvedores e Arquitetura Modular (`docs/GUIA_DESENVOLVEDORES.md`)](docs/GUIA_DESENVOLVEDORES.md):** mapa de propriedade por pasta para desenvolvimento paralelo sem conflitos, catálogo de rotas Express, middlewares de autenticação, repositórios Firebase e convenção de commits.
+- **[Registro de Commits e Entregas (`CHANGELOG.md`)](CHANGELOG.md):** controle versionado do que já foi enviado ao GitHub e do escopo pendente para o próximo commit.
 - **[Plano de Modularização (`docs/PLANO_MODULARIZACAO.md`)](docs/PLANO_MODULARIZACAO.md):** histórico das 6 etapas executadas para isolar backend, dados e telas administrativas.
 - **[Prompt de Produção para Agente (`docs/PROMPT_PRODUCAO_AGENTE.md`)](docs/PROMPT_PRODUCAO_AGENTE.md):** prompt estruturado para iniciar a produção do site real de um cliente a partir da AM, conduzindo primeiro a coleta dos dados reais e aplicando automaticamente as regras de limpeza completa dos módulos exclusivos da AM, conformidade ética por profissão, formulário funcional gratuito e crédito discreto no rodapé com link para a AM.
 
