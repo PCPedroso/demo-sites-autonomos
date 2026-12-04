@@ -72,7 +72,26 @@ export interface VisitRecord {
   utmCampaign: string;
   rawReferrer: string;
   sessionId: string;
+  ipAddress?: string;
+  originCity?: string;
+  originRegion?: string;
+  originCountry?: string;
+  browserId?: string;
 }
+
+export interface TelemetryExclusionConfig {
+  excludedIps: string[];
+  excludedBrowserIds: string[];
+  updatedAtMs: number;
+  updatedBy: string;
+}
+
+export const DEFAULT_TELEMETRY_EXCLUSIONS: TelemetryExclusionConfig = {
+  excludedIps: [],
+  excludedBrowserIds: [],
+  updatedAtMs: 0,
+  updatedBy: '',
+};
 
 export interface ContactRecord {
   id: string;
@@ -293,6 +312,291 @@ export function filterVisitsByPeriod(
   start.setDate(start.getDate() - (days - 1));
   const startIso = formatDayIso(start);
   return visits.filter((v) => v.dayIso >= startIso);
+}
+
+export function isVisitExcluded(
+  visit: Pick<VisitRecord, 'ipAddress' | 'browserId'>,
+  exclusions: Pick<TelemetryExclusionConfig, 'excludedIps' | 'excludedBrowserIds'>,
+): boolean {
+  const visitIp = (visit.ipAddress || '').trim();
+  if (visitIp && exclusions.excludedIps.includes(visitIp)) {
+    return true;
+  }
+  const visitBrowser = (visit.browserId || '').trim();
+  if (visitBrowser && exclusions.excludedBrowserIds.includes(visitBrowser)) {
+    return true;
+  }
+  return false;
+}
+
+export function splitVisitsByExclusion(
+  visits: VisitRecord[],
+  exclusions: Pick<TelemetryExclusionConfig, 'excludedIps' | 'excludedBrowserIds'>,
+): { externalVisits: VisitRecord[]; excludedVisits: VisitRecord[] } {
+  const externalVisits: VisitRecord[] = [];
+  const excludedVisits: VisitRecord[] = [];
+  for (const visit of visits) {
+    if (isVisitExcluded(visit, exclusions)) {
+      excludedVisits.push(visit);
+    } else {
+      externalVisits.push(visit);
+    }
+  }
+  return { externalVisits, excludedVisits };
+}
+
+export function formatVisitOriginLabel(
+  visit: Pick<VisitRecord, 'originCity' | 'originRegion' | 'originCountry' | 'ipAddress'>,
+): string {
+  const city = (visit.originCity || '').trim();
+  const region = (visit.originRegion || '').trim();
+  const country = (visit.originCountry || '').trim();
+  const ip = (visit.ipAddress || '').trim();
+
+  const cityPart = city && region ? `${city}/${region}` : city || region;
+  if (cityPart && country) return `${cityPart} · ${country}`;
+  if (cityPart) return cityPart;
+  if (country) return country;
+  if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.')) {
+    return 'Rede local';
+  }
+  return ip ? 'Não localizada' : '—';
+}
+
+export type MultiSelectFilterMode = 'include' | 'exclude';
+
+export interface MultiSelectColumnRule {
+  mode: MultiSelectFilterMode;
+  selected: string[];
+}
+
+export interface DateRangeColumnRule {
+  startDate: string;
+  endDate: string;
+  mode: MultiSelectFilterMode;
+  selectedDates: string[];
+}
+
+export interface VisitColumnFilters {
+  date: DateRangeColumnRule;
+  ip: MultiSelectColumnRule;
+  city: MultiSelectColumnRule;
+  profession: MultiSelectColumnRule;
+  device: MultiSelectColumnRule;
+}
+
+export interface VisitColumnOption {
+  value: string;
+  count: number;
+}
+
+export function createDefaultVisitColumnFilters(): VisitColumnFilters {
+  return {
+    date: { startDate: '', endDate: '', mode: 'include', selectedDates: [] },
+    ip: { mode: 'include', selected: [] },
+    city: { mode: 'include', selected: [] },
+    profession: { mode: 'include', selected: [] },
+    device: { mode: 'include', selected: [] },
+  };
+}
+
+export function formatVisitShortDate(ms: number, fallbackDayIso = ''): string {
+  if (ms > 0) {
+    const d = new Date(ms);
+    if (!Number.isNaN(d.getTime())) {
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yy = String(d.getFullYear()).slice(-2);
+      return `${dd}/${mm}/${yy}`;
+    }
+  }
+  const parts = fallbackDayIso.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+  }
+  return '—';
+}
+
+export function getVisitLocalDayIso(
+  visit: Pick<VisitRecord, 'createdAtMs' | 'dayIso'>,
+): string {
+  if (visit.createdAtMs > 0) {
+    const d = new Date(visit.createdAtMs);
+    if (!Number.isNaN(d.getTime())) {
+      return formatDayIso(d);
+    }
+  }
+  if (visit.dayIso && /^\d{4}-\d{2}-\d{2}$/.test(visit.dayIso)) {
+    return visit.dayIso;
+  }
+  return '';
+}
+
+export function formatVisitCityOnly(
+  visit: Pick<VisitRecord, 'originCity' | 'originRegion' | 'originCountry' | 'ipAddress'>,
+): string {
+  const city = (visit.originCity || '').trim();
+  if (city) return city;
+  const region = (visit.originRegion || '').trim();
+  if (region) return region;
+  const country = (visit.originCountry || '').trim();
+  if (country) return country;
+  const ip = (visit.ipAddress || '').trim();
+  if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.')) {
+    return 'Rede local';
+  }
+  return ip ? 'Não localizada' : '—';
+}
+
+export function getVisitFilterDimensions(visit: VisitRecord): {
+  dayIso: string;
+  dateLabel: string;
+  ip: string;
+  city: string;
+  profession: string;
+  device: string;
+} {
+  return {
+    dayIso: getVisitLocalDayIso(visit),
+    dateLabel: formatVisitShortDate(visit.createdAtMs, visit.dayIso),
+    ip: (visit.ipAddress || '').trim() || 'Anterior à atualização',
+    city: formatVisitCityOnly(visit),
+    profession: PROFESSION_LABELS[visit.profession] || visit.profession,
+    device: visit.deviceType === 'mobile' ? 'Celular' : 'Computador',
+  };
+}
+
+export function matchesMultiSelectRule(
+  value: string,
+  rule: MultiSelectColumnRule,
+): boolean {
+  if (!rule.selected.length) return true;
+  const hasMatch = rule.selected.includes(value);
+  return rule.mode === 'exclude' ? !hasMatch : hasMatch;
+}
+
+export function matchesDateColumnRule(
+  visitDayIso: string,
+  visitDateLabel: string,
+  rule: DateRangeColumnRule,
+): boolean {
+  const rawStart = rule.startDate.trim();
+  const rawEnd = rule.endDate.trim();
+  const [minDate, maxDate] =
+    rawStart && rawEnd && rawStart > rawEnd ? [rawEnd, rawStart] : [rawStart, rawEnd];
+
+  if (minDate && (!visitDayIso || visitDayIso < minDate)) {
+    return false;
+  }
+  if (maxDate && (!visitDayIso || visitDayIso > maxDate)) {
+    return false;
+  }
+  if (rule.selectedDates.length > 0) {
+    const hasMatch = rule.selectedDates.includes(visitDateLabel);
+    if (rule.mode === 'exclude' ? hasMatch : !hasMatch) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function filterVisitsByDateColumn(
+  visits: VisitRecord[],
+  dateRule: DateRangeColumnRule,
+): VisitRecord[] {
+  if (
+    !dateRule.startDate.trim() &&
+    !dateRule.endDate.trim() &&
+    dateRule.selectedDates.length === 0
+  ) {
+    return visits;
+  }
+  return visits.filter((visit) => {
+    const dims = getVisitFilterDimensions(visit);
+    return matchesDateColumnRule(dims.dayIso, dims.dateLabel, dateRule);
+  });
+}
+
+export function countActiveVisitColumnFilters(filters: VisitColumnFilters): number {
+  let count = 0;
+  if (
+    filters.date.startDate.trim() ||
+    filters.date.endDate.trim() ||
+    filters.date.selectedDates.length > 0
+  ) {
+    count += 1;
+  }
+  if (filters.ip.selected.length > 0) count += 1;
+  if (filters.city.selected.length > 0) count += 1;
+  if (filters.profession.selected.length > 0) count += 1;
+  if (filters.device.selected.length > 0) count += 1;
+  return count;
+}
+
+export function filterVisitsByColumns(
+  visits: VisitRecord[],
+  filters: VisitColumnFilters,
+): VisitRecord[] {
+  if (countActiveVisitColumnFilters(filters) === 0) return visits;
+
+  return visits.filter((visit) => {
+    const dims = getVisitFilterDimensions(visit);
+    return (
+      matchesDateColumnRule(dims.dayIso, dims.dateLabel, filters.date) &&
+      matchesMultiSelectRule(dims.ip, filters.ip) &&
+      matchesMultiSelectRule(dims.city, filters.city) &&
+      matchesMultiSelectRule(dims.profession, filters.profession) &&
+      matchesMultiSelectRule(dims.device, filters.device)
+    );
+  });
+}
+
+export function buildVisitColumnOptions(visits: VisitRecord[]): {
+  dates: VisitColumnOption[];
+  ips: VisitColumnOption[];
+  cities: VisitColumnOption[];
+  professions: VisitColumnOption[];
+  devices: VisitColumnOption[];
+} {
+  const dateMap = new Map<string, { dayIso: string; count: number }>();
+  const ipMap = new Map<string, number>();
+  const cityMap = new Map<string, number>();
+  const professionMap = new Map<string, number>();
+  const deviceMap = new Map<string, number>();
+
+  for (const visit of visits) {
+    const dims = getVisitFilterDimensions(visit);
+    if (dims.dateLabel) {
+      const existing = dateMap.get(dims.dateLabel);
+      if (existing) {
+        existing.count += 1;
+        if (dims.dayIso > existing.dayIso) existing.dayIso = dims.dayIso;
+      } else {
+        dateMap.set(dims.dateLabel, { dayIso: dims.dayIso, count: 1 });
+      }
+    }
+    ipMap.set(dims.ip, (ipMap.get(dims.ip) || 0) + 1);
+    cityMap.set(dims.city, (cityMap.get(dims.city) || 0) + 1);
+    professionMap.set(dims.profession, (professionMap.get(dims.profession) || 0) + 1);
+    deviceMap.set(dims.device, (deviceMap.get(dims.device) || 0) + 1);
+  }
+
+  const dates: VisitColumnOption[] = Array.from(dateMap.entries())
+    .sort((a, b) => b[1].dayIso.localeCompare(a[1].dayIso))
+    .map(([value, info]) => ({ value, count: info.count }));
+
+  const sortOptions = (map: Map<string, number>): VisitColumnOption[] =>
+    Array.from(map.entries())
+      .map(([value, count]) => ({ value, count }))
+      .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'pt-BR'));
+
+  return {
+    dates,
+    ips: sortOptions(ipMap),
+    cities: sortOptions(cityMap),
+    professions: sortOptions(professionMap),
+    devices: sortOptions(deviceMap),
+  };
 }
 
 export function filterMessagesByPeriod(
@@ -519,6 +823,9 @@ export function buildVisitsCsv(visits: VisitRecord[]): string {
     'UTM Campaign',
     'Referência',
     'Sessão',
+    'IP de Origem',
+    'Cidade / Origem',
+    'Navegador',
   ];
 
   const rows = visits.map((v) => {
@@ -544,6 +851,9 @@ export function buildVisitsCsv(visits: VisitRecord[]): string {
       escapeCsvCell(v.utmCampaign),
       escapeCsvCell(v.rawReferrer),
       escapeCsvCell(v.sessionId),
+      escapeCsvCell(v.ipAddress || ''),
+      escapeCsvCell(formatVisitOriginLabel(v)),
+      escapeCsvCell(v.browserId || ''),
     ].join(',');
   });
 

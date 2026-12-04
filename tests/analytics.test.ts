@@ -2,15 +2,34 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateMetrics,
   buildMessagesCsv,
+  buildVisitColumnOptions,
   buildVisitsCsv,
+  countActiveVisitColumnFilters,
+  createDefaultVisitColumnFilters,
   DEFAULT_CONTACT_PUBLIC_CONFIG,
   detectDeviceType,
   filterMessagesByPeriod,
+  filterVisitsByColumns,
   filterVisitsByPeriod,
+  formatVisitCityOnly,
+  formatVisitOriginLabel,
+  formatVisitShortDate,
+  getVisitFilterDimensions,
+  isVisitExcluded,
+  matchesDateColumnRule,
+  matchesMultiSelectRule,
   normalizeTrafficSource,
+  splitVisitsByExclusion,
   type ContactRecord,
   type VisitRecord,
 } from '../src/analytics/metrics';
+import {
+  extractClientIpFromHeaders,
+  extractProxyGeoFromHeaders,
+  formatOriginLocationLabel,
+  isPrivateOrLocalIp,
+  normalizeIpCandidate,
+} from '../src/analytics/originGeo';
 import {
   buildWebhookRequestBody,
   detectWebhookProvider,
@@ -385,3 +404,288 @@ describe('Alert Config & Safe Sentinels', () => {
     expect(JSON.stringify(diag.diagnostics)).not.toContain('secret_token_here');
   });
 });
+
+describe('Origin IP, City Detection & Multi-Account Exclusion', () => {
+  it('normaliza candidatos IPv4/IPv6 e rejeita entradas inválidas', () => {
+    expect(normalizeIpCandidate('::ffff:200.140.10.2')).toBe('200.140.10.2');
+    expect(normalizeIpCandidate('[2001:db8::1]:443')).toBe('2001:db8::1');
+    expect(normalizeIpCandidate('200.140.10.2:1234')).toBe('200.140.10.2');
+    expect(normalizeIpCandidate('fe80::1%eth0')).toBe('fe80::1');
+    expect(normalizeIpCandidate('nao-e-um-ip')).toBe('');
+    expect(normalizeIpCandidate('')).toBe('');
+  });
+
+  it('identifica IPs locais, privados, link-local e de operadora como rede interna', () => {
+    for (const privIp of [
+      '127.0.0.1',
+      '10.0.0.1',
+      '192.168.1.5',
+      '172.16.0.1',
+      '169.254.169.254',
+      '100.64.10.20',
+      '::1',
+      'fc00::1',
+      'fe80::1',
+    ]) {
+      expect(isPrivateOrLocalIp(privIp)).toBe(true);
+    }
+
+    expect(isPrivateOrLocalIp('200.140.10.2')).toBe(false);
+    expect(isPrivateOrLocalIp('177.20.10.5')).toBe(false);
+  });
+
+  it('extrai o primeiro IP público de x-forwarded-for e faz fallback para cabeçalhos ou remoteAddress', () => {
+    expect(
+      extractClientIpFromHeaders(
+        { 'x-forwarded-for': '10.0.0.1, 177.20.10.5, 192.168.0.2' },
+        '127.0.0.1',
+      ),
+    ).toBe('177.20.10.5');
+
+    expect(
+      extractClientIpFromHeaders(
+        { 'x-real-ip': '::ffff:200.140.10.2' },
+        '127.0.0.1',
+      ),
+    ).toBe('200.140.10.2');
+
+    expect(extractClientIpFromHeaders({}, '::ffff:127.0.0.1')).toBe('127.0.0.1');
+  });
+
+  it('lê geolocalização de cabeçalhos de proxy e formata o rótulo de cidade/país', () => {
+    const geo = extractProxyGeoFromHeaders({
+      'x-appengine-city': 'S%C3%A3o%20Paulo',
+      'x-appengine-region': 'SP',
+      'x-appengine-country': 'br',
+    });
+
+    expect(geo).toEqual({
+      city: 'São Paulo',
+      region: 'SP',
+      country: 'BR',
+    });
+    expect(formatOriginLocationLabel(geo.city, geo.region, geo.country, false)).toBe(
+      'São Paulo/SP · BR',
+    );
+    expect(formatOriginLocationLabel('', '', '', true)).toBe('Rede local / interna');
+    expect(formatOriginLocationLabel('', '', '', false)).toBe('Origem não identificada');
+  });
+
+  it('filtra acessos próprios por IP ou navegador independente de conta Google e preserva externos nas métricas e CSV', () => {
+    const now = new Date('2026-12-02T18:00:00');
+    const ownByIp = makeVisit({
+      id: 'v_ip',
+      dayIso: '2026-12-02',
+      sessionId: 's_ip',
+      ipAddress: '177.20.10.5',
+      browserId: 'br_other',
+      originCity: 'Passo Fundo',
+      originRegion: 'RS',
+      originCountry: 'BR',
+    });
+    const ownByBrowser = makeVisit({
+      id: 'v_browser',
+      dayIso: '2026-12-02',
+      sessionId: 's_browser',
+      ipAddress: '177.20.99.88',
+      browserId: 'br_admin_pc',
+      originCity: 'Passo Fundo',
+      originRegion: 'RS',
+      originCountry: 'BR',
+    });
+    const external = makeVisit({
+      id: 'v_ext',
+      dayIso: '2026-12-02',
+      sessionId: 's_ext',
+      profession: 'psicologo',
+      ipAddress: '200.140.10.2',
+      browserId: 'br_cliente_1',
+      originCity: 'Curitiba',
+      originRegion: 'PR',
+      originCountry: 'BR',
+    });
+
+    const exclusions = {
+      excludedIps: ['177.20.10.5'],
+      excludedBrowserIds: ['br_admin_pc'],
+    };
+
+    expect(isVisitExcluded(ownByIp, exclusions)).toBe(true);
+    expect(isVisitExcluded(ownByBrowser, exclusions)).toBe(true);
+    expect(isVisitExcluded(external, exclusions)).toBe(false);
+
+    const { externalVisits, excludedVisits } = splitVisitsByExclusion(
+      [ownByIp, ownByBrowser, external],
+      exclusions,
+    );
+    expect(excludedVisits.map((v) => v.id)).toEqual(['v_ip', 'v_browser']);
+    expect(externalVisits.map((v) => v.id)).toEqual(['v_ext']);
+
+    expect(formatVisitOriginLabel(external)).toBe('Curitiba/PR · BR');
+    expect(formatVisitOriginLabel(makeVisit({ ipAddress: '127.0.0.1' }))).toBe('Rede local');
+    expect(formatVisitOriginLabel(makeVisit({}))).toBe('—');
+
+    const agg = aggregateMetrics(externalVisits, [], '7d', now);
+    expect(agg.totalVisits).toBe(1);
+    expect(agg.uniqueSessions).toBe(1);
+
+    const csv = buildVisitsCsv(externalVisits);
+    expect(csv).toContain('IP de Origem,Cidade / Origem,Navegador');
+    expect(csv).toContain('200.140.10.2');
+    expect(csv).toContain('Curitiba/PR · BR');
+    expect(csv).toContain('br_cliente_1');
+  });
+
+  it('resume datas em dd/mm/aa e extrai apenas o primeiro item (Cidade, Profissão, Dispositivo) nos filtros múltiplos', () => {
+    const d04a = new Date(2026, 11, 4, 10, 22, 0).getTime();
+    const d04b = new Date(2026, 11, 4, 0, 26, 0).getTime();
+    const d03 = new Date(2026, 11, 3, 18, 2, 0).getTime();
+    const d01 = new Date(2026, 11, 1, 9, 15, 0).getTime();
+
+    expect(formatVisitShortDate(d04a)).toBe('04/12/26');
+    expect(formatVisitShortDate(d04b)).toBe('04/12/26');
+    expect(
+      formatVisitCityOnly({
+        originCity: 'Passo Fundo',
+        originRegion: 'RS',
+        originCountry: 'BR',
+        ipAddress: '177.20.10.5',
+      }),
+    ).toBe('Passo Fundo');
+
+    const rows: VisitRecord[] = [
+      makeVisit({
+        id: 'r1',
+        createdAtMs: d04a,
+        dayIso: '2026-12-04',
+        ipAddress: '177.20.10.5',
+        originCity: 'Passo Fundo',
+        originRegion: 'RS',
+        originCountry: 'BR',
+        profession: 'advogado',
+        eventType: 'pageview',
+        deviceType: 'desktop',
+        source: 'direto',
+      }),
+      makeVisit({
+        id: 'r2',
+        createdAtMs: d04b,
+        dayIso: '2026-12-04',
+        ipAddress: '200.140.10.2',
+        originCity: 'Curitiba',
+        originRegion: 'PR',
+        originCountry: 'BR',
+        profession: 'advogado',
+        eventType: 'profession_select',
+        deviceType: 'mobile',
+        source: 'instagram',
+      }),
+      makeVisit({
+        id: 'r3',
+        createdAtMs: d03,
+        dayIso: '2026-12-03',
+        ipAddress: '200.140.99.9',
+        originCity: 'São Paulo',
+        originRegion: 'SP',
+        originCountry: 'BR',
+        profession: 'psicologo',
+        eventType: 'pageview',
+        deviceType: 'mobile',
+        source: 'google',
+      }),
+      makeVisit({
+        id: 'r4',
+        createdAtMs: d01,
+        dayIso: '2026-12-01',
+        ipAddress: '',
+        profession: 'welcome-gate',
+        eventType: 'pageview',
+        deviceType: 'desktop',
+        source: 'direto',
+      }),
+    ];
+
+    // Dimensões puras sem horário, UF/país, evento ou link
+    expect(getVisitFilterDimensions(rows[1])).toMatchObject({
+      dateLabel: '04/12/26',
+      ip: '200.140.10.2',
+      city: 'Curitiba',
+      profession: 'Advogado(a)',
+      device: 'Celular',
+    });
+
+    // Lista de datas resumida em 1 item por dia (sem horário), ordenada da mais recente à mais antiga
+    const options = buildVisitColumnOptions(rows);
+    expect(options.dates).toEqual([
+      { value: '04/12/26', count: 2 },
+      { value: '03/12/26', count: 1 },
+      { value: '01/12/26', count: 1 },
+    ]);
+    expect(options.cities.map((c) => c.value)).toEqual(
+      expect.arrayContaining(['Passo Fundo', 'Curitiba', 'São Paulo', '—']),
+    );
+    expect(options.professions.map((p) => p.value)).toEqual([
+      'Advogado(a)',
+      'Psicólogo(a)',
+      'Tela inicial',
+    ]);
+    expect(options.devices).toEqual([
+      { value: 'Celular', count: 2 },
+      { value: 'Computador', count: 2 },
+    ]);
+
+    // Teste de intervalo de data (inicial e final)
+    expect(
+      matchesDateColumnRule('2026-12-03', '03/12/26', {
+        startDate: '2026-12-02',
+        endDate: '2026-12-04',
+        mode: 'include',
+        selectedDates: [],
+      }),
+    ).toBe(true);
+    expect(
+      matchesDateColumnRule('2026-12-01', '01/12/26', {
+        startDate: '2026-12-02',
+        endDate: '2026-12-04',
+        mode: 'include',
+        selectedDates: [],
+      }),
+    ).toBe(false);
+
+    // Múltipla seleção em Cidade (= incluir Curitiba ou São Paulo) e Profissão (!= Tela inicial)
+    expect(
+      matchesMultiSelectRule('Curitiba', { mode: 'include', selected: ['Curitiba', 'São Paulo'] }),
+    ).toBe(true);
+    expect(
+      matchesMultiSelectRule('Passo Fundo', { mode: 'exclude', selected: ['Passo Fundo', '—'] }),
+    ).toBe(false);
+
+    const multiFilters = createDefaultVisitColumnFilters();
+    multiFilters.date = {
+      startDate: '2026-12-03',
+      endDate: '2026-12-04',
+      mode: 'include',
+      selectedDates: [],
+    };
+    multiFilters.city = { mode: 'include', selected: ['Curitiba', 'São Paulo'] };
+    multiFilters.device = { mode: 'include', selected: ['Celular'] };
+    multiFilters.ip = { mode: 'exclude', selected: ['200.140.99.9'] };
+
+    expect(countActiveVisitColumnFilters(multiFilters)).toBe(4);
+    expect(filterVisitsByColumns(rows, multiFilters).map((r) => r.id)).toEqual(['r2']);
+
+    // Excluir múltiplos IPs/datas com !=
+    const excludeFilters = createDefaultVisitColumnFilters();
+    excludeFilters.date = {
+      startDate: '',
+      endDate: '',
+      mode: 'exclude',
+      selectedDates: ['01/12/26'],
+    };
+    excludeFilters.ip = { mode: 'exclude', selected: ['177.20.10.5'] };
+    expect(filterVisitsByColumns(rows, excludeFilters).map((r) => r.id)).toEqual(['r2', 'r3']);
+  });
+});
+
+
+

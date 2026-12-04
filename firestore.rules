@@ -96,7 +96,12 @@ service cloud.firestore {
           'utmMedium',
           'utmCampaign',
           'rawReferrer',
-          'sessionId'
+          'sessionId',
+          'ipAddress',
+          'originCity',
+          'originRegion',
+          'originCountry',
+          'browserId'
         ]) &&
         data.keys().hasOnly([
           'createdAt',
@@ -108,7 +113,12 @@ service cloud.firestore {
           'utmMedium',
           'utmCampaign',
           'rawReferrer',
-          'sessionId'
+          'sessionId',
+          'ipAddress',
+          'originCity',
+          'originRegion',
+          'originCountry',
+          'browserId'
         ]) &&
         data.createdAt == request.time &&
         data.dayIso is string &&
@@ -130,7 +140,18 @@ service cloud.firestore {
         data.sessionId is string &&
         data.sessionId.size() >= 6 &&
         data.sessionId.size() <= 64 &&
-        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$');
+        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ipAddress is string &&
+        data.ipAddress.size() <= 45 &&
+        data.originCity is string &&
+        data.originCity.size() <= 80 &&
+        data.originRegion is string &&
+        data.originRegion.size() <= 40 &&
+        data.originCountry is string &&
+        data.originCountry.size() <= 16 &&
+        data.browserId is string &&
+        data.browserId.size() <= 64 &&
+        (data.browserId == '' || data.browserId.matches('^[a-zA-Z0-9_\\-]+$'));
     }
 
     function isValidContactMessage(data) {
@@ -980,6 +1001,41 @@ service cloud.firestore {
         );
       allow delete: if isValidThreadToken(shareToken) &&
         (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+
+    function isValidTelemetryFilters(data) {
+      return data.keys().hasAll([
+          'excludedIps',
+          'excludedBrowserIds',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'excludedIps',
+          'excludedBrowserIds',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isValidStrList(data.excludedIps, 30, 45) &&
+        isValidStrList(data.excludedBrowserIds, 30, 64) &&
+        data.updatedBy is string &&
+        data.updatedBy.size() >= 3 &&
+        data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /filtros_telemetria/{filterId} {
+      allow get: if isValidId(filterId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if filterId == 'global' &&
+        isAdmin() &&
+        isValidTelemetryFilters(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if filterId == 'global' &&
+        isAdmin() &&
+        isValidTelemetryFilters(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
   }
 }

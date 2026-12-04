@@ -1,65 +1,107 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  Activity,
   Archive,
   ArrowLeft,
+  Ban,
   BarChart3,
   Bell,
   BellRing,
+  Briefcase,
+  Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Download,
+  Eye,
+  EyeOff,
+  Filter,
+  Globe,
   Inbox,
+  Laptop,
   Layers,
+  Link2,
   LogOut,
   Mail,
+  MapPin,
+  MessageCircle,
   MessageSquare,
   Monitor,
+  MonitorSmartphone,
+  Network,
   Phone,
   RefreshCw,
+  RotateCcw,
   Search,
   Send,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
   Volume2,
+  X,
 } from 'lucide-react';
 import {
   aggregateMetrics,
   BEST_TIME_LABELS,
   buildMessagesCsv,
+  buildVisitColumnOptions,
   buildVisitsCsv,
   CONTACT_CHANNEL_LABELS,
   CONTACT_STATUS_LABELS,
+  countActiveVisitColumnFilters,
+  createDefaultVisitColumnFilters,
   DEFAULT_CONTACT_PUBLIC_CONFIG,
+  DEFAULT_TELEMETRY_EXCLUSIONS,
+  filterVisitsByColumns,
+  filterVisitsByDateColumn,
   filterVisitsByPeriod,
   formatSourceLabel,
+  formatVisitOriginLabel,
+  isVisitExcluded,
   PACKAGE_LABELS,
   PROFESSION_LABELS,
+  splitVisitsByExclusion,
   type AuthorizedAdminRecord,
   type ContactPublicConfig,
   type ContactRecord,
   type ContactStatus,
   type DirectThreadRecord,
+  type MultiSelectFilterMode,
   type PeriodFilter,
+  type TelemetryExclusionConfig,
+  type VisitColumnFilters,
   type VisitRecord,
 } from '../analytics/metrics';
 import {
+  fetchVisitorOriginMeta,
+  getOrCreateBrowserId,
+  isLocalTelemetryPaused,
+  setLocalTelemetryPaused,
+  type ClientOriginMeta,
+} from '../analytics/telemetry';
+import {
   addAuthorizedAdmin,
   deleteContactMessage,
+  deleteVisitRecordsByIds,
   fetchDashboardVisits,
   getCurrentIdToken,
   removeAuthorizedAdmin,
   replyToContactThreadFromAdmin,
   saveContactPublicConfig,
+  saveTelemetryExclusions,
   signOutAdmin,
   subscribeAuthorizedAdmins,
   subscribeContactMessages,
   subscribeContactPublicConfig,
   subscribeDirectThread,
+  subscribeTelemetryExclusions,
   toggleAuthorizedAdminActive,
   updateContactMessage,
 } from '../firebase/client';
@@ -138,6 +180,30 @@ function formatIsoTime(iso: string): string {
   } catch {
     return '—';
   }
+}
+
+function renderSourceIcon(sourceKey: string): React.ReactNode {
+  const key = (sourceKey || '').toLowerCase();
+  if (key === 'google') {
+    return <Search className="w-4 h-4 text-sky-600 dark:text-[#38BDF8] shrink-0" aria-hidden="true" />;
+  }
+  if (key === 'whatsapp') {
+    return (
+      <MessageCircle
+        className="w-4 h-4 text-emerald-600 dark:text-[#10B981] shrink-0"
+        aria-hidden="true"
+      />
+    );
+  }
+  if (key === 'instagram') {
+    return (
+      <Share2 className="w-4 h-4 text-emerald-600 dark:text-[#10B981] shrink-0" aria-hidden="true" />
+    );
+  }
+  if (key === 'facebook' || key === 'linkedin' || key === 'tiktok' || key === 'youtube') {
+    return <Share2 className="w-4 h-4 text-sky-600 dark:text-[#38BDF8] shrink-0" aria-hidden="true" />;
+  }
+  return <Link2 className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" aria-hidden="true" />;
 }
 
 function playNotificationChime(): void {
@@ -222,6 +288,27 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   const [visits, setVisits] = useState<VisitRecord[]>([]);
   const [loadingVisits, setLoadingVisits] = useState<boolean>(true);
   const [visitsError, setVisitsError] = useState<string | null>(null);
+
+  // Origin identification & multi-account self-traffic exclusions
+  const [exclusions, setExclusions] = useState<TelemetryExclusionConfig>(
+    DEFAULT_TELEMETRY_EXCLUSIONS,
+  );
+  const [rulesPendingSync, setRulesPendingSync] = useState(false);
+  const [hideExcludedVisits, setHideExcludedVisits] = useState(true);
+  const [currentOrigin, setCurrentOrigin] = useState<ClientOriginMeta | null>(null);
+  const currentBrowserId = useMemo(() => getOrCreateBrowserId(), []);
+  const [localPaused, setLocalPaused] = useState<boolean>(() => isLocalTelemetryPaused());
+  const [savingExclusions, setSavingExclusions] = useState(false);
+  const [purgingOwnVisits, setPurgingOwnVisits] = useState(false);
+  const [confirmPurgeOwn, setConfirmPurgeOwn] = useState(false);
+  const [exclusionFeedback, setExclusionFeedback] = useState<string | null>(null);
+  const [showAllRecentRows, setShowAllRecentRows] = useState(false);
+  const [columnFilters, setColumnFilters] = useState<VisitColumnFilters>(
+    createDefaultVisitColumnFilters,
+  );
+  const [openFilterMenu, setOpenFilterMenu] = useState<keyof VisitColumnFilters | null>(null);
+  const [filterMenuSearch, setFilterMenuSearch] = useState('');
+  const filterToolbarRef = useRef<HTMLDivElement | null>(null);
 
   const [messages, setMessages] = useState<ContactRecord[]>([]);
   const [loadingMessages, setLoadingMessages] = useState<boolean>(true);
@@ -349,6 +436,9 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   useEffect(() => {
     void loadVisits();
     void loadServerAlertStatus();
+    void fetchVisitorOriginMeta()
+      .then((ctx) => setCurrentOrigin(ctx))
+      .catch(() => {});
   }, [loadVisits, loadServerAlertStatus]);
 
   useEffect(() => {
@@ -422,10 +512,18 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
       });
     });
 
+    const unsubExclusions = subscribeTelemetryExclusions((cfg, meta) => {
+      setExclusions(cfg);
+      if (meta && typeof meta.rulesPending === 'boolean') {
+        setRulesPendingSync(meta.rulesPending);
+      }
+    });
+
     return () => {
       unsubMessages();
       unsubAdmins();
       unsubPublicConfig();
+      unsubExclusions();
     };
   }, [browserAlertEnabled, handleLoadError, soundAlertEnabled]);
 
@@ -454,10 +552,175 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
     return unsub;
   }, [selectedMessage?.threadToken]);
 
-  const metrics = useMemo(
-    () => aggregateMetrics(visits, messages, period),
-    [visits, messages, period],
+  const { externalVisits, excludedVisits } = useMemo(
+    () => splitVisitsByExclusion(visits, exclusions),
+    [visits, exclusions],
   );
+
+  const activeVisits = useMemo(
+    () => (hideExcludedVisits ? externalVisits : visits),
+    [hideExcludedVisits, externalVisits, visits],
+  );
+
+  const metrics = useMemo(
+    () => aggregateMetrics(activeVisits, messages, period),
+    [activeVisits, messages, period],
+  );
+
+  useEffect(() => {
+    if (!openFilterMenu) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        filterToolbarRef.current &&
+        event.target instanceof Node &&
+        !filterToolbarRef.current.contains(event.target)
+      ) {
+        setOpenFilterMenu(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenFilterMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openFilterMenu]);
+
+  const hasCustomDateRange = Boolean(
+    columnFilters.date.startDate.trim() || columnFilters.date.endDate.trim(),
+  );
+
+  const tableBaseVisits = useMemo(
+    () => (hasCustomDateRange ? activeVisits : filterVisitsByPeriod(activeVisits, period)),
+    [activeVisits, period, hasCustomDateRange],
+  );
+
+  const dateFilteredVisits = useMemo(
+    () => filterVisitsByDateColumn(tableBaseVisits, columnFilters.date),
+    [tableBaseVisits, columnFilters.date],
+  );
+
+  const activeColumnFilterCount = useMemo(
+    () => countActiveVisitColumnFilters(columnFilters),
+    [columnFilters],
+  );
+
+  const filteredRecentVisits = useMemo(
+    () => filterVisitsByColumns(tableBaseVisits, columnFilters),
+    [tableBaseVisits, columnFilters],
+  );
+
+  const dateColumnOptions = useMemo(
+    () => buildVisitColumnOptions(tableBaseVisits).dates,
+    [tableBaseVisits],
+  );
+
+  const otherColumnOptions = useMemo(
+    () => buildVisitColumnOptions(dateFilteredVisits),
+    [dateFilteredVisits],
+  );
+
+  const handleToggleFilterPopover = (column: keyof VisitColumnFilters) => {
+    setFilterMenuSearch('');
+    setOpenFilterMenu((prev) => (prev === column ? null : column));
+  };
+
+  const handleUpdateDateBounds = (field: 'startDate' | 'endDate', value: string) => {
+    setColumnFilters((prev) => {
+      const next = { ...prev.date, [field]: value };
+      if (next.startDate && next.endDate && next.startDate > next.endDate) {
+        if (field === 'startDate') next.endDate = value;
+        else next.startDate = value;
+      }
+      return { ...prev, date: next };
+    });
+  };
+
+  const handleToggleDateSelection = (dateLabel: string) => {
+    setColumnFilters((prev) => {
+      const exists = prev.date.selectedDates.includes(dateLabel);
+      return {
+        ...prev,
+        date: {
+          ...prev.date,
+          selectedDates: exists
+            ? prev.date.selectedDates.filter((d) => d !== dateLabel)
+            : [...prev.date.selectedDates, dateLabel],
+        },
+      };
+    });
+  };
+
+  const handleSetDateMode = (mode: MultiSelectFilterMode) => {
+    setColumnFilters((prev) => ({
+      ...prev,
+      date: { ...prev.date, mode },
+    }));
+  };
+
+  const handleToggleMultiSelectValue = (
+    column: 'ip' | 'city' | 'profession' | 'device',
+    value: string,
+  ) => {
+    setColumnFilters((prev) => {
+      const current = prev[column];
+      const exists = current.selected.includes(value);
+      return {
+        ...prev,
+        [column]: {
+          ...current,
+          selected: exists
+            ? current.selected.filter((item) => item !== value)
+            : [...current.selected, value],
+        },
+      };
+    });
+  };
+
+  const handleSetMultiSelectMode = (
+    column: 'ip' | 'city' | 'profession' | 'device',
+    mode: MultiSelectFilterMode,
+  ) => {
+    setColumnFilters((prev) => ({
+      ...prev,
+      [column]: {
+        ...prev[column],
+        mode,
+      },
+    }));
+  };
+
+  const handleSelectAllMultiValues = (
+    column: 'ip' | 'city' | 'profession' | 'device',
+    values: string[],
+  ) => {
+    setColumnFilters((prev) => ({
+      ...prev,
+      [column]: {
+        ...prev[column],
+        selected: Array.from(new Set([...prev[column].selected, ...values])),
+      },
+    }));
+  };
+
+  const handleClearSingleColumnFilter = (column: keyof VisitColumnFilters) => {
+    const defaults = createDefaultVisitColumnFilters();
+    setColumnFilters((prev) => ({
+      ...prev,
+      [column]: defaults[column],
+    }));
+  };
+
+  const handleResetColumnFilters = () => {
+    setColumnFilters(createDefaultVisitColumnFilters());
+    setOpenFilterMenu(null);
+    setFilterMenuSearch('');
+  };
 
   const filteredMessages = useMemo(() => {
     const q = msgSearch.trim().toLowerCase();
@@ -476,12 +739,107 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   }, [messages, msgSearch, msgFilter]);
 
   const handleExportVisitsCsv = () => {
-    const filtered = filterVisitsByPeriod(visits, period);
-    const csv = buildVisitsCsv(filtered);
+    const csv = buildVisitsCsv(filteredRecentVisits);
     downloadCsvFile(
       `relatorio-acessos-${period}-${new Date().toISOString().slice(0, 10)}.csv`,
       csv,
     );
+  };
+
+  const applyExclusionUpdate = async (
+    nextIps: string[],
+    nextBrowsers: string[],
+    successText: string,
+  ) => {
+    setSavingExclusions(true);
+    setExclusionFeedback(null);
+    setConfirmPurgeOwn(false);
+    try {
+      const res = await saveTelemetryExclusions({
+        excludedIps: nextIps,
+        excludedBrowserIds: nextBrowsers,
+      });
+      setExclusions((prev) => ({
+        ...prev,
+        excludedIps: Array.from(new Set(nextIps)),
+        excludedBrowserIds: Array.from(new Set(nextBrowsers)),
+      }));
+      setRulesPendingSync(res.rulesPending);
+      setExclusionFeedback(
+        res.syncedToFirestore
+          ? successText
+          : `${successText} (salvo neste navegador; publique o firestore.rules atualizado para sincronizar entre contas Google).`,
+      );
+    } catch (err) {
+      setExclusionFeedback(
+        formatAdminFirestoreError(err, 'Não foi possível salvar os filtros de exclusão.'),
+      );
+    } finally {
+      setSavingExclusions(false);
+    }
+  };
+
+  const handleToggleExcludedIp = (ip: string) => {
+    const clean = ip.trim();
+    if (!clean) return;
+    const exists = exclusions.excludedIps.includes(clean);
+    const nextIps = exists
+      ? exclusions.excludedIps.filter((item) => item !== clean)
+      : [...exclusions.excludedIps, clean];
+    void applyExclusionUpdate(
+      nextIps,
+      exclusions.excludedBrowserIds,
+      exists ? `IP ${clean} restaurado nos relatórios.` : `IP ${clean} ignorado nos relatórios.`,
+    );
+  };
+
+  const handleToggleExcludedBrowser = (browserId: string) => {
+    const clean = browserId.trim();
+    if (!clean) return;
+    const exists = exclusions.excludedBrowserIds.includes(clean);
+    const nextBrowsers = exists
+      ? exclusions.excludedBrowserIds.filter((item) => item !== clean)
+      : [...exclusions.excludedBrowserIds, clean];
+    void applyExclusionUpdate(
+      exclusions.excludedIps,
+      nextBrowsers,
+      exists
+        ? 'Este navegador voltou a ser contabilizado nas métricas.'
+        : 'Este navegador/computador foi marcado como tráfego próprio.',
+    );
+  };
+
+  const handleToggleLocalPaused = () => {
+    const next = !localPaused;
+    setLocalTelemetryPaused(next);
+    setLocalPaused(next);
+    setExclusionFeedback(
+      next
+        ? 'Novos acessos deste navegador não serão mais enviados ao banco.'
+        : 'Contagem de novos acessos reativada neste navegador.',
+    );
+  };
+
+  const handlePurgeExcludedVisits = async () => {
+    if (excludedVisits.length === 0) return;
+    setPurgingOwnVisits(true);
+    setExclusionFeedback(null);
+    try {
+      const idsToDelete = excludedVisits.map((v) => v.id);
+      const removed = await deleteVisitRecordsByIds(idsToDelete);
+      const deletedSet = new Set(idsToDelete);
+      setVisits((prev) => prev.filter((v) => !deletedSet.has(v.id)));
+      setConfirmPurgeOwn(false);
+      setExclusionFeedback(
+        `${removed} registro(s) de acessos próprios foram removidos definitivamente do histórico.`,
+      );
+    } catch (err) {
+      setExclusionFeedback(
+        formatAdminFirestoreError(err, 'Não foi possível excluir os acessos ignorados.'),
+      );
+    } finally {
+      setPurgingOwnVisits(false);
+    }
   };
 
   const handleExportMessagesCsv = () => {
@@ -741,168 +1099,171 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
     : [];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100">
-      <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Voltar ao site</span>
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
-                Painel Administrativo
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {user.email}
-              </p>
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-[#F1F5F9]">
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-sm">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Voltar ao site</span>
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-[22px] leading-tight font-bold tracking-tight truncate">
+                  Painel Administrativo
+                </h1>
+                <p className="text-xs sm:text-[13px] text-slate-500 dark:text-[#94A3B8] truncate">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div
+                className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
+                role="group"
+                aria-label="Filtrar período"
+              >
+                {periodLabels.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setPeriod(item.key)}
+                    aria-pressed={period === item.key}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      period === item.key
+                        ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-800 shadow-xs'
+                        : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportVisitsCsv}
+                disabled={loadingVisits || visits.length === 0}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Exportar Acessos CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void loadVisits();
+                  void loadServerAlertStatus();
+                }}
+                aria-label="Atualizar dados"
+                title="Atualizar dados"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${loadingVisits ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void signOutAdmin()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <span>Sair</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div
-              className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800"
-              role="group"
-              aria-label="Filtrar período"
-            >
-              {periodLabels.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setPeriod(item.key)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                    period === item.key
-                      ? 'bg-white dark:bg-[#1A2540] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
+          <nav
+            className="flex items-center gap-6 border-t border-slate-200/80 dark:border-slate-800 overflow-x-auto"
+            aria-label="Seções do painel administrativo"
+          >
             <button
               type="button"
-              onClick={handleExportVisitsCsv}
-              disabled={loadingVisits || visits.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setActiveTab('overview')}
+              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'overview'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Exportar Acessos CSV</span>
+              <BarChart3 className="w-4 h-4" aria-hidden="true" />
+              <span>Visão Geral</span>
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                void loadVisits();
-                void loadServerAlertStatus();
-              }}
-              aria-label="Atualizar dados"
-              title="Atualizar dados"
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              onClick={() => setActiveTab('projects')}
+              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'projects'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <RefreshCw
-                className={`w-4 h-4 ${loadingVisits ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
+              <Layers className="w-4 h-4" aria-hidden="true" />
+              <span>Projetos &amp; Simulação</span>
             </button>
 
             <button
               type="button"
-              onClick={() => void signOutAdmin()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setActiveTab('messages')}
+              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'messages'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Sair</span>
+              <Inbox className="w-4 h-4" aria-hidden="true" />
+              <span>
+                Atendimentos
+                {metrics.unreadMessagesCount > 0
+                  ? ` (${metrics.unreadMessagesCount} pendente${metrics.unreadMessagesCount > 1 ? 's' : ''})`
+                  : ''}
+              </span>
             </button>
-          </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('alerts')}
+              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'alerts'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Bell className="w-4 h-4" aria-hidden="true" />
+              <span>Alertas e Atendimento</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('admins')}
+              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'admins'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Users className="w-4 h-4" aria-hidden="true" />
+              <span>E-mails Autorizados</span>
+            </button>
+          </nav>
         </div>
-
-        <nav
-          className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center gap-6 border-t border-slate-200/80 dark:border-slate-800 overflow-x-auto"
-          aria-label="Seções do painel administrativo"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTab('overview')}
-            className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'overview'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" aria-hidden="true" />
-            <span>Visão Geral</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('projects')}
-            className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'projects'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Layers className="w-4 h-4" aria-hidden="true" />
-            <span>Projetos &amp; Simulação</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('messages')}
-            className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'messages'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Inbox className="w-4 h-4" aria-hidden="true" />
-            <span>
-              Atendimentos
-              {metrics.unreadMessagesCount > 0
-                ? ` (${metrics.unreadMessagesCount} pendente${metrics.unreadMessagesCount > 1 ? 's' : ''})`
-                : ''}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('alerts')}
-            className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'alerts'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Bell className="w-4 h-4" aria-hidden="true" />
-            <span>Alertas e Atendimento</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('admins')}
-            className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'admins'
-                ? 'border-slate-900 text-slate-900 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Users className="w-4 h-4" aria-hidden="true" />
-            <span>E-mails Autorizados</span>
-          </button>
-        </nav>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {liveIncomingBanner && (
           <div className="rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <BellRing className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              <BellRing className="w-5 h-5 text-emerald-700 dark:text-[#10B981] shrink-0" aria-hidden="true" />
               <div className="text-sm">
                 <p className="font-bold">
                   Novo contato recebido ({liveIncomingBanner.protocol})
@@ -920,7 +1281,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                   setSelectedMsgId(liveIncomingBanner.id);
                   setLiveIncomingBanner(null);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] cursor-pointer"
               >
                 Abrir conversa
               </button>
@@ -942,182 +1303,456 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
         )}
 
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="flex flex-col gap-6">
             {visitsError && (
               <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300">
                 {visitsError}
               </div>
             )}
 
-            {/* KPI Row */}
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Indicadores principais">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Total de visitas
-                </p>
-                <p className="mt-2 text-3xl font-bold tabular-nums">
-                  {loadingVisits ? '—' : metrics.totalVisits}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {metrics.uniqueSessions} sessões únicas no período
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Visitas hoje
-                </p>
-                <p className="mt-2 text-3xl font-bold tabular-nums">
-                  {loadingVisits ? '—' : metrics.visitsToday}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Aberturas e trocas registradas hoje
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Celular vs. Computador
-                </p>
-                <p className="mt-2 text-3xl font-bold tabular-nums">
-                  {loadingVisits ? '—' : `${metrics.mobilePct}%`}
-                  <span className="text-base font-semibold text-slate-400 dark:text-slate-500 ml-1.5">
-                    celular
+            {/* Bloco A — Self-traffic Identification & Multi-Account Exclusion Controls */}
+            <section
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-4 sm:p-5 flex flex-col gap-3"
+              aria-label="Identificação de origem e filtro de acessos próprios"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-[#94A3B8]">
+                    <ShieldCheck
+                      className="w-4 h-4 text-emerald-600 dark:text-[#10B981] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="text-slate-900 dark:text-[#F1F5F9] font-bold">
+                      Origem dos acessos &amp; filtro do seu computador:
+                    </span>
                   </span>
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {metrics.mobileCount} celular · {metrics.desktopCount} computador
-                </p>
-              </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Contatos e conversão
-                </p>
-                <p className="mt-2 text-3xl font-bold tabular-nums">
-                  {loadingMessages ? '—' : `${metrics.conversionRatePct}%`}
-                  <span className="text-base font-semibold text-slate-400 dark:text-slate-500 ml-1.5">
-                    ({metrics.periodMessagesCount})
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-[#F1F5F9] tabular-nums">
+                    <span>
+                      Seu IP atual: {currentOrigin?.ipAddress || 'Detectando...'}
+                      {currentOrigin?.originLabel ? ` · ${currentOrigin.originLabel}` : ''}
+                    </span>
                   </span>
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {metrics.unreadMessagesCount} aguardando retorno · {messages.length} total
-                </p>
-              </div>
-            </section>
 
-            {/* Daily Visits Chart */}
-            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
-                <div>
-                  <h2 className="text-base font-bold">Visitas por dia</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Volume diário no recorte selecionado
-                  </p>
+                  {currentBrowserId && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-[#94A3B8] tabular-nums">
+                      <Laptop className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
+                      <span>Navegador: {currentBrowserId}</span>
+                    </span>
+                  )}
+
+                  {excludedVisits.length > 0 && (
+                    <span
+                      role="status"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 dark:bg-[#472A00] dark:text-[#FFDDB8] text-[11px] font-semibold tabular-nums"
+                    >
+                      {excludedVisits.length} acesso(s) próprio(s) identificado(s)
+                    </span>
+                  )}
                 </div>
-                {hoveredDay && (
-                  <p className="text-xs font-semibold tabular-nums text-slate-700 dark:text-emerald-400">
-                    {hoveredDay}
-                  </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {currentOrigin?.ipAddress && (
+                    <button
+                      type="button"
+                      disabled={savingExclusions}
+                      onClick={() => handleToggleExcludedIp(currentOrigin.ipAddress)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                        exclusions.excludedIps.includes(currentOrigin.ipAddress)
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#10B981] dark:text-[#002113] dark:border-[#10B981]'
+                          : 'bg-slate-100 dark:bg-[#1A2540] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {exclusions.excludedIps.includes(currentOrigin.ipAddress) ? (
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {exclusions.excludedIps.includes(currentOrigin.ipAddress)
+                          ? 'Meu IP ignorado'
+                          : 'Ignorar meu IP atual'}
+                      </span>
+                    </button>
+                  )}
+
+                  {currentBrowserId && (
+                    <button
+                      type="button"
+                      disabled={savingExclusions}
+                      onClick={() => handleToggleExcludedBrowser(currentBrowserId)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                        exclusions.excludedBrowserIds.includes(currentBrowserId)
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#10B981] dark:text-[#002113] dark:border-[#10B981]'
+                          : 'bg-slate-100 dark:bg-[#1A2540] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {exclusions.excludedBrowserIds.includes(currentBrowserId) ? (
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Laptop className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {exclusions.excludedBrowserIds.includes(currentBrowserId)
+                          ? 'Computador ignorado'
+                          : 'Ignorar este computador'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleToggleLocalPaused}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                      localPaused
+                        ? 'border-amber-400/70 bg-amber-100 text-amber-900 dark:border-[#F59E0B]/40 dark:bg-[#472A00] dark:text-[#FFDDB8]'
+                        : 'bg-slate-100 dark:bg-[#1A2540] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span>
+                      {localPaused
+                        ? 'Envio pausado neste navegador'
+                        : 'Não enviar novos acessos daqui'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                O filtro identifica pelo <strong>IP de origem</strong> e pelo <strong>identificador deste navegador</strong>, funcionando mesmo quando você alterna entre várias contas Google ou usa aba anônima.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={hideExcludedVisits}
+                    onClick={() => setHideExcludedVisits((prev) => !prev)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer tabular-nums ${
+                      hideExcludedVisits
+                        ? 'bg-amber-100 text-amber-900 dark:bg-[#472A00] dark:text-[#FFDDB8] hover:opacity-90'
+                        : 'bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {hideExcludedVisits ? (
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {hideExcludedVisits
+                        ? `Ocultando próprios (${excludedVisits.length})`
+                        : 'Mostrando todos os acessos'}
+                    </span>
+                  </button>
+
+                  {exclusions.excludedIps.map((ip) => (
+                    <button
+                      key={`ex-ip-${ip}`}
+                      type="button"
+                      onClick={() => handleToggleExcludedIp(ip)}
+                      title="Clique para remover este IP da lista de ignorados"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-[#F1F5F9] hover:border-red-400 tabular-nums cursor-pointer"
+                    >
+                      <span>IP {ip}</span>
+                      <X className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8]" aria-hidden="true" />
+                    </button>
+                  ))}
+
+                  {exclusions.excludedBrowserIds.map((bid) => (
+                    <button
+                      key={`ex-brw-${bid}`}
+                      type="button"
+                      onClick={() => handleToggleExcludedBrowser(bid)}
+                      title="Clique para voltar a contabilizar este navegador"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-[#F1F5F9] hover:border-red-400 tabular-nums cursor-pointer"
+                    >
+                      <span>Navegador {bid}</span>
+                      <X className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8]" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+
+                {excludedVisits.length > 0 && !confirmPurgeOwn && (
+                  <button
+                    type="button"
+                    disabled={purgingOwnVisits}
+                    onClick={() => setConfirmPurgeOwn(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Limpar {excludedVisits.length} próprio(s)</span>
+                  </button>
+                )}
+
+                {confirmPurgeOwn && (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={purgingOwnVisits}
+                      onClick={() => void handlePurgeExcludedVisits()}
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 cursor-pointer disabled:opacity-50"
+                    >
+                      {purgingOwnVisits
+                        ? 'Excluindo...'
+                        : `Confirmar exclusão (${excludedVisits.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={purgingOwnVisits}
+                      onClick={() => setConfirmPurgeOwn(false)}
+                      className="px-2 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
                 )}
               </div>
 
-              {loadingVisits ? (
-                <div className="h-48 rounded-lg bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
-              ) : metrics.dailySeries.length === 0 ? (
-                <div className="h-44 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-                  Ainda não há visitas registradas neste período.
-                </div>
-              ) : (
-                <div className="overflow-x-auto pb-2">
-                  <div
-                    className="min-w-[480px] h-48 flex items-end gap-1.5 sm:gap-2 pt-6 border-b border-slate-200 dark:border-slate-800"
-                    role="img"
-                    aria-label="Gráfico de barras de visitas por dia"
-                  >
-                    {metrics.dailySeries.map((day) => {
-                      const heightPct =
-                        day.count > 0 ? Math.max(8, Math.round((day.count / maxDailyCount) * 100)) : 2;
-                      return (
-                        <div
-                          key={day.dayIso}
-                          onMouseEnter={() =>
-                            setHoveredDay(
-                              `${day.label} (${day.dayIso}): ${day.count} visita${day.count === 1 ? '' : 's'}`,
-                            )
-                          }
-                          onMouseLeave={() => setHoveredDay(null)}
-                          className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5 group"
-                        >
-                          <span className="text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white">
-                            {day.count > 0 ? day.count : ''}
-                          </span>
-                          <div
-                            style={{ height: `${heightPct}%` }}
-                            className={`w-full max-w-[28px] rounded-t-md transition-all ${
-                              day.count > 0
-                                ? 'bg-slate-900 dark:bg-emerald-500 group-hover:opacity-85'
-                                : 'bg-slate-200 dark:bg-slate-800'
-                            }`}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="min-w-[480px] flex items-center gap-1.5 sm:gap-2 pt-2">
-                    {metrics.dailySeries.map((day, idx) => {
-                      const showLabel =
-                        metrics.dailySeries.length <= 10 ||
-                        idx === 0 ||
-                        idx === metrics.dailySeries.length - 1 ||
-                        idx % 5 === 0;
-                      return (
-                        <span
-                          key={day.dayIso}
-                          className="flex-1 text-center text-[11px] tabular-nums text-slate-500 dark:text-slate-400"
-                        >
-                          {showLabel ? day.label : ''}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
+              {exclusionFeedback && (
+                <p className="text-xs font-medium text-emerald-700 dark:text-[#10B981]">
+                  {exclusionFeedback}
+                </p>
+              )}
+
+              {rulesPendingSync && (
+                <p className="text-xs text-amber-800 dark:text-[#FFDDB8] bg-amber-50 dark:bg-[#472A00]/40 border border-amber-200 dark:border-[#F59E0B]/30 rounded-lg px-3 py-2">
+                  Aviso: as regras publicadas no Console do Firebase ainda não liberaram os novos campos de IP/cidade e filtros compartilhados. Publique o arquivo <code className="font-mono">firestore.rules</code> atualizado no Firebase para gravar IP/origem nos novos acessos e sincronizar filtros entre todas as suas contas Google.
+                </p>
               )}
             </section>
 
-            {/* Professions Ranking + Devices & Sources */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6">
-                <div className="mb-4">
-                  <h2 className="text-base font-bold">Profissões mais acessadas</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Comparativo entre as 8 áreas da demonstração
+            {/* Bloco B — KPI Row */}
+            <section
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
+              aria-label="Indicadores principais"
+            >
+              <article className="h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <header className="flex items-start justify-between gap-2">
+                  <h2 className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+                    Total de visitas
+                  </h2>
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1A2540] text-emerald-600 dark:text-[#10B981] shrink-0">
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </header>
+                <div className="flex flex-col gap-1">
+                  <p className="text-3xl sm:text-[34px] font-bold leading-tight tracking-tight tabular-nums">
+                    {loadingVisits ? '—' : metrics.totalVisits}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                    {metrics.uniqueSessions} sessões únicas no período
                   </p>
                 </div>
+              </article>
+
+              <article className="h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <header className="flex items-start justify-between gap-2">
+                  <h2 className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+                    Visitas hoje
+                  </h2>
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1A2540] text-emerald-600 dark:text-[#10B981] shrink-0">
+                    <Activity className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </header>
+                <div className="flex flex-col gap-1">
+                  <p className="text-3xl sm:text-[34px] font-bold leading-tight tracking-tight tabular-nums">
+                    {loadingVisits ? '—' : metrics.visitsToday}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                    Aberturas e trocas registradas hoje
+                  </p>
+                </div>
+              </article>
+
+              <article className="h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <header className="flex items-start justify-between gap-2">
+                  <h2 className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+                    Celular vs. Computador
+                  </h2>
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1A2540] text-sky-600 dark:text-[#38BDF8] shrink-0">
+                    <Smartphone className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </header>
+                <div className="flex flex-col gap-1">
+                  <p className="text-3xl sm:text-[34px] font-bold leading-tight tracking-tight tabular-nums">
+                    {loadingVisits ? '—' : `${metrics.mobilePct}%`}
+                    <span className="text-sm font-semibold text-slate-400 dark:text-slate-500 ml-1.5">
+                      celular
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                    {metrics.mobileCount} celular · {metrics.desktopCount} computador
+                  </p>
+                </div>
+              </article>
+
+              <article className="h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <header className="flex items-start justify-between gap-2">
+                  <h2 className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+                    Contatos e conversão
+                  </h2>
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1A2540] text-emerald-600 dark:text-[#10B981] shrink-0">
+                    <UserCheck className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </header>
+                <div className="flex flex-col gap-1">
+                  <p className="text-3xl sm:text-[34px] font-bold leading-tight tracking-tight text-emerald-700 dark:text-[#10B981] tabular-nums">
+                    {loadingMessages ? '—' : `${metrics.conversionRatePct}%`}
+                    <span className="text-sm font-semibold text-slate-400 dark:text-slate-500 ml-1.5">
+                      ({metrics.periodMessagesCount})
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                    {metrics.unreadMessagesCount} aguardando retorno · {messages.length} total
+                  </p>
+                </div>
+              </article>
+            </section>
+
+            {/* Bloco C — Analytics Bento Grid */}
+            <section
+              aria-label="Análise de tráfego e interesse"
+              className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6"
+            >
+              {/* Daily Visits Chart */}
+              <article className="lg:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col gap-4">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                      Visitas por dia
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                      {period === 'today'
+                        ? 'Acessos válidos registrados hoje'
+                        : period === '7d'
+                          ? 'Acessos válidos nos últimos 7 dias'
+                          : period === '30d'
+                            ? 'Acessos válidos nos últimos 30 dias'
+                            : 'Acessos válidos em todo o período'}
+                      {!hideExcludedVisits && excludedVisits.length > 0
+                        ? ' (incluindo próprios)'
+                        : ''}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    {hoveredDay && (
+                      <p className="text-xs font-semibold tabular-nums text-emerald-700 dark:text-[#10B981]">
+                        {hoveredDay}
+                      </p>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#94A3B8] tabular-nums">
+                      <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 dark:bg-[#10B981]" />
+                      <span>Visitas totais</span>
+                    </span>
+                  </div>
+                </header>
+
+                {loadingVisits ? (
+                  <div className="h-48 rounded-lg bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
+                ) : metrics.dailySeries.length === 0 ? (
+                  <div className="h-44 flex items-center justify-center text-sm text-slate-500 dark:text-[#94A3B8]">
+                    Ainda não há visitas registradas neste período.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto pb-1">
+                    <div
+                      className="min-w-[480px] h-52 flex items-end gap-1.5 sm:gap-2 pt-8 border-b border-slate-200 dark:border-slate-800"
+                      role="img"
+                      aria-label="Gráfico de barras de visitas por dia"
+                    >
+                      {metrics.dailySeries.map((day) => {
+                        const heightPct =
+                          day.count > 0
+                            ? Math.max(8, Math.round((day.count / maxDailyCount) * 100))
+                            : 2;
+                        return (
+                          <div
+                            key={day.dayIso}
+                            onMouseEnter={() =>
+                              setHoveredDay(
+                                `${day.label} (${day.dayIso}): ${day.count} visita${day.count === 1 ? '' : 's'}`,
+                              )
+                            }
+                            onMouseLeave={() => setHoveredDay(null)}
+                            className="group relative flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5"
+                          >
+                            {day.count > 0 && (
+                              <div className="hidden group-hover:flex absolute -top-7 z-10 px-2 py-1 rounded-md bg-slate-900 text-white dark:bg-[#1A2540] dark:text-[#F1F5F9] border border-slate-700/60 dark:border-slate-700 text-[11px] font-medium whitespace-nowrap tabular-nums shadow-md pointer-events-none">
+                                {day.label} · {day.count} visita{day.count === 1 ? '' : 's'}
+                              </div>
+                            )}
+                            <span className="text-[11px] font-semibold tabular-nums text-slate-500 dark:text-[#94A3B8] group-hover:text-slate-900 dark:group-hover:text-white">
+                              {day.count > 0 ? day.count : ''}
+                            </span>
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              className={`w-full max-w-[40px] rounded-t-md transition-all ${
+                                day.count > 0
+                                  ? 'bg-emerald-600 dark:bg-[#10B981] group-hover:opacity-85'
+                                  : 'bg-slate-200 dark:bg-slate-800'
+                              }`}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="min-w-[480px] flex items-center gap-1.5 sm:gap-2 pt-2">
+                      {metrics.dailySeries.map((day, idx) => {
+                        const showLabel =
+                          metrics.dailySeries.length <= 10 ||
+                          idx === 0 ||
+                          idx === metrics.dailySeries.length - 1 ||
+                          idx % 5 === 0;
+                        return (
+                          <span
+                            key={day.dayIso}
+                            className="flex-1 text-center text-[11px] tabular-nums text-slate-500 dark:text-[#94A3B8]"
+                          >
+                            {showLabel ? day.label : ''}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </article>
+
+              {/* Professions Ranking */}
+              <article className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col gap-4">
+                <header>
+                  <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                    Profissões mais acessadas
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                    Comparativo entre as 8 áreas da demonstração
+                  </p>
+                </header>
 
                 {metrics.professionStats.every((p) => p.count === 0) ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
+                  <p className="text-sm text-slate-500 dark:text-[#94A3B8] py-8 text-center">
                     Nenhuma profissão selecionada ainda neste período.
                   </p>
                 ) : (
-                  <div className="space-y-3.5">
+                  <div className="flex flex-col gap-3">
                     {metrics.professionStats.map((prof) => {
                       const widthPct =
                         prof.count > 0
                           ? Math.max(4, Math.round((prof.count / maxProfessionCount) * 100))
                           : 0;
                       return (
-                        <div key={prof.key} className="space-y-1.5">
+                        <div key={prof.key} className="flex flex-col gap-1.5">
                           <div className="flex items-center justify-between text-sm">
-                            <span className="font-semibold truncate pr-2">{prof.label}</span>
-                            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                              {prof.count} · {prof.percentage}%
+                            <span className="font-medium truncate pr-2">{prof.label}</span>
+                            <span className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums shrink-0">
+                              {prof.count} ({prof.percentage}%)
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-slate-100 dark:bg-[#0B1120] overflow-hidden">
+                          <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#0F172A] overflow-hidden">
                             <div
                               style={{ width: `${widthPct}%` }}
-                              className="h-full rounded-full bg-slate-900 dark:bg-emerald-500 transition-all"
+                              className="h-full rounded-full bg-slate-900 dark:bg-[#10B981] transition-all"
                             />
                           </div>
                         </div>
@@ -1125,61 +1760,86 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                     })}
                   </div>
                 )}
-              </section>
+              </article>
 
-              <div className="space-y-6">
-                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6">
-                  <h2 className="text-base font-bold mb-4">Dispositivos utilizados</h2>
-                  <div className="space-y-4">
-                    <div className="h-3 rounded-full bg-slate-100 dark:bg-[#0B1120] overflow-hidden flex">
-                      <div
-                        style={{ width: `${metrics.mobilePct}%` }}
-                        className="h-full bg-slate-900 dark:bg-emerald-500"
-                      />
-                      <div
-                        style={{ width: `${metrics.desktopPct}%` }}
-                        className="h-full bg-slate-400 dark:bg-sky-400"
-                      />
+              {/* Devices & Sources Stack */}
+              <div className="flex flex-col gap-4 sm:gap-6">
+                <article className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col gap-4">
+                  <header>
+                    <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                      Dispositivos utilizados
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                      Proporção entre acessos móveis e computador
+                    </p>
+                  </header>
+
+                  <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-[#0F172A] overflow-hidden flex">
+                    <div
+                      style={{ width: `${metrics.mobilePct}%` }}
+                      className="h-full bg-emerald-600 dark:bg-[#10B981]"
+                      title={`Celular ${metrics.mobilePct}%`}
+                    />
+                    <div
+                      style={{ width: `${metrics.desktopPct}%` }}
+                      className="h-full bg-sky-500 dark:bg-[#38BDF8]"
+                      title={`Computador ${metrics.desktopPct}%`}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-lg bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE] shrink-0">
+                          <Smartphone className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <p className="text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                            Celular
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                            {metrics.mobileCount} acessos
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-sm font-semibold text-emerald-700 dark:text-[#10B981] tabular-nums">
+                        {metrics.mobilePct}%
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200/70 dark:border-slate-800">
-                        <Smartphone className="w-5 h-5 text-slate-900 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+
+                    <div className="rounded-lg bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-100 text-sky-800 dark:bg-[#00354A] dark:text-[#C4E7FF] shrink-0">
+                          <Monitor className="w-4 h-4" aria-hidden="true" />
+                        </span>
                         <div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">Celular</p>
-                          <p className="text-lg font-bold tabular-nums">
-                            {metrics.mobileCount}{' '}
-                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                              ({metrics.mobilePct}%)
-                            </span>
+                          <p className="text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                            Computador
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                            {metrics.desktopCount} acessos
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-[#0B1120] border border-slate-200/70 dark:border-slate-800">
-                        <Monitor className="w-5 h-5 text-slate-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
-                        <div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">Computador</p>
-                          <p className="text-lg font-bold tabular-nums">
-                            {metrics.desktopCount}{' '}
-                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                              ({metrics.desktopPct}%)
-                            </span>
-                          </p>
-                        </div>
-                      </div>
+                      <span className="text-sm font-semibold text-sky-700 dark:text-[#38BDF8] tabular-nums">
+                        {metrics.desktopPct}%
+                      </span>
                     </div>
                   </div>
-                </section>
+                </article>
 
-                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6">
-                  <div className="mb-4">
-                    <h2 className="text-base font-bold">Origem do link</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                <article className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col gap-4 flex-1">
+                  <header>
+                    <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                      Origem do link
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                       Capturada antes da limpeza automática da URL
                     </p>
-                  </div>
+                  </header>
 
                   {metrics.sourceStats.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
+                    <p className="text-sm text-slate-500 dark:text-[#94A3B8] py-4 text-center">
                       Nenhuma origem registrada neste período.
                     </p>
                   ) : (
@@ -1187,59 +1847,682 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                       {metrics.sourceStats.map((src) => (
                         <div
                           key={src.key}
-                          className="py-2.5 flex items-center justify-between text-sm"
+                          className="py-2.5 flex items-center justify-between gap-2 text-sm"
                         >
-                          <span className="font-medium">{src.label}</span>
-                          <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300">
-                            {src.count} · {src.percentage}%
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {renderSourceIcon(src.key)}
+                            <span className="font-medium truncate">{src.label}</span>
+                          </div>
+                          <span className="text-xs font-medium tabular-nums text-slate-500 dark:text-[#94A3B8] shrink-0">
+                            {src.count} ({src.percentage}%)
                           </span>
                         </div>
                       ))}
                     </div>
                   )}
-                </section>
+                </article>
               </div>
-            </div>
 
-            {/* Funnel / Conversion by Profession */}
-            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="text-base font-bold">Interesse por profissão (visitas vs. contatos)</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+              {/* Funnel / Conversion by Profession */}
+              <article className="lg:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col gap-4">
+                <header>
+                  <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                    Interesse por profissão (visitas vs. contatos)
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                     Quais áreas geram mais pedidos de orçamento pelo atendimento direto no período
                   </p>
-                </div>
-              </div>
+                </header>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                    <tr>
-                      <th className="py-2 pr-4 font-semibold">Profissão</th>
-                      <th className="py-2 px-3 font-semibold text-right">Acessos</th>
-                      <th className="py-2 px-3 font-semibold text-right">Contatos</th>
-                      <th className="py-2 pl-3 font-semibold text-right">Taxa</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-                    {metrics.conversionByProfession.map((row) => (
-                      <tr key={row.key}>
-                        <td className="py-2.5 pr-4 font-medium">{row.label}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-slate-600 dark:text-slate-300">
-                          {row.visits}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums font-semibold">
-                          {row.contacts}
-                        </td>
-                        <td className="py-2.5 pl-3 text-right tabular-nums text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                          {row.ratePct}%
-                        </td>
+                <div className="w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F172A]">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] text-xs text-slate-500 dark:text-[#94A3B8]">
+                        <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                          Profissão
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 font-semibold text-right whitespace-nowrap">
+                          Acessos
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 font-semibold text-right whitespace-nowrap">
+                          Contatos
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 font-semibold text-right whitespace-nowrap">
+                          Taxa %
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                      {metrics.conversionByProfession.map((row) => (
+                        <tr
+                          key={row.key}
+                          className="hover:bg-slate-100/80 dark:hover:bg-[#1A2540] transition-colors"
+                        >
+                          <td className="px-4 py-2.5 font-medium">{row.label}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                            {row.visits}
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums font-semibold">
+                            {row.contacts}
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-xs font-semibold text-emerald-700 dark:text-[#10B981]">
+                            {row.ratePct}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+            </section>
+
+            {/* Bloco D — Detailed Access Log with Origin IP, City & Multi-Select Column Filters */}
+            <section
+              aria-label="Registro detalhado de acessos"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 flex flex-col gap-4"
+            >
+              <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+                      Registro detalhado de acessos (IP e cidade de origem)
+                    </h2>
+                    {activeColumnFilterCount > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30 tabular-nums">
+                        <Filter className="w-3 h-3" aria-hidden="true" />
+                        <span>{activeColumnFilterCount} filtro(s) ativo(s)</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                    {activeColumnFilterCount > 0
+                      ? `Exibindo ${filteredRecentVisits.length} de ${tableBaseVisits.length} registros${hasCustomDateRange ? ' (intervalo personalizado)' : ''}`
+                      : hideExcludedVisits && excludedVisits.length > 0
+                        ? `Exibindo apenas acessos externos no período (${tableBaseVisits.length} registros · ${excludedVisits.length} próprios ocultos)`
+                        : `Últimos registros no período (${tableBaseVisits.length} encontrados)`}
+                  </p>
+                </div>
+
+                {filteredRecentVisits.length > 25 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllRecentRows((prev) => !prev)}
+                    className="text-xs font-semibold text-emerald-700 dark:text-[#10B981] hover:underline cursor-pointer self-start sm:self-auto"
+                  >
+                    {showAllRecentRows
+                      ? 'Mostrar últimos 25'
+                      : `Ver mais (${Math.min(100, filteredRecentVisits.length)} registros)`}
+                  </button>
+                )}
+              </header>
+
+              {loadingVisits ? (
+                <div className="h-32 rounded-lg bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
+              ) : tableBaseVisits.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-[#94A3B8] py-8 text-center">
+                  {excludedVisits.length > 0 && hideExcludedVisits
+                    ? 'Todos os acessos deste período vieram de IPs/navegadores marcados como próprios.'
+                    : 'Ainda não há acessos registrados neste período.'}
+                </p>
+              ) : (
+                <>
+                  {/* Column Filter Toolbar (Popovers outside overflow-x-auto to avoid clipping) */}
+                  <div
+                    ref={filterToolbarRef}
+                    className="relative flex flex-wrap items-center gap-2"
+                  >
+                    {/* 1. Date Range + Multi-Select Short Dates (dd/mm/aa) */}
+                    {(() => {
+                      const dRule = columnFilters.date;
+                      const isDateActive =
+                        Boolean(dRule.startDate || dRule.endDate) ||
+                        dRule.selectedDates.length > 0;
+                      const isOpen = openFilterMenu === 'date';
+                      const formatIsoShort = (iso: string) => {
+                        const parts = iso.split('-');
+                        return parts.length === 3
+                          ? `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`
+                          : iso;
+                      };
+                      let summary = 'Data';
+                      if (dRule.startDate || dRule.endDate) {
+                        const rangeText =
+                          dRule.startDate && dRule.endDate
+                            ? `${formatIsoShort(dRule.startDate)}–${formatIsoShort(dRule.endDate)}`
+                            : dRule.startDate
+                              ? `De ${formatIsoShort(dRule.startDate)}`
+                              : `Até ${formatIsoShort(dRule.endDate)}`;
+                        summary =
+                          dRule.selectedDates.length > 0
+                            ? `Data: ${rangeText} (${dRule.mode === 'exclude' ? '!= ' : ''}${dRule.selectedDates.length})`
+                            : `Data: ${rangeText}`;
+                      } else if (dRule.selectedDates.length > 0) {
+                        const prefix = dRule.mode === 'exclude' ? '!=' : '=';
+                        summary =
+                          dRule.selectedDates.length === 1
+                            ? `Data ${prefix} ${dRule.selectedDates[0]}`
+                            : `Data ${prefix} (${dRule.selectedDates.length})`;
+                      }
+
+                      return (
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFilterPopover('date')}
+                            aria-expanded={isOpen}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                              isDateActive
+                                ? 'border-emerald-600/50 bg-emerald-50 text-emerald-900 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/40'
+                                : 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#1A2540] text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <Calendar
+                              className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8] shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{summary}</span>
+                            <ChevronDown
+                              className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8]"
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {isOpen && (
+                            <div className="absolute left-0 top-full mt-1.5 z-30 w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A2540] shadow-xl p-3.5 flex flex-col gap-3">
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-slate-900 dark:text-[#F1F5F9]">
+                                  Filtrar por Data (dd/mm/aa)
+                                </span>
+                                {isDateActive && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleClearSingleColumnFilter('date')}
+                                    className="text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-[#94A3B8] cursor-pointer"
+                                  >
+                                    Limpar
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2">
+                                <label className="block text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                                  <span className="block font-semibold mb-1">Data inicial</span>
+                                  <input
+                                    type="date"
+                                    value={dRule.startDate}
+                                    onChange={(e) =>
+                                      handleUpdateDateBounds('startDate', e.target.value)
+                                    }
+                                    className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] tabular-nums"
+                                  />
+                                </label>
+                                <label className="block text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                                  <span className="block font-semibold mb-1">Data final</span>
+                                  <input
+                                    type="date"
+                                    value={dRule.endDate}
+                                    onChange={(e) =>
+                                      handleUpdateDateBounds('endDate', e.target.value)
+                                    }
+                                    className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] tabular-nums"
+                                  />
+                                </label>
+                              </div>
+
+                              <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+                                    Operador
+                                  </span>
+                                  <div className="inline-flex rounded-lg bg-slate-100 dark:bg-[#0F172A] p-0.5 border border-slate-200 dark:border-slate-800">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSetDateMode('include')}
+                                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                                        dRule.mode === 'include'
+                                          ? 'bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113]'
+                                          : 'text-slate-500 dark:text-[#94A3B8]'
+                                      }`}
+                                    >
+                                      = Igual a
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSetDateMode('exclude')}
+                                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                                        dRule.mode === 'exclude'
+                                          ? 'bg-amber-600 text-white dark:bg-[#472A00] dark:text-[#FFDDB8]'
+                                          : 'text-slate-500 dark:text-[#94A3B8]'
+                                      }`}
+                                    >
+                                      != Diferente de
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+                                  {dateColumnOptions.map((opt) => {
+                                    const checked = dRule.selectedDates.includes(opt.value);
+                                    return (
+                                      <label
+                                        key={`opt-date-${opt.value}`}
+                                        className="flex items-center justify-between gap-2 py-1.5 px-1 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-[#0F172A] rounded"
+                                      >
+                                        <span className="inline-flex items-center gap-2 min-w-0">
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() =>
+                                              handleToggleDateSelection(opt.value)
+                                            }
+                                            className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 dark:text-[#10B981] cursor-pointer"
+                                          />
+                                          <span className="font-mono font-medium truncate tabular-nums">
+                                            {opt.value}
+                                          </span>
+                                        </span>
+                                        <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                                          {opt.count}
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* 2..5. Multi-Select Popovers: IP, Cidade, Profissão, Dispositivo */}
+                    {(
+                      [
+                        {
+                          key: 'ip',
+                          label: 'IP',
+                          title: 'IP de origem',
+                          icon: Network,
+                          options: otherColumnOptions.ips,
+                          searchable: true,
+                        },
+                        {
+                          key: 'city',
+                          label: 'Cidade',
+                          title: 'Cidade',
+                          icon: MapPin,
+                          options: otherColumnOptions.cities,
+                          searchable: true,
+                        },
+                        {
+                          key: 'profession',
+                          label: 'Profissão',
+                          title: 'Profissão',
+                          icon: Briefcase,
+                          options: otherColumnOptions.professions,
+                          searchable: false,
+                        },
+                        {
+                          key: 'device',
+                          label: 'Dispositivo',
+                          title: 'Dispositivo',
+                          icon: MonitorSmartphone,
+                          options: otherColumnOptions.devices,
+                          searchable: false,
+                        },
+                      ] as const
+                    ).map((col) => {
+                      const rule = columnFilters[col.key];
+                      const isActive = rule.selected.length > 0;
+                      const isOpen = openFilterMenu === col.key;
+                      const IconComponent = col.icon;
+                      const searchNeedle = isOpen
+                        ? filterMenuSearch.trim().toLowerCase()
+                        : '';
+                      const visibleOptions = searchNeedle
+                        ? col.options.filter((opt) =>
+                            opt.value.toLowerCase().includes(searchNeedle),
+                          )
+                        : col.options;
+
+                      let buttonText: string = col.label;
+                      if (isActive) {
+                        const op = rule.mode === 'exclude' ? '!=' : '=';
+                        buttonText =
+                          rule.selected.length === 1
+                            ? `${col.label} ${op} ${rule.selected[0]}`
+                            : `${col.label} ${op} (${rule.selected.length})`;
+                      }
+
+                      return (
+                        <div key={`filter-btn-${col.key}`} className="relative">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFilterPopover(col.key)}
+                            aria-expanded={isOpen}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer max-w-[220px] ${
+                              isActive
+                                ? 'border-emerald-600/50 bg-emerald-50 text-emerald-900 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/40'
+                                : 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#1A2540] text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <IconComponent
+                              className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8] shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{buttonText}</span>
+                            <ChevronDown
+                              className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8] shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {isOpen && (
+                            <div className="absolute left-0 top-full mt-1.5 z-30 w-68 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A2540] shadow-xl p-3.5 flex flex-col gap-2.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-slate-900 dark:text-[#F1F5F9]">
+                                  Filtrar por {col.title}
+                                </span>
+                                {isActive && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleClearSingleColumnFilter(col.key)}
+                                    className="text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-[#94A3B8] cursor-pointer"
+                                  >
+                                    Limpar
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+                                  Operador
+                                </span>
+                                <div className="inline-flex rounded-lg bg-slate-100 dark:bg-[#0F172A] p-0.5 border border-slate-200 dark:border-slate-800">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSetMultiSelectMode(col.key, 'include')
+                                    }
+                                    className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                                      rule.mode === 'include'
+                                        ? 'bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113]'
+                                        : 'text-slate-500 dark:text-[#94A3B8]'
+                                    }`}
+                                  >
+                                    = Igual a
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSetMultiSelectMode(col.key, 'exclude')
+                                    }
+                                    className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                                      rule.mode === 'exclude'
+                                        ? 'bg-amber-600 text-white dark:bg-[#472A00] dark:text-[#FFDDB8]'
+                                        : 'text-slate-500 dark:text-[#94A3B8]'
+                                    }`}
+                                  >
+                                    != Diferente de
+                                  </button>
+                                </div>
+                              </div>
+
+                              {col.searchable && col.options.length > 5 && (
+                                <div className="relative">
+                                  <Search
+                                    className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+                                    aria-hidden="true"
+                                  />
+                                  <input
+                                    type="search"
+                                    value={filterMenuSearch}
+                                    onChange={(e) => setFilterMenuSearch(e.target.value)}
+                                    placeholder={`Buscar ${col.title.toLowerCase()}...`}
+                                    className="w-full pl-8 pr-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9]"
+                                  />
+                                </div>
+                              )}
+
+                              {visibleOptions.length > 1 && (
+                                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSelectAllMultiValues(
+                                        col.key,
+                                        visibleOptions.map((o) => o.value),
+                                      )
+                                    }
+                                    className="hover:underline cursor-pointer"
+                                  >
+                                    Marcar visíveis ({visibleOptions.length})
+                                  </button>
+                                  {isActive && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleClearSingleColumnFilter(col.key)}
+                                      className="hover:underline cursor-pointer"
+                                    >
+                                      Desmarcar
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+                                {visibleOptions.length === 0 ? (
+                                  <p className="py-3 text-center text-xs text-slate-400">
+                                    Nenhuma opção encontrada.
+                                  </p>
+                                ) : (
+                                  visibleOptions.map((opt) => {
+                                    const checked = rule.selected.includes(opt.value);
+                                    return (
+                                      <label
+                                        key={`opt-${col.key}-${opt.value}`}
+                                        className="flex items-center justify-between gap-2 py-1.5 px-1 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-[#0F172A] rounded"
+                                      >
+                                        <span className="inline-flex items-center gap-2 min-w-0">
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() =>
+                                              handleToggleMultiSelectValue(
+                                                col.key,
+                                                opt.value,
+                                              )
+                                            }
+                                            className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 dark:text-[#10B981] cursor-pointer shrink-0"
+                                          />
+                                          <span
+                                            className={`truncate ${col.key === 'ip' ? 'font-mono tabular-nums' : ''}`}
+                                          >
+                                            {opt.value}
+                                          </span>
+                                        </span>
+                                        <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                                          {opt.count}
+                                        </span>
+                                      </label>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {activeColumnFilterCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleResetColumnFilters}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A2540] transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Limpar filtros</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F172A]">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] text-xs text-slate-500 dark:text-[#94A3B8]">
+                          <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                            Data / Hora
+                          </th>
+                          <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                            IP de origem
+                          </th>
+                          <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                            Cidade / Origem
+                          </th>
+                          <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                            Profissão / Evento
+                          </th>
+                          <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                            Dispositivo · Link
+                          </th>
+                          <th scope="col" className="px-4 py-2.5 font-semibold text-right whitespace-nowrap">
+                            Ação
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                        {filteredRecentVisits.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="py-8 text-center text-sm text-slate-500 dark:text-[#94A3B8]">
+                              <p>Nenhum acesso corresponde aos filtros selecionados.</p>
+                              <button
+                                type="button"
+                                onClick={handleResetColumnFilters}
+                                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-[#1A2540] text-slate-700 dark:text-slate-200 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Limpar filtros das colunas</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredRecentVisits
+                            .slice(0, showAllRecentRows ? 100 : 25)
+                            .map((visit) => {
+                              const ip = (visit.ipAddress || '').trim();
+                              const isOwnIp = Boolean(ip && currentOrigin?.ipAddress === ip);
+                              const isOwnBrowser = Boolean(
+                                visit.browserId &&
+                                  currentBrowserId &&
+                                  visit.browserId === currentBrowserId,
+                              );
+                              const isExcludedRow = isVisitExcluded(visit, exclusions);
+                              const originText = formatVisitOriginLabel(visit);
+                              const isMobile = visit.deviceType === 'mobile';
+
+                              return (
+                                <tr
+                                  key={visit.id}
+                                  className={
+                                    isExcludedRow
+                                      ? 'bg-amber-50/70 hover:bg-amber-100/70 dark:bg-[#472A00]/25 dark:hover:bg-[#472A00]/40 transition-colors'
+                                      : 'hover:bg-slate-100/80 dark:hover:bg-[#1A2540] transition-colors'
+                                  }
+                                >
+                                  <td className="px-4 py-2.5 text-xs tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                    {formatDateTime(visit.createdAtMs)}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-xs tabular-nums whitespace-nowrap">
+                                    {ip ? (
+                                      <div className="inline-flex items-center gap-1.5">
+                                        <span className="font-mono font-medium text-slate-900 dark:text-[#F1F5F9]">
+                                          {ip}
+                                        </span>
+                                        {isOwnIp && (
+                                          <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-100 text-emerald-900 dark:bg-[#003824] dark:text-[#6FFBBE]">
+                                            Seu IP
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <span className="text-slate-400 dark:text-slate-500">
+                                        Anterior à atualização
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-xs text-slate-700 dark:text-[#F1F5F9] whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <span>{originText}</span>
+                                      {isOwnBrowser && (
+                                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 text-amber-900 dark:bg-[#472A00] dark:text-[#FFDDB8]">
+                                          Este navegador
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-xs whitespace-nowrap">
+                                    <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                                      {PROFESSION_LABELS[visit.profession] || visit.profession}
+                                    </span>
+                                    <span className="text-slate-400"> · </span>
+                                    <span className="text-slate-500 dark:text-[#94A3B8]">
+                                      {visit.eventType === 'profession_select'
+                                        ? 'Troca de área'
+                                        : 'Abertura'}
+                                    </span>
+                                  </td>
+                                  <td
+                                    className={`px-4 py-2.5 text-xs font-medium whitespace-nowrap ${
+                                      isMobile
+                                        ? 'text-emerald-700 dark:text-[#10B981]'
+                                        : 'text-sky-700 dark:text-[#38BDF8]'
+                                    }`}
+                                  >
+                                    {isMobile ? 'Celular' : 'Computador'} ·{' '}
+                                    {formatSourceLabel(visit.source)}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                    {ip ? (
+                                      <button
+                                        type="button"
+                                        disabled={savingExclusions}
+                                        onClick={() => handleToggleExcludedIp(ip)}
+                                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A2540] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 ${
+                                          exclusions.excludedIps.includes(ip)
+                                            ? 'text-amber-700 dark:text-[#F59E0B]'
+                                            : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                      >
+                                        {exclusions.excludedIps.includes(ip) ? (
+                                          <>
+                                            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                                            <span>Restaurar IP</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Ban className="w-3 h-3" aria-hidden="true" />
+                                            <span>Ignorar IP</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    ) : isExcludedRow ? (
+                                      <span className="text-[11px] font-semibold text-amber-700 dark:text-[#F59E0B]">
+                                        Ignorado
+                                      </span>
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400">—</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </section>
           </div>
         )}

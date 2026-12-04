@@ -1,0 +1,1074 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo — Visão Geral</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#10B981',
+        'on-primary': '#002113',
+        'primary-container': '#003824',
+        'on-primary-container': '#6FFBBE',
+        'secondary': '#38BDF8',
+        'on-secondary': '#001E2C',
+        'secondary-container': '#00354A',
+        'on-secondary-container': '#C4E7FF',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#68000A',
+        'on-error-container': '#FFDAD7',
+        'surface': '#0B1120',
+        'surface-dim': '#080D1A',
+        'surface-bright': '#1E293B',
+        'surface-container-low': '#0F172A',
+        'surface-container': '#131C31',
+        'surface-container-high': '#1A2540',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#94A3B8',
+        'outline': '#475569',
+        'outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Sticky Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-surface-container/95 backdrop-blur border-b border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-gutter-md sm:px-gutter-lg">
+      <!-- Top Bar -->
+      <div class="py-gutter-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+        <!-- Left: Back button + Title + Admin Email -->
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <a href="#site" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Voltar ao site</span>
+          </a>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-lg text-on-surface tracking-tight">Painel Administrativo</h1>
+            <p class="font-body text-body-sm text-on-surface-variant">carlos.mendes@studioalpha.com.br</p>
+          </div>
+        </div>
+
+        <!-- Right: Period Segmented Control + Export CSV + Refresh + Logout -->
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <div role="group" aria-label="Período de análise" class="inline-flex items-center p-gutter-xs rounded bg-surface-container-low border border-outline-variant">
+            <button type="button" data-period="hoje" class="period-btn px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Hoje</button>
+            <button type="button" data-period="7d" aria-pressed="true" class="period-btn px-gutter-sm py-1 rounded-sm font-label text-label-md bg-surface-container-high text-primary border border-outline-variant transition-colors duration-state-change">7 dias</button>
+            <button type="button" data-period="30d" class="period-btn px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">30 dias</button>
+            <button type="button" data-period="tudo" class="period-btn px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Tudo</button>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Exportar Acessos CSV</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Atualizar dados" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-bright font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Sair</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <nav aria-label="Navegação do painel">
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Seções do painel" class="flex items-center gap-gutter-lg overflow-x-auto">
+            <button role="tab" id="tab-visao-geral" aria-selected="true" aria-controls="panel-visao-geral" tabindex="0" class="py-gutter-sm border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Visão Geral</span>
+            </button>
+            <button role="tab" id="tab-projetos" aria-selected="false" aria-controls="panel-projetos" tabindex="-1" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Projetos &amp; Simulação</span>
+            </button>
+            <button role="tab" id="tab-atendimentos" aria-selected="false" aria-controls="panel-atendimentos" tabindex="-1" class="inline-flex items-center gap-gutter-xs py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Atendimentos (2 pendentes)</span>
+            </button>
+            <button role="tab" id="tab-alertas" aria-selected="false" aria-controls="panel-alertas" tabindex="-1" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Alertas e Atendimento</span>
+            </button>
+            <button role="tab" id="tab-administradores" aria-selected="false" aria-controls="panel-administradores" tabindex="-1" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Administradores</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1200px] mx-auto px-gutter-md sm:px-gutter-lg py-gutter-lg">
+    <div role="tabpanel" id="panel-visao-geral" aria-labelledby="tab-visao-geral" tabindex="0" class="flex flex-col gap-gutter-lg">
+
+      <!-- Bloco A — Origem dos acessos & filtro do seu computador -->
+      <section aria-label="Origem dos acessos e filtro do computador" class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant">
+              <i data-lucide="shield-check" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+              <span>Origem dos acessos &amp; filtro do seu computador:</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums">
+              Seu IP atual: 177.20.10.5 · Passo Fundo/RS
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface-variant">
+              Chrome 131 · macOS
+            </span>
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">14 acessos próprios detectados</span>
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              Ignorar meu IP atual
+            </button>
+            <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              Ignorar este computador
+            </button>
+            <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              Não enviar novos acessos daqui
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" id="toggle-own-access" aria-pressed="true" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-md tabular-nums hover:opacity-90 transition-opacity duration-state-change">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Ocultando próprios (14)</span>
+            </button>
+
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums">
+              IP 177.20.10.5
+              <button type="button" aria-label="Remover regra IP 177.20.10.5" class="text-on-surface-variant hover:text-on-surface">
+                <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface">
+              Navegador atual
+              <button type="button" aria-label="Remover regra Navegador atual" class="text-on-surface-variant hover:text-on-surface">
+                <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </span>
+          </div>
+
+          <button type="button" class="font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            Limpar próprios
+          </button>
+        </div>
+      </section>
+
+      <!-- Bloco B — Linha com 4 Cards de KPIs principais -->
+      <section aria-label="Indicadores principais" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+        <!-- KPI 1 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Total de visitas</h2>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-primary">
+              <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-on-surface tabular-nums">1.482</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">964 sessões únicas no período</p>
+          </div>
+        </article>
+
+        <!-- KPI 2 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Visitas hoje</h2>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-primary">
+              <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-on-surface tabular-nums">128</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">84 aberturas e 44 trocas hoje</p>
+          </div>
+        </article>
+
+        <!-- KPI 3 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Celular vs. Computador</h2>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-secondary">
+              <i data-lucide="smartphone" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-on-surface tabular-nums">68,0%</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">1.008 celular · 474 computador</p>
+          </div>
+        </article>
+
+        <!-- KPI 4 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Contatos e conversão</h2>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-primary">
+              <i data-lucide="user-check" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-primary tabular-nums">14,8%</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">42 contatos · 2 aguardando retorno</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bloco C — Grid Analítico -->
+      <section aria-label="Análise de tráfego e interesse" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+
+        <!-- Card superior largura total: Visitas por dia -->
+        <article class="lg:col-span-2 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface">Visitas por dia</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Acessos válidos nos últimos 7 dias</p>
+            </div>
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant tabular-nums">
+              <span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>
+              <span>Visitas totais</span>
+            </span>
+          </header>
+
+          <!-- Vertical Bar Chart -->
+          <div class="relative pt-gutter-lg">
+            <div class="grid grid-cols-7 gap-gutter-sm sm:gap-gutter-md items-end h-48 border-b border-outline-variant pb-gutter-xs">
+              <!-- Day 1 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  28/11 · 184 visitas (121 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">184</span>
+                <div class="w-full max-w-[44px] h-[66%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+              <!-- Day 2 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  29/11 · 162 visitas (108 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">162</span>
+                <div class="w-full max-w-[44px] h-[58%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+              <!-- Day 3 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  30/11 · 148 visitas (98 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">148</span>
+                <div class="w-full max-w-[44px] h-[53%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+              <!-- Day 4 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  01/12 · 236 visitas (154 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">236</span>
+                <div class="w-full max-w-[44px] h-[84%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+              <!-- Day 5 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  02/12 · 280 visitas (189 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">280</span>
+                <div class="w-full max-w-[44px] h-[100%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+              <!-- Day 6 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  03/12 · 244 visitas (166 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">244</span>
+                <div class="w-full max-w-[44px] h-[87%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+              <!-- Day 7 -->
+              <div class="group relative flex flex-col items-center justify-end h-full gap-gutter-xs">
+                <div class="hidden group-hover:flex absolute -top-10 z-10 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface whitespace-nowrap tabular-nums">
+                  04/12 · 128 visitas (86 únicas)
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">128</span>
+                <div class="w-full max-w-[44px] h-[46%] rounded-t bg-primary group-hover:opacity-85 transition-opacity duration-state-change"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-gutter-sm sm:gap-gutter-md pt-gutter-sm text-center">
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">28/11</span>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">29/11</span>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">30/11</span>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">01/12</span>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">02/12</span>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">03/12</span>
+              <span class="font-label text-label-sm text-on-surface tabular-nums">Hoje</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Coluna esquerda: Profissões mais acessadas -->
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header>
+            <h2 class="font-headline text-headline-md text-on-surface">Profissões mais acessadas</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Ranking proporcional das 8 especialidades monitoradas</p>
+          </header>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Advogado(a)</span>
+                <span class="text-on-surface-variant tabular-nums">342 (23,1%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[100%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Engenheiro(a)</span>
+                <span class="text-on-surface-variant tabular-nums">248 (16,7%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[72%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Fisioterapeuta</span>
+                <span class="text-on-surface-variant tabular-nums">214 (14,4%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[63%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Personal Trainer</span>
+                <span class="text-on-surface-variant tabular-nums">186 (12,6%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[54%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Nutricionista</span>
+                <span class="text-on-surface-variant tabular-nums">164 (11,1%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[48%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Psicólogo(a)</span>
+                <span class="text-on-surface-variant tabular-nums">138 (9,3%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[40%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Arquiteto(a)</span>
+                <span class="text-on-surface-variant tabular-nums">108 (7,3%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[32%]"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between font-body text-body-sm">
+                <span class="text-on-surface">Contador(a)</span>
+                <span class="text-on-surface-variant tabular-nums">82 (5,5%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-primary w-[24%]"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Coluna direita empilhada: Dispositivos utilizados + Origem do link -->
+        <div class="flex flex-col gap-gutter-md">
+          <!-- Dispositivos utilizados -->
+          <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header>
+              <h2 class="font-headline text-headline-md text-on-surface">Dispositivos utilizados</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Proporção entre acessos móveis e computador</p>
+            </header>
+
+            <div class="w-full h-3 rounded-full bg-surface-container-low overflow-hidden flex">
+              <div class="h-full bg-primary w-[68%]" title="Celular 68,0%"></div>
+              <div class="h-full bg-secondary w-[32%]" title="Computador 32,0%"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container text-on-primary-container">
+                    <i data-lucide="smartphone" class="w-4 h-4" aria-hidden="true"></i>
+                  </span>
+                  <div>
+                    <p class="font-label text-label-md text-on-surface">Celular</p>
+                    <p class="font-body text-body-sm text-on-surface-variant tabular-nums">1.008 acessos</p>
+                  </div>
+                </div>
+                <span class="font-headline text-headline-sm text-primary tabular-nums">68,0%</span>
+              </div>
+
+              <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-secondary-container text-on-secondary-container">
+                    <i data-lucide="monitor" class="w-4 h-4" aria-hidden="true"></i>
+                  </span>
+                  <div>
+                    <p class="font-label text-label-md text-on-surface">Computador</p>
+                    <p class="font-body text-body-sm text-on-surface-variant tabular-nums">474 acessos</p>
+                  </div>
+                </div>
+                <span class="font-headline text-headline-sm text-secondary tabular-nums">32,0%</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Origem do link -->
+          <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md flex-1">
+            <header>
+              <h2 class="font-headline text-headline-md text-on-surface">Origem do link</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Canais de entrada no período selecionado</p>
+            </header>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm py-1">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="instagram" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-on-surface">Instagram</span>
+                </div>
+                <span class="font-body text-body-sm text-on-surface-variant tabular-nums">642 (43,3%)</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm py-1 border-t border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="search" class="w-4 h-4 text-secondary" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-on-surface">Google</span>
+                </div>
+                <span class="font-body text-body-sm text-on-surface-variant tabular-nums">388 (26,2%)</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm py-1 border-t border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="message-circle" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-on-surface">WhatsApp</span>
+                </div>
+                <span class="font-body text-body-sm text-on-surface-variant tabular-nums">294 (19,8%)</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm py-1 border-t border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="link" class="w-4 h-4 text-on-surface-variant" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-on-surface">Acesso direto</span>
+                </div>
+                <span class="font-body text-body-sm text-on-surface-variant tabular-nums">158 (10,7%)</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Card largura total: Tabela enxuta Interesse por profissão -->
+        <article class="lg:col-span-2 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header>
+            <h2 class="font-headline text-headline-md text-on-surface">Interesse por profissão (visitas vs. contatos)</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Comparativo direto entre volume de acessos e solicitações enviadas</p>
+          </header>
+
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-outline-variant bg-surface-container-low">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-outline-variant bg-surface-container-low">
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                    <span data-design-text-token="label-md">Profissão</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right whitespace-nowrap">
+                    <span data-design-text-token="label-md">Acessos</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right whitespace-nowrap">
+                    <span data-design-text-token="label-md">Contatos</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right whitespace-nowrap">
+                    <span data-design-text-token="label-md">Taxa %</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Advogado(a)</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">342</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">14</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-primary text-right tabular-nums"><span data-design-text-token="label-md">4,1%</span></td>
+                </tr>
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Engenheiro(a)</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">248</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">9</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-primary text-right tabular-nums"><span data-design-text-token="label-md">3,6%</span></td>
+                </tr>
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Fisioterapeuta</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">214</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">7</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-primary text-right tabular-nums"><span data-design-text-token="label-md">3,3%</span></td>
+                </tr>
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Personal Trainer</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">186</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">5</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-primary text-right tabular-nums"><span data-design-text-token="label-md">2,7%</span></td>
+                </tr>
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Nutricionista</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">164</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">4</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-primary text-right tabular-nums"><span data-design-text-token="label-md">2,4%</span></td>
+                </tr>
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface"><span data-design-text-token="body-md">Psicólogo(a)</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">138</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface text-right tabular-nums"><span data-design-text-token="body-md">3</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-primary text-right tabular-nums"><span data-design-text-token="label-md">2,2%</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bloco D — Registro detalhado de acessos (IP e cidade de origem) -->
+      <section aria-label="Registro detalhado de acessos" class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface">Registro detalhado de acessos (IP e cidade de origem)</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Histórico completo com origem geográfica, dispositivo e regras de filtro</p>
+          </div>
+          <span class="font-label text-label-md text-on-surface-variant tabular-nums">Exibindo 6 registros recentes</span>
+        </header>
+
+        <!-- Barra de filtros compacta com popovers -->
+        <div class="relative flex flex-wrap items-center gap-gutter-sm">
+          <!-- Filter: Data -->
+          <div class="relative">
+            <button type="button" data-filter-btn="data" aria-expanded="false" class="filter-trigger inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+              <span>Data</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+            </button>
+            <div data-filter-popover="data" class="hidden absolute left-0 mt-1 w-72 z-20 rounded-md bg-surface-container-high border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">Operador</span>
+                <div class="inline-flex rounded bg-surface-container-low p-0.5 border border-outline-variant">
+                  <button type="button" class="px-2 py-0.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">= Igual a</button>
+                  <button type="button" class="px-2 py-0.5 rounded-sm text-on-surface-variant font-label text-label-sm">!= Diferente de</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-xs">
+                <label class="flex flex-col gap-1 font-label text-label-sm text-on-surface-variant">
+                  Data inicial
+                  <input type="text" value="28/11/26" class="px-2 py-1 rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface tabular-nums">
+                </label>
+                <label class="flex flex-col gap-1 font-label text-label-sm text-on-surface-variant">
+                  Data final
+                  <input type="text" value="04/12/26" class="px-2 py-1 rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface tabular-nums">
+                </label>
+              </div>
+              <div class="flex flex-col gap-1 pt-1 border-t border-outline-variant">
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface tabular-nums">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>04/12/26 (Hoje)</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface tabular-nums">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>03/12/26</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter: IP -->
+          <div class="relative">
+            <button type="button" data-filter-btn="ip" aria-expanded="false" class="filter-trigger inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="network" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+              <span>IP</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+            </button>
+            <div data-filter-popover="ip" class="hidden absolute left-0 mt-1 w-64 z-20 rounded-md bg-surface-container-high border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">Operador</span>
+                <div class="inline-flex rounded bg-surface-container-low p-0.5 border border-outline-variant">
+                  <button type="button" class="px-2 py-0.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">= Igual a</button>
+                  <button type="button" class="px-2 py-0.5 rounded-sm text-on-surface-variant font-label text-label-sm">!= Diferente de</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="inline-flex items-center gap-gutter-xs font-mono text-mono-sm text-on-surface tabular-nums">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>177.20.10.5</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-mono text-mono-sm text-on-surface tabular-nums">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>189.45.212.90</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter: Cidade -->
+          <div class="relative">
+            <button type="button" data-filter-btn="cidade" aria-expanded="false" class="filter-trigger inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+              <span>Cidade</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+            </button>
+            <div data-filter-popover="cidade" class="hidden absolute left-0 mt-1 w-64 z-20 rounded-md bg-surface-container-high border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">Operador</span>
+                <div class="inline-flex rounded bg-surface-container-low p-0.5 border border-outline-variant">
+                  <button type="button" class="px-2 py-0.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">= Igual a</button>
+                  <button type="button" class="px-2 py-0.5 rounded-sm text-on-surface-variant font-label text-label-sm">!= Diferente de</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Curitiba/PR</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>São Paulo/SP</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Passo Fundo/RS</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter: Profissão -->
+          <div class="relative">
+            <button type="button" data-filter-btn="profissao" aria-expanded="false" class="filter-trigger inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="briefcase" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+              <span>Profissão</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+            </button>
+            <div data-filter-popover="profissao" class="hidden absolute left-0 mt-1 w-64 z-20 rounded-md bg-surface-container-high border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">Operador</span>
+                <div class="inline-flex rounded bg-surface-container-low p-0.5 border border-outline-variant">
+                  <button type="button" class="px-2 py-0.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">= Igual a</button>
+                  <button type="button" class="px-2 py-0.5 rounded-sm text-on-surface-variant font-label text-label-sm">!= Diferente de</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Advogado(a)</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Engenheiro(a)</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Fisioterapeuta</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter: Dispositivo -->
+          <div class="relative">
+            <button type="button" data-filter-btn="dispositivo" aria-expanded="false" class="filter-trigger inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+              <i data-lucide="monitor-smartphone" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+              <span>Dispositivo</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true"></i>
+            </button>
+            <div data-filter-popover="dispositivo" class="hidden absolute left-0 mt-1 w-60 z-20 rounded-md bg-surface-container-high border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">Operador</span>
+                <div class="inline-flex rounded bg-surface-container-low p-0.5 border border-outline-variant">
+                  <button type="button" class="px-2 py-0.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">= Igual a</button>
+                  <button type="button" class="px-2 py-0.5 rounded-sm text-on-surface-variant font-label text-label-sm">!= Diferente de</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Celular</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary focus:ring-primary">
+                  <span>Computador</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-1.5 rounded text-on-surface-variant font-label text-label-md hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Limpar filtros</span>
+          </button>
+        </div>
+
+        <!-- Detailed Access Table (6 columns) -->
+        <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto rounded border border-outline-variant bg-surface-container-low">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-outline-variant bg-surface-container-low">
+                <th scope="col" aria-sort="descending" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                  <span data-design-text-token="label-md">Data / Hora</span>
+                </th>
+                <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                  <span data-design-text-token="label-md">IP de origem</span>
+                </th>
+                <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                  <span data-design-text-token="label-md">Cidade / Origem</span>
+                </th>
+                <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                  <span data-design-text-token="label-md">Profissão / Evento</span>
+                </th>
+                <th scope="col" aria-sort="none" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant whitespace-nowrap">
+                  <span data-design-text-token="label-md">Dispositivo · Link</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right whitespace-nowrap">
+                  <span data-design-text-token="label-md">Ação</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <!-- Row 1: Own IP (Amber subtle highlight) -->
+              <tr class="bg-warning-container/25 hover:bg-warning-container/40 transition-colors duration-state-change">
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="body-sm">04/12/26, 10:22</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                  <div class="inline-flex items-center gap-gutter-xs">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">177.20.10.5</span>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-xs py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
+                      <span data-design-text-token="label-sm">Seu IP</span>
+                    </span>
+                  </div>
+                </td>
+                <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                  <div class="inline-flex items-center gap-gutter-xs">
+                    <span class="font-body text-body-sm text-on-surface">Passo Fundo/RS · BR</span>
+                    <span class="px-gutter-xs py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">Este navegador</span>
+                  </div>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Advogado(a) · Abertura
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-secondary whitespace-nowrap">
+                  Computador · Acesso direto
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-warning hover:bg-surface-bright transition-colors duration-state-change">
+                    Restaurar IP
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 2 -->
+              <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="body-sm">04/12/26, 10:14</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="mono-md">189.45.212.90</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Curitiba/PR · BR
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Advogado(a) · Abertura
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-primary whitespace-nowrap">
+                  Celular · Instagram
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+                    Ignorar IP
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 3 -->
+              <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="body-sm">04/12/26, 09:58</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="mono-md">201.18.74.112</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  São Paulo/SP · BR
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Engenheiro(a) · Troca
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-secondary whitespace-nowrap">
+                  Computador · Google
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+                    Ignorar IP
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 4 -->
+              <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="body-sm">04/12/26, 09:41</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="mono-md">179.92.14.205</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Porto Alegre/RS · BR
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Fisioterapeuta · Abertura
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-primary whitespace-nowrap">
+                  Celular · WhatsApp
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+                    Ignorar IP
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 5 -->
+              <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="body-sm">04/12/26, 09:19</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="mono-md">191.33.88.41</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Belo Horizonte/MG · BR
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Personal Trainer · Contato
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-primary whitespace-nowrap">
+                  Celular · Instagram
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+                    Ignorar IP
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 6 -->
+              <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="body-sm">04/12/26, 08:52</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap">
+                  <span data-design-text-token="mono-md">177.84.19.63</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Florianópolis/SC · BR
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                  Nutricionista · Abertura
+                </td>
+                <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-secondary whitespace-nowrap">
+                  Computador · Google
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+                    Ignorar IP
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Inactive Tab Panels (hidden) -->
+    <div role="tabpanel" id="panel-projetos" aria-labelledby="tab-projetos" tabindex="0" hidden class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+      <h2 class="font-headline text-headline-md text-on-surface">Projetos &amp; Simulação</h2>
+      <p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Gerencie modelos e simulações por especialidade.</p>
+    </div>
+    <div role="tabpanel" id="panel-atendimentos" aria-labelledby="tab-atendimentos" tabindex="0" hidden class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+      <h2 class="font-headline text-headline-md text-on-surface">Atendimentos (2 pendentes)</h2>
+      <p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Acompanhe solicitações aguardando retorno.</p>
+    </div>
+    <div role="tabpanel" id="panel-alertas" aria-labelledby="tab-alertas" tabindex="0" hidden class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+      <h2 class="font-headline text-headline-md text-on-surface">Alertas e Atendimento</h2>
+      <p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Configurações de notificações e fila de suporte.</p>
+    </div>
+    <div role="tabpanel" id="panel-administradores" aria-labelledby="tab-administradores" tabindex="0" hidden class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+      <h2 class="font-headline text-headline-md text-on-surface">Administradores</h2>
+      <p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Controle de acessos e permissões da equipe.</p>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      // Period selector interaction
+      const periodBtns = document.querySelectorAll('.period-btn');
+      periodBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          periodBtns.forEach((b) => {
+            b.setAttribute('aria-pressed', 'false');
+            b.className = 'period-btn px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change';
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'period-btn px-gutter-sm py-1 rounded-sm font-label text-label-md bg-surface-container-high text-primary border border-outline-variant transition-colors duration-state-change';
+        });
+      });
+
+      // Tabs interaction
+      const tabs = document.querySelectorAll('[role="tab"]');
+      const panels = document.querySelectorAll('[role="tabpanel"]');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+            t.classList.remove('border-primary', 'text-primary');
+            t.classList.add('border-transparent', 'text-on-surface-variant');
+          });
+          panels.forEach((p) => p.setAttribute('hidden', ''));
+
+          tab.setAttribute('aria-selected', 'true');
+          tab.setAttribute('tabindex', '0');
+          tab.classList.remove('border-transparent', 'text-on-surface-variant');
+          tab.classList.add('border-primary', 'text-primary');
+
+          const target = document.getElementById(tab.getAttribute('aria-controls'));
+          if (target) target.removeAttribute('hidden');
+        });
+      });
+
+      // Filter popovers interaction
+      const filterTriggers = document.querySelectorAll('.filter-trigger');
+      const closeAllPopovers = () => {
+        document.querySelectorAll('[data-filter-popover]').forEach((p) => p.classList.add('hidden'));
+        filterTriggers.forEach((t) => t.setAttribute('aria-expanded', 'false'));
+      };
+
+      filterTriggers.forEach((trigger) => {
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = trigger.getAttribute('data-filter-btn');
+          const popover = document.querySelector(`[data-filter-popover="${key}"]`);
+          const isOpen = popover && !popover.classList.contains('hidden');
+          closeAllPopovers();
+          if (popover && !isOpen) {
+            popover.classList.remove('hidden');
+            trigger.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-filter-popover]')) {
+          closeAllPopovers();
+        }
+      });
+    });
+  </script>
+
+
+</body></html>

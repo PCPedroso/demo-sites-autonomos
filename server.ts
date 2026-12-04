@@ -9,6 +9,7 @@ import {
   sanitizeSingleLine,
   type AlertChannelKey,
 } from './src/analytics/alertConfig.ts';
+import { resolveVisitorOriginContext } from './src/analytics/originGeo.ts';
 import {
   sanitizeProjectBriefing,
   type ProjectBriefingInput,
@@ -706,6 +707,15 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', true);
   app.use(express.json({ limit: '16kb' }));
+
+  app.get('/api/telemetry/context', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    const context = await resolveVisitorOriginContext(
+      req.headers as Record<string, string | string[] | undefined>,
+      req.ip || req.socket?.remoteAddress,
+    );
+    res.json(context);
+  });
 
   app.post('/api/alerts/contact', async (req: Request, res: Response) => {
     const ip = req.ip || 'unknown';

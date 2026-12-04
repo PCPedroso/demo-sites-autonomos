@@ -69,6 +69,32 @@
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_-]+$",
           "description": "Anonymous browser session identifier."
+        },
+        "ipAddress": {
+          "type": "string",
+          "maxLength": 45,
+          "description": "Client IP address resolved by backend telemetry context (admin-only read)."
+        },
+        "originCity": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Origin city resolved from request geo headers or GeoIP."
+        },
+        "originRegion": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Origin state or region code."
+        },
+        "originCountry": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Origin ISO country code."
+        },
+        "browserId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]*$",
+          "description": "Persistent non-PII browser identifier to filter admin own-device traffic across multiple Google accounts."
         }
       },
       "required": [
@@ -81,7 +107,12 @@
         "utmMedium",
         "utmCampaign",
         "rawReferrer",
-        "sessionId"
+        "sessionId",
+        "ipAddress",
+        "originCity",
+        "originRegion",
+        "originCountry",
+        "browserId"
       ]
     },
     "ContactMessage": {
@@ -631,12 +662,43 @@
         }
       },
       "required": ["requestId", "ownerUid", "stagingSlug", "active", "createdAt", "updatedAt"]
+    },
+    "TelemetryExclusionConfig": {
+      "title": "TelemetryExclusionConfig",
+      "description": "Admin-only exclusion lists of own IP addresses and browser IDs so self-visits across multiple Google accounts are filtered from metrics.",
+      "type": "object",
+      "properties": {
+        "excludedIps": {
+          "type": "array",
+          "description": "Bounded list of up to 30 IP addresses excluded from external traffic metrics."
+        },
+        "excludedBrowserIds": {
+          "type": "array",
+          "description": "Bounded list of up to 30 persistent browser IDs excluded from external traffic metrics."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "description": "Email of the admin who last updated the exclusion filters."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["excludedIps", "excludedBrowserIds", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
     "/visitas_pagina/{visitId}": {
       "schema": { "$ref": "#/entities/VisitEvent" },
       "description": "Write-only public telemetry events readable strictly by authorized admins."
+    },
+    "/filtros_telemetria/{filterId}": {
+      "schema": { "$ref": "#/entities/TelemetryExclusionConfig" },
+      "description": "Admin-only exclusion configuration for filtering out own IPs and browser devices."
     },
     "/mensagens_contato/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
