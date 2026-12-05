@@ -115,6 +115,15 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
       expect(name && name.length > 0).toBe(true);
       expect(sub && sub.length > 0).toBe(true);
     });
+
+    expect(doc.getElementById('wg-title')?.textContent).toContain(
+      'O que você vê aqui é só um modelo simples do que vamos construir para o seu site',
+    );
+    expect(doc.getElementById('wg-cta-title')?.textContent).toBe(
+      'Vamos desenhar juntos como seria o seu site?',
+    );
+    expect(doc.getElementById('wg-direct-contact-btn')?.classList.contains('js-open-direct-contact')).toBe(true);
+    expect(doc.getElementById('wg-project-request-btn')?.classList.contains('js-open-project-request')).toBe(true);
   });
 
   it('possui todos os arquivos de imagem das profissões e og-image no diretório public', () => {

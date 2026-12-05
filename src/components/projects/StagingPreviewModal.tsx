@@ -48,49 +48,45 @@ export function StagingPreviewModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex-1 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-900 dark:text-[#F1F5F9] overflow-hidden shadow-2xl">
+      <div className="flex-1 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] overflow-hidden shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31]">
           <div className="min-w-0">
             <h3 id={titleId} className="text-sm font-bold truncate">
               {title}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">{subtitle}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => onViewportChange('desktop')}
-                aria-label="Visualizar homologação em desktop"
-                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  viewport === 'desktop'
-                    ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] shadow-xs'
-                    : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
-                }`}
-              >
-                <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Desktop</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewportChange('mobile')}
-                aria-label="Visualizar homologação em celular"
-                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  viewport === 'mobile'
-                    ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] shadow-xs'
-                    : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Celular</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onViewportChange('desktop')}
+              aria-label="Visualizar homologação em desktop"
+              className={`p-1.5 rounded border cursor-pointer ${
+                viewport === 'desktop'
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
+                  : 'border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewportChange('mobile')}
+              aria-label="Visualizar homologação em celular"
+              className={`p-1.5 rounded border cursor-pointer ${
+                viewport === 'mobile'
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
+                  : 'border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={onClose}
               aria-label={closeAriaLabel}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Fechar</span>
@@ -98,9 +94,9 @@ export function StagingPreviewModal({
           </div>
         </div>
 
-        <div className="flex-1 bg-slate-100 dark:bg-[#080D1A] p-2 sm:p-4 flex justify-center overflow-hidden">
+        <div className="flex-1 bg-slate-100 dark:bg-[#0B1120] p-2 sm:p-4 flex justify-center overflow-hidden">
           {loading ? (
-            <div className="self-center text-xs font-semibold text-slate-600 dark:text-[#94A3B8]">
+            <div className="self-center text-xs font-semibold text-slate-600 dark:text-slate-300">
               {loadingText}
             </div>
           ) : (

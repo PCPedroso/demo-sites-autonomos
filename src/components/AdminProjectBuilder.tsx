@@ -2,16 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
-  Code2,
   Copy,
   Download,
   ExternalLink,
-  Eye,
-  FileText,
-  FolderPlus,
-  Globe,
-  HardHat,
   Monitor,
+  Play,
   Plus,
   RefreshCw,
   Save,
@@ -68,10 +63,46 @@ import { StagingPreviewModal } from './projects/StagingPreviewModal';
 
 interface AdminProjectBuilderProps {
   user: User;
+  onProjectsCountChange?: (count: number) => void;
 }
 
 type EditorSection = BriefingStepNumber;
 type OutputTab = 'preview' | 'prompt' | 'json';
+
+function getQueueStatusBadgeStyle(item: ProjectBriefing): { label: string; className: string } {
+  if (item.originMode === 'simulacao_admin' && item.status === 'rascunho') {
+    return {
+      label: 'Simulação',
+      className: 'bg-sky-100 text-sky-800 dark:bg-[#00354A] dark:text-[#38BDF8]',
+    };
+  }
+  switch (item.status) {
+    case 'aprovado':
+    case 'em_producao':
+    case 'entregue':
+      return {
+        label: PROJECT_STATUS_LABELS[item.status],
+        className: 'bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]',
+      };
+    case 'enviado':
+    case 'em_analise':
+    case 'aguardando_aprovacao':
+      return {
+        label: PROJECT_STATUS_LABELS[item.status],
+        className: 'bg-amber-100 text-amber-800 dark:bg-[#472A00] dark:text-[#F59E0B]',
+      };
+    case 'arquivado':
+      return {
+        label: PROJECT_STATUS_LABELS[item.status],
+        className: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400',
+      };
+    default:
+      return {
+        label: PROJECT_STATUS_LABELS[item.status],
+        className: 'bg-sky-100 text-sky-800 dark:bg-[#00354A] dark:text-[#38BDF8]',
+      };
+  }
+}
 
 function downloadTextFile(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
@@ -85,7 +116,10 @@ function downloadTextFile(filename: string, content: string, mimeType: string): 
   URL.revokeObjectURL(url);
 }
 
-export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
+export function AdminProjectBuilder({
+  user,
+  onProjectsCountChange,
+}: AdminProjectBuilderProps) {
   const [requests, setRequests] = useState<ProjectBriefing[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -113,7 +147,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [copiedType, setCopiedType] = useState<'prompt' | 'json' | 'shareUrl' | null>(null);
+  const [copiedType, setCopiedType] = useState<'preview' | 'prompt' | 'json' | 'shareUrl' | null>(null);
 
   const [shareLink, setShareLink] = useState<StagingShareLinkRecord | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
@@ -129,6 +163,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     const unsub = subscribeAllProjectRequests(
       (items) => {
         setRequests(items);
+        onProjectsCountChange?.(items.length);
         setLoadingList(false);
         setListError(null);
 
@@ -180,7 +215,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
       },
     );
     return unsub;
-  }, [autoLoadedOnce]);
+  }, [autoLoadedOnce, onProjectsCountChange]);
 
   const selectedRecord = useMemo(
     () => (selectedId ? requests.find((r) => r.id === selectedId) || null : null),
@@ -228,6 +263,14 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     () => JSON.stringify(sanitizeProjectBriefing(draft), null, 2),
     [draft],
   );
+  const previewDomainLabel = useMemo(() => {
+    const customDomain = draft.desiredDomain?.trim();
+    if (customDomain) return customDomain;
+    const slug =
+      sanitizeStagingSlug(draft.stagingSlug) ||
+      suggestStagingSlugFromName(draft.displayName, draft.requestCode);
+    return `${slug}.am.dev`;
+  }, [draft.desiredDomain, draft.stagingSlug, draft.displayName, draft.requestCode]);
 
   const handleLoadRecord = (item: ProjectBriefing) => {
     setSelectedId(item.id);
@@ -424,14 +467,16 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     }
   };
 
-  const handleCopy = async (kind: 'prompt' | 'json' | 'shareUrl') => {
+  const handleCopy = async (kind: 'preview' | 'prompt' | 'json' | 'shareUrl') => {
     const activeToken = shareLink?.token || selectedRecord?.stagingShareToken || '';
     const content =
-      kind === 'prompt'
-        ? promptText
-        : kind === 'json'
-          ? jsonText
-          : `${window.location.origin}/homologacao/${activeToken}`;
+      kind === 'preview'
+        ? previewHtml
+        : kind === 'prompt'
+          ? promptText
+          : kind === 'json'
+            ? jsonText
+            : `${window.location.origin}/homologacao/${activeToken}`;
     try {
       await navigator.clipboard.writeText(content);
       setCopiedType(kind);
@@ -524,55 +569,46 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
     ? `${window.location.origin}/homologacao/${activeShareToken}`
     : '';
 
-  const getStatusBadgeClasses = (status: ProjectStatus): string => {
-    if (status === 'entregue' || status === 'aprovado') {
-      return 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30';
-    }
-    if (status === 'aguardando_aprovacao' || status === 'em_analise') {
-      return 'bg-amber-100 text-amber-900 border border-amber-200 dark:bg-[#472A00] dark:text-[#FFDDB8] dark:border-[#F59E0B]/30';
-    }
-    if (status === 'enviado' || status === 'em_producao') {
-      return 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-[#00354A] dark:text-[#C4E7FF] dark:border-[#38BDF8]/30';
-    }
-    return 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-[#1A2540] dark:text-[#94A3B8] dark:border-slate-800';
-  };
-
-  const labelClass =
-    'block text-xs font-medium text-slate-600 dark:text-[#94A3B8]';
-  const inputClass =
-    'w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40 focus:border-emerald-600 dark:focus:border-[#10B981] transition-colors';
-  const subInputClass =
-    'w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131C31] text-slate-900 dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40 focus:border-emerald-600 dark:focus:border-[#10B981] transition-colors';
-
-  const previewHostLabel = draft.stagingSlug
-    ? `${draft.stagingSlug}.am.dev`
-    : 'previa-simulada.am.dev';
+  const incubationStatusBadge = !hasSavedMatchingSlug
+    ? {
+        label: draft.stagingSlug ? 'Não salvo' : 'Pendente',
+        className: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+      }
+    : isShareActive || !activeShareToken
+      ? {
+          label: 'Ativo',
+          className: 'bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]',
+        }
+      : {
+          label: 'Pausado',
+          className: 'bg-amber-100 text-amber-800 dark:bg-[#472A00] dark:text-[#F59E0B]',
+        };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       {/* Top Action & Simulation Bar */}
-      <section
-        aria-label="Fila de projetos e simulação"
-        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 space-y-4"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+      <section className="rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#131C31] p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white">
               Solicitações Reais, Preenchimento Manual e Simulação
             </h2>
             <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-              Pedidos enviados por clientes via conta Google aparecem automaticamente aqui. Selecione um projeto salvo ou gere um protótipo rápido por especialidade.
+              Selecione um projeto salvo ou gere um protótipo rápido por especialidade
+              {clientQueueCount > 0
+                ? ` · ${clientQueueCount} solicitação(ões) de cliente aguardando ação`
+                : ''}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               id="admin-simulate-engineer-btn"
               onClick={() => handleSimulateProfession('engenheiro')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 cursor-pointer whitespace-nowrap shrink-0 transition-opacity"
             >
-              <HardHat className="w-4 h-4" aria-hidden="true" />
+              <Play className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Simular Engenheiro</span>
             </button>
 
@@ -584,7 +620,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                   handleSimulateProfession(e.target.value as ProjectProfessionKey);
                 }
               }}
-              className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0F172A] text-slate-800 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0B1120] text-slate-800 dark:text-slate-200 cursor-pointer"
             >
               <option value="">Simular outra área...</option>
               {VALID_PROFESSIONS.map((p) => (
@@ -598,132 +634,122 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
               type="button"
               id="admin-new-manual-project-btn"
               onClick={handleStartManual}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1A2540] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
-              <FolderPlus className="w-4 h-4" aria-hidden="true" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Novo Manual</span>
             </button>
           </div>
         </div>
 
         {/* Queue of Saved Client Requests & Admin Records */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#94A3B8]">
-            <span className="font-medium tabular-nums">
-              Fila salva no Firestore ({requests.length}) · {clientQueueCount} cliente(s) aguardando ação
-            </span>
+        {loadingList ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="h-[88px] rounded-xl bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
+            <div className="h-[88px] rounded-xl bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
+            <div className="h-[88px] rounded-xl bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
           </div>
-
-          {loadingList ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-              <div className="h-20 rounded-lg bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
-              <div className="h-20 rounded-lg bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
-              <div className="h-20 rounded-lg bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
-            </div>
-          ) : listError ? (
-            <p className="text-xs text-red-600 dark:text-red-400">{listError}</p>
-          ) : requests.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-              Nenhuma solicitação recebida de clientes ainda. Use &quot;Simular Engenheiro&quot; ou &quot;Novo Manual&quot; para testar ou salvar um modelo.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {requests.map((item) => {
-                const active = selectedId === item.id;
-                const professionLabel = getEffectiveProfessionLabel(item);
-                const titleLine = item.displayName
-                  ? `${item.displayName} · ${professionLabel}`
-                  : professionLabel;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleLoadRecord(item)}
-                    className={`text-left p-3.5 rounded-lg border flex flex-col gap-1 transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-slate-100 dark:bg-[#1A2540] border-emerald-600 dark:border-[#10B981]'
-                        : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-slate-800 hover:bg-slate-100/80 dark:hover:bg-[#1A2540]/80'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      <span
-                        className={`font-mono text-xs font-medium tabular-nums ${
-                          active
-                            ? 'text-emerald-700 dark:text-[#10B981]'
-                            : 'text-slate-500 dark:text-[#94A3B8]'
-                        }`}
-                      >
-                        {item.requestCode}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${getStatusBadgeClasses(item.status)}`}
-                      >
-                        {PROJECT_STATUS_LABELS[item.status]}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9] truncate w-full">
-                      {titleLine}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-[#94A3B8] truncate w-full">
-                      Origem: {PROJECT_ORIGIN_LABELS[item.originMode]}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        ) : listError ? (
+          <p className="text-xs text-red-600 dark:text-red-400">{listError}</p>
+        ) : requests.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-500 dark:text-[#94A3B8]">
+            Nenhuma solicitação salva no Firestore ainda. Use &quot;Simular Engenheiro&quot; ou &quot;Novo Manual&quot; para iniciar e salvar um modelo.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {requests.map((item) => {
+              const active = selectedId === item.id;
+              const badge = getQueueStatusBadgeStyle(item);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleLoadRecord(item)}
+                  className={`rounded-xl border p-3 text-left transition-colors cursor-pointer space-y-1 ${
+                    active
+                      ? 'border-emerald-600 dark:border-[#10B981] bg-emerald-50/70 dark:bg-[#0D2129]'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F172A]/85 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-xs font-semibold tabular-nums truncate ${
+                        active
+                          ? 'text-emerald-700 dark:text-[#10B981]'
+                          : 'text-slate-500 dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      {item.requestCode}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                  </div>
+                  <p className="text-[13px] font-bold text-slate-900 dark:text-white truncate">
+                    {item.displayName || 'Sem nome'} · {getEffectiveProfessionLabel(item)}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#94A3B8] truncate">
+                    Origem: {PROJECT_ORIGIN_LABELS[item.originMode]}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {actionError && (
-        <p className="text-xs font-medium text-red-700 dark:text-[#FFDAD7] bg-red-50 dark:bg-[#68000A] border border-red-200 dark:border-[#EF4444]/40 rounded-xl p-3.5">
+        <p className="text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-xl p-3">
           {actionError}
         </p>
       )}
       {feedback && !actionError && (
-        <p className="text-xs font-medium text-emerald-800 dark:text-[#6FFBBE] bg-emerald-50 dark:bg-[#003824] border border-emerald-200 dark:border-[#10B981]/30 rounded-xl p-3.5">
+        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3">
           {feedback}
         </p>
       )}
 
       {/* Split Workspace: 6-Section Editor (Left) + Live Preview/Prompt/JSON (Right) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Left: Editor */}
-        <section
-          aria-label="Editor de briefing"
-          className="xl:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 space-y-5"
-        >
+        <section className="xl:col-span-6 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#131C31] p-3.5 sm:p-5 space-y-3.5">
           {/* Status & Origin Control Strip */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono font-semibold text-emerald-700 dark:text-[#10B981] tabular-nums">
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <strong className="font-bold text-emerald-700 dark:text-[#10B981] tabular-nums">
                     {draft.requestCode}
-                  </span>
-                  <span className="text-slate-400 dark:text-[#94A3B8]">·</span>
-                  <span className="text-slate-600 dark:text-[#94A3B8]">
+                  </strong>
+                  <span className="text-slate-400" aria-hidden="true">·</span>
+                  <span className="text-slate-600 dark:text-slate-300">
                     {PROJECT_ORIGIN_LABELS[draft.originMode]}
                   </span>
                 </div>
-                {selectedRecord?.ownerEmail && (
+                {(selectedRecord?.ownerEmail || draft.ownerEmail) && (
                   <p className="text-xs text-slate-500 dark:text-[#94A3B8] truncate">
-                    {selectedRecord.ownerEmail}
+                    {selectedRecord?.ownerEmail || draft.ownerEmail}
                   </p>
                 )}
               </div>
 
-              <label className="flex items-center gap-2 shrink-0">
-                <span className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">
+              <div className="flex items-center gap-2 shrink-0">
+                <label
+                  htmlFor="adm-status-select"
+                  className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]"
+                >
                   Status:
-                </span>
+                </label>
                 <select
+                  id="adm-status-select"
                   aria-label="Status do projeto"
                   value={draft.status}
                   onChange={(e) =>
                     setDraft((p) => ({ ...p, status: e.target.value as ProjectStatus }))
                   }
-                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40 cursor-pointer"
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 cursor-pointer"
                 >
                   {PROJECT_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -731,21 +757,22 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
             </div>
 
             {draft.clientRevisionNote && (
-              <div className="rounded-lg border border-amber-200 dark:border-[#F59E0B]/30 bg-amber-50 dark:bg-[#472A00]/60 p-3 text-xs text-amber-900 dark:text-[#FFDDB8]">
-                <strong className="block font-semibold mb-0.5">
-                  Observação do cliente na revisão:
-                </strong>
+              <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs">
+                <strong className="block">Observação do cliente na revisão:</strong>
                 <span>{draft.clientRevisionNote}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label htmlFor="adm-review-note" className={labelClass}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label
+                  htmlFor="adm-review-note"
+                  className="block text-xs font-medium text-slate-600 dark:text-[#94A3B8]"
+                >
                   Nota para o cliente (visível na aprovação)
                 </label>
                 <input
@@ -757,11 +784,14 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                     setDraft((p) => ({ ...p, adminReviewNote: e.target.value }))
                   }
                   placeholder="Ex.: Textos e serviços refinados para aprovação"
-                  className={inputClass}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100"
                 />
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="adm-delivered-url" className={labelClass}>
+              <div className="space-y-1">
+                <label
+                  htmlFor="adm-delivered-url"
+                  className="block text-xs font-medium text-slate-600 dark:text-[#94A3B8]"
+                >
                   URL publicada (quando entregue)
                 </label>
                 <input
@@ -773,34 +803,29 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                     setDraft((p) => ({ ...p, deliveredUrl: e.target.value }))
                   }
                   placeholder="https://..."
-                  className={`${inputClass} font-mono`}
+                  className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
 
             {/* AM Incubation Folder & Revocable Third-Party Share Link */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                  <Globe className="w-4 h-4 text-emerald-700 dark:text-[#10B981]" aria-hidden="true" />
-                  <span>Incubação na AM (clientes/&lt;slug&gt;/)</span>
-                </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0F172A]/80 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  Incubação na AM (clientes/&lt;slug&gt;/)
+                </span>
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                    hasSavedMatchingSlug
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30'
-                      : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-[#1A2540] dark:text-[#94A3B8] dark:border-slate-800'
-                  }`}
+                  className={`px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 ${incubationStatusBadge.className}`}
                 >
-                  {hasSavedMatchingSlug ? 'Vinculada' : 'Rascunho local'}
+                  {incubationStatusBadge.label}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                 <input
                   id="adm-staging-slug"
-                  type="text"
                   aria-label="Pasta de homologação em clientes/"
+                  type="text"
                   maxLength={80}
                   value={draft.stagingSlug}
                   onChange={(e) =>
@@ -816,7 +841,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                     }))
                   }
                   placeholder="ex.: eng-marcelo-tavares"
-                  className="flex-1 min-w-[160px] px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131C31] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40"
+                  className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0B1120] text-slate-900 dark:text-slate-100"
                 />
 
                 <button
@@ -827,7 +852,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                       stagingSlug: suggestStagingSlugFromName(p.displayName, p.requestCode),
                     }))
                   }
-                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#1A2540] text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1A2540] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Gerar do nome
                 </button>
@@ -836,12 +861,13 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                   <button
                     key={pilot.slug}
                     type="button"
+                    title={pilot.label}
                     onClick={() =>
                       setDraft((p) => ({ ...p, stagingSlug: pilot.slug }))
                     }
-                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#1A2540] text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1A2540] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Vincular piloto ({pilot.slug})
+                    Vincular piloto
                   </button>
                 ))}
 
@@ -852,18 +878,18 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                   disabled={!hasSavedMatchingSlug || stagingLoading}
                   aria-label="Abrir homologação real"
                   title="Abrir homologação real"
-                  className="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className="shrink-0 w-7 h-7 inline-flex items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-[#10B981] hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
                   {stagingLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
                 </button>
               </div>
 
               {!hasSavedMatchingSlug ? (
-                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                   {draft.stagingSlug
                     ? 'Salve ou atualize o registro no Firestore para liberar a homologação real e o link compartilhável.'
                     : 'Vincule uma pasta existente em clientes/<slug>/ para liberar a homologação privada ao cliente e o link compartilhável.'}
@@ -871,21 +897,15 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
               ) : (
                 <div className="space-y-2">
                   {hasUnsavedChanges && (
-                    <p className="text-xs font-medium text-amber-800 dark:text-[#FFDDB8]">
+                    <p className="text-[11px] font-medium text-amber-700 dark:text-[#F59E0B]">
                       Há alterações não salvas no editor. Clique em &quot;Atualizar registro&quot; para sincronizá-las com a homologação real.
                     </p>
                   )}
                   <ShareLinkControls
                     idPrefix="admin"
                     compact
-                    heading="Link compartilhável com terceiros (noindex)"
-                    statusLabel={
-                      activeShareToken
-                        ? isShareActive
-                          ? 'Ativo'
-                          : 'Pausado'
-                        : 'Não gerado'
-                    }
+                    heading="Link compartilhável revogável"
+                    statusLabel={null}
                     shareUrl={shareUrl}
                     hasToken={Boolean(activeShareToken)}
                     isActive={isShareActive}
@@ -909,474 +929,466 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
             </div>
           </div>
 
-          {/* 6 Section Selector */}
-          <div className="space-y-3">
-            <div
-              role="tablist"
-              aria-label="Etapas do briefing"
-              className="grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
-            >
-              {BRIEFING_STEPS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={section === t.id}
-                  onClick={() => setSection(t.id)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center cursor-pointer tabular-nums ${
-                    section === t.id
-                      ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] font-semibold shadow-xs'
-                      : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
-                  }`}
-                >
-                  {t.numberedLabel}
-                </button>
-              ))}
+          {/* 6 Section Selector — 2x3 on mobile, 3x2 on sm+ */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800">
+            {BRIEFING_STEPS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSection(t.id)}
+                className={`px-2 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap text-center cursor-pointer tabular-nums ${
+                  section === t.id
+                    ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] border border-slate-200 dark:border-slate-700/80 shadow-xs'
+                    : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {t.numberedLabel}
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-slate-50/50 dark:bg-[#0F172A]/60 p-3 sm:p-3.5 space-y-3">
+
+          {/* Section 1 */}
+          {section === 1 && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="adm-prof" className="block text-xs font-semibold">
+                    Área / Modelo Base
+                  </label>
+                  <select
+                    id="adm-prof"
+                    value={draft.professionKey}
+                    onChange={(e) =>
+                      setDraft((p) => ({
+                        ...p,
+                        professionKey: e.target.value as ProjectProfessionKey,
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  >
+                    {PROJECT_PROFESSIONS.map((k) => (
+                      <option key={k} value={k}>
+                        {PROJECT_PROFESSION_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="adm-modality" className="block text-xs font-semibold">
+                    Modalidade
+                  </label>
+                  <select
+                    id="adm-modality"
+                    value={draft.serviceModality}
+                    onChange={(e) =>
+                      setDraft((p) => ({
+                        ...p,
+                        serviceModality: e.target.value as ServiceModality,
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  >
+                    {SERVICE_MODALITIES.map((m) => (
+                      <option key={m} value={m}>
+                        {SERVICE_MODALITY_LABELS[m]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {draft.professionKey === 'outro' && (
+                <div className="space-y-1">
+                  <label htmlFor="adm-custom-prof" className="block text-xs font-semibold">
+                    Profissão personalizada
+                  </label>
+                  <input
+                    id="adm-custom-prof"
+                    type="text"
+                    maxLength={80}
+                    value={draft.customProfessionLabel}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, customProfessionLabel: e.target.value }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label htmlFor="adm-city" className="block text-xs font-semibold">
+                  Cidade / UF
+                </label>
+                <input
+                  id="adm-city"
+                  type="text"
+                  maxLength={80}
+                  value={draft.cityState}
+                  onChange={(e) => setDraft((p) => ({ ...p, cityState: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                />
+              </div>
             </div>
+          )}
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800">
-              {/* Section 1 */}
-              {section === 1 && (
-                <div className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-prof" className={labelClass}>
-                        Área / Modelo Base
-                      </label>
-                      <select
-                        id="adm-prof"
-                        value={draft.professionKey}
-                        onChange={(e) =>
-                          setDraft((p) => ({
-                            ...p,
-                            professionKey: e.target.value as ProjectProfessionKey,
-                          }))
-                        }
-                        className={subInputClass}
-                      >
-                        {PROJECT_PROFESSIONS.map((k) => (
-                          <option key={k} value={k}>
-                            {PROJECT_PROFESSION_LABELS[k]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+          {/* Section 2 */}
+          {section === 2 && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="adm-display-name" className="block text-xs font-semibold">
+                    Nome de exibição
+                  </label>
+                  <input
+                    id="adm-display-name"
+                    type="text"
+                    maxLength={120}
+                    value={draft.displayName}
+                    onChange={(e) => setDraft((p) => ({ ...p, displayName: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="adm-council" className="block text-xs font-semibold">
+                    Conselho / Registro
+                  </label>
+                  <input
+                    id="adm-council"
+                    type="text"
+                    maxLength={80}
+                    value={draft.councilCode}
+                    onChange={(e) => setDraft((p) => ({ ...p, councilCode: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+              </div>
 
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-modality" className={labelClass}>
-                        Modalidade
-                      </label>
-                      <select
-                        id="adm-modality"
-                        value={draft.serviceModality}
-                        onChange={(e) =>
-                          setDraft((p) => ({
-                            ...p,
-                            serviceModality: e.target.value as ServiceModality,
-                          }))
-                        }
-                        className={subInputClass}
-                      >
-                        {SERVICE_MODALITIES.map((m) => (
-                          <option key={m} value={m}>
-                            {SERVICE_MODALITY_LABELS[m]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="adm-short-brand" className="block text-xs font-semibold">
+                    Marca curta (topo)
+                  </label>
+                  <input
+                    id="adm-short-brand"
+                    type="text"
+                    maxLength={60}
+                    value={draft.shortBrand}
+                    onChange={(e) => setDraft((p) => ({ ...p, shortBrand: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="adm-specialty" className="block text-xs font-semibold">
+                    Especialidade principal
+                  </label>
+                  <input
+                    id="adm-specialty"
+                    type="text"
+                    maxLength={140}
+                    value={draft.specialtyHeadline}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, specialtyHeadline: e.target.value }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+              </div>
 
-                  {draft.professionKey === 'outro' && (
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-custom-prof" className={labelClass}>
-                        Profissão personalizada
-                      </label>
+              <div className="space-y-1">
+                <label htmlFor="adm-hero-title" className="block text-xs font-semibold">
+                  Título principal da capa (Hero)
+                </label>
+                <input
+                  id="adm-hero-title"
+                  type="text"
+                  maxLength={180}
+                  value={draft.heroTitle}
+                  onChange={(e) => setDraft((p) => ({ ...p, heroTitle: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="adm-hero-sub" className="block text-xs font-semibold">
+                  Subtítulo da capa
+                </label>
+                <textarea
+                  id="adm-hero-sub"
+                  rows={2}
+                  maxLength={360}
+                  value={draft.heroSubtitle}
+                  onChange={(e) => setDraft((p) => ({ ...p, heroSubtitle: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="adm-about-bio" className="block text-xs font-semibold">
+                  Texto &quot;Sobre&quot;{' '}
+                  {draft.needsCopyHelp.about ? '· (Cliente pediu apoio na redação)' : ''}
+                </label>
+                <textarea
+                  id="adm-about-bio"
+                  rows={3}
+                  maxLength={1000}
+                  value={draft.aboutBio}
+                  onChange={(e) => setDraft((p) => ({ ...p, aboutBio: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Section 3 */}
+          {section === 3 && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="adm-wa" className="block text-xs font-semibold">
+                    WhatsApp
+                  </label>
+                  <input
+                    id="adm-wa"
+                    type="text"
+                    maxLength={40}
+                    value={draft.whatsappNumber}
+                    onChange={(e) => setDraft((p) => ({ ...p, whatsappNumber: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="adm-phone" className="block text-xs font-semibold">
+                    Telefone
+                  </label>
+                  <input
+                    id="adm-phone"
+                    type="text"
+                    maxLength={40}
+                    value={draft.phoneNumber}
+                    onChange={(e) => setDraft((p) => ({ ...p, phoneNumber: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="adm-email" className="block text-xs font-semibold">
+                    E-mail
+                  </label>
+                  <input
+                    id="adm-email"
+                    type="email"
+                    maxLength={140}
+                    value={draft.contactEmail}
+                    onChange={(e) => setDraft((p) => ({ ...p, contactEmail: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="adm-addr" className="block text-xs font-semibold">
+                    Endereço
+                  </label>
+                  <input
+                    id="adm-addr"
+                    type="text"
+                    maxLength={200}
+                    value={draft.fullAddress}
+                    onChange={(e) => setDraft((p) => ({ ...p, fullAddress: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="adm-hours" className="block text-xs font-semibold">
+                    Horário
+                  </label>
+                  <input
+                    id="adm-hours"
+                    type="text"
+                    maxLength={120}
+                    value={draft.serviceHours}
+                    onChange={(e) => setDraft((p) => ({ ...p, serviceHours: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="adm-dom-pref" className="block text-xs font-semibold">
+                    Tipo de domínio
+                  </label>
+                  <select
+                    id="adm-dom-pref"
+                    value={draft.domainPreference}
+                    onChange={(e) =>
+                      setDraft((p) => ({
+                        ...p,
+                        domainPreference: e.target.value as DomainPreference,
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  >
+                    {Object.entries(DOMAIN_PREFERENCE_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="adm-form-beh" className="block text-xs font-semibold">
+                    Formulário
+                  </label>
+                  <select
+                    id="adm-form-beh"
+                    value={draft.formBehavior}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, formBehavior: e.target.value as FormBehavior }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                  >
+                    {Object.entries(FORM_BEHAVIOR_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 4 */}
+          {section === 4 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold">
+                  Serviços ({draft.services.length}/6)
+                  {draft.needsCopyHelp.services ? ' · Pediu apoio' : ''}
+                </span>
+                {draft.services.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((p) => ({
+                        ...p,
+                        services: [...p.services, { icon: 'doc', title: '', description: '' }],
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" aria-hidden="true" />
+                    <span>Serviço</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                {draft.services.map((srv, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-2">
                       <input
-                        id="adm-custom-prof"
                         type="text"
                         maxLength={80}
-                        value={draft.customProfessionLabel}
+                        value={srv.title}
                         onChange={(e) =>
-                          setDraft((p) => ({ ...p, customProfessionLabel: e.target.value }))
+                          setDraft((p) => {
+                            const next = [...p.services];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            return { ...p, services: next };
+                          })
                         }
-                        className={subInputClass}
+                        placeholder="Título do serviço"
+                        className="flex-1 px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
                       />
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="adm-city" className={labelClass}>
-                      Cidade / UF
-                    </label>
-                    <input
-                      id="adm-city"
-                      type="text"
-                      maxLength={80}
-                      value={draft.cityState}
-                      onChange={(e) => setDraft((p) => ({ ...p, cityState: e.target.value }))}
-                      className={subInputClass}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Section 2 */}
-              {section === 2 && (
-                <div className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-display-name" className={labelClass}>
-                        Nome de exibição
-                      </label>
-                      <input
-                        id="adm-display-name"
-                        type="text"
-                        maxLength={120}
-                        value={draft.displayName}
-                        onChange={(e) => setDraft((p) => ({ ...p, displayName: e.target.value }))}
-                        className={subInputClass}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-council" className={labelClass}>
-                        Conselho / Registro
-                      </label>
-                      <input
-                        id="adm-council"
-                        type="text"
-                        maxLength={80}
-                        value={draft.councilCode}
-                        onChange={(e) => setDraft((p) => ({ ...p, councilCode: e.target.value }))}
-                        className={`${subInputClass} font-mono`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-short-brand" className={labelClass}>
-                        Marca curta (topo)
-                      </label>
-                      <input
-                        id="adm-short-brand"
-                        type="text"
-                        maxLength={60}
-                        value={draft.shortBrand}
-                        onChange={(e) => setDraft((p) => ({ ...p, shortBrand: e.target.value }))}
-                        className={subInputClass}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-specialty" className={labelClass}>
-                        Especialidade principal
-                      </label>
-                      <input
-                        id="adm-specialty"
-                        type="text"
-                        maxLength={140}
-                        value={draft.specialtyHeadline}
-                        onChange={(e) =>
-                          setDraft((p) => ({ ...p, specialtyHeadline: e.target.value }))
-                        }
-                        className={subInputClass}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="adm-hero-title" className={labelClass}>
-                      Título principal da capa (Hero)
-                    </label>
-                    <input
-                      id="adm-hero-title"
-                      type="text"
-                      maxLength={180}
-                      value={draft.heroTitle}
-                      onChange={(e) => setDraft((p) => ({ ...p, heroTitle: e.target.value }))}
-                      className={subInputClass}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="adm-hero-sub" className={labelClass}>
-                      Subtítulo da capa
-                    </label>
-                    <textarea
-                      id="adm-hero-sub"
-                      rows={2}
-                      maxLength={360}
-                      value={draft.heroSubtitle}
-                      onChange={(e) => setDraft((p) => ({ ...p, heroSubtitle: e.target.value }))}
-                      className={subInputClass}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="adm-about-bio" className={labelClass}>
-                      Texto &quot;Sobre&quot;{' '}
-                      {draft.needsCopyHelp.about ? '· (Cliente pediu apoio na redação)' : ''}
-                    </label>
-                    <textarea
-                      id="adm-about-bio"
-                      rows={3}
-                      maxLength={1000}
-                      value={draft.aboutBio}
-                      onChange={(e) => setDraft((p) => ({ ...p, aboutBio: e.target.value }))}
-                      className={subInputClass}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Section 3 */}
-              {section === 3 && (
-                <div className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-wa" className={labelClass}>
-                        WhatsApp
-                      </label>
-                      <input
-                        id="adm-wa"
-                        type="text"
-                        maxLength={40}
-                        value={draft.whatsappNumber}
-                        onChange={(e) => setDraft((p) => ({ ...p, whatsappNumber: e.target.value }))}
-                        className={`${subInputClass} font-mono`}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-phone" className={labelClass}>
-                        Telefone
-                      </label>
-                      <input
-                        id="adm-phone"
-                        type="text"
-                        maxLength={40}
-                        value={draft.phoneNumber}
-                        onChange={(e) => setDraft((p) => ({ ...p, phoneNumber: e.target.value }))}
-                        className={`${subInputClass} font-mono`}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-email" className={labelClass}>
-                        E-mail
-                      </label>
-                      <input
-                        id="adm-email"
-                        type="email"
-                        maxLength={140}
-                        value={draft.contactEmail}
-                        onChange={(e) => setDraft((p) => ({ ...p, contactEmail: e.target.value }))}
-                        className={subInputClass}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-addr" className={labelClass}>
-                        Endereço
-                      </label>
-                      <input
-                        id="adm-addr"
-                        type="text"
-                        maxLength={200}
-                        value={draft.fullAddress}
-                        onChange={(e) => setDraft((p) => ({ ...p, fullAddress: e.target.value }))}
-                        className={subInputClass}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-hours" className={labelClass}>
-                        Horário
-                      </label>
-                      <input
-                        id="adm-hours"
-                        type="text"
-                        maxLength={120}
-                        value={draft.serviceHours}
-                        onChange={(e) => setDraft((p) => ({ ...p, serviceHours: e.target.value }))}
-                        className={subInputClass}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-dom-pref" className={labelClass}>
-                        Tipo de domínio
-                      </label>
-                      <select
-                        id="adm-dom-pref"
-                        value={draft.domainPreference}
-                        onChange={(e) =>
-                          setDraft((p) => ({
-                            ...p,
-                            domainPreference: e.target.value as DomainPreference,
-                          }))
-                        }
-                        className={subInputClass}
-                      >
-                        {Object.entries(DOMAIN_PREFERENCE_LABELS).map(([k, label]) => (
-                          <option key={k} value={k}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="adm-form-beh" className={labelClass}>
-                        Formulário
-                      </label>
-                      <select
-                        id="adm-form-beh"
-                        value={draft.formBehavior}
-                        onChange={(e) =>
-                          setDraft((p) => ({ ...p, formBehavior: e.target.value as FormBehavior }))
-                        }
-                        className={subInputClass}
-                      >
-                        {Object.entries(FORM_BEHAVIOR_LABELS).map(([k, label]) => (
-                          <option key={k} value={k}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Section 4 */}
-              {section === 4 && (
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-600 dark:text-[#94A3B8] tabular-nums">
-                      Serviços ({draft.services.length}/6)
-                      {draft.needsCopyHelp.services ? ' · Pediu apoio' : ''}
-                    </span>
-                    {draft.services.length < 6 && (
                       <button
                         type="button"
                         onClick={() =>
                           setDraft((p) => ({
                             ...p,
-                            services: [...p.services, { icon: 'doc', title: '', description: '' }],
+                            services: p.services.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-[#1A2540] transition-colors cursor-pointer"
+                        aria-label="Remover serviço"
+                        className="p-1 text-red-600 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Serviço</span>
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                    )}
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={260}
+                      value={srv.description}
+                      onChange={(e) =>
+                        setDraft((p) => {
+                          const next = [...p.services];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          return { ...p, services: next };
+                        })
+                      }
+                      placeholder="Descrição"
+                      className="w-full px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120]"
+                    />
                   </div>
+                ))}
+              </div>
 
-                  <div className="space-y-2">
-                    {draft.services.map((srv, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-3 space-y-2"
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            maxLength={80}
-                            value={srv.title}
-                            onChange={(e) =>
-                              setDraft((p) => {
-                                const next = [...p.services];
-                                next[idx] = { ...next[idx], title: e.target.value };
-                                return { ...p, services: next };
-                              })
-                            }
-                            placeholder="Título do serviço"
-                            className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDraft((p) => ({
-                                ...p,
-                                services: p.services.filter((_, i) => i !== idx),
-                              }))
-                            }
-                            aria-label="Remover serviço"
-                            className="p-1.5 rounded-lg text-red-600 dark:text-[#EF4444] hover:bg-red-50 dark:hover:bg-[#68000A]/50 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          maxLength={260}
-                          value={srv.description}
-                          onChange={(e) =>
-                            setDraft((p) => {
-                              const next = [...p.services];
-                              next[idx] = { ...next[idx], description: e.target.value };
-                              return { ...p, services: next };
-                            })
-                          }
-                          placeholder="Descrição"
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0F172A] text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:focus:ring-[#10B981]/40"
-                        />
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-800">
-                    <span className="text-xs font-medium text-slate-600 dark:text-[#94A3B8]">
-                      Prova social:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDraft((p) => ({ ...p, proofSectionMode: 'bloco_etico' }))}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                        draft.proofSectionMode === 'bloco_etico'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/40 font-semibold'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-600 dark:text-[#94A3B8]'
-                      }`}
-                    >
-                      Bloco Ético
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDraft((p) => ({ ...p, proofSectionMode: 'depoimentos' }))}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                        draft.proofSectionMode === 'depoimentos'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/40 font-semibold'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-600 dark:text-[#94A3B8]'
-                      }`}
-                    >
-                      Depoimentos
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Section 5 */}
-              {section === 5 && (
-                <BriefingVisualSection draft={draft} setDraft={setDraft} variant="admin" />
-              )}
-
-              {/* Section 6 */}
-              {section === 6 && (
-                <BriefingScopeSection draft={draft} setDraft={setDraft} variant="admin" />
-              )}
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <span className="text-xs font-semibold">Prova social:</span>
+                <button
+                  type="button"
+                  onClick={() => setDraft((p) => ({ ...p, proofSectionMode: 'bloco_etico' }))}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer ${
+                    draft.proofSectionMode === 'bloco_etico'
+                      ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  Bloco Ético
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraft((p) => ({ ...p, proofSectionMode: 'depoimentos' }))}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer ${
+                    draft.proofSectionMode === 'depoimentos'
+                      ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  Depoimentos
+                </button>
+              </div>
             </div>
+          )}
+
+          {/* Section 5 */}
+          {section === 5 && (
+            <BriefingVisualSection draft={draft} setDraft={setDraft} variant="admin" />
+          )}
+
+          {/* Section 6 */}
+          {section === 6 && (
+            <BriefingScopeSection draft={draft} setDraft={setDraft} variant="admin" />
+          )}
+
           </div>
 
           {/* Save / Approval / Delete Action Bar */}
-          <footer className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 id="admin-save-project-btn"
                 onClick={() => void handleSave()}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#1E293B] dark:text-white dark:border dark:border-slate-700 hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{saving ? 'Salvando...' : selectedId ? 'Atualizar registro' : 'Salvar no banco'}</span>
@@ -1387,145 +1399,131 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                   type="button"
                   onClick={() => void handleSaveAsNew()}
                   disabled={saving}
-                  className="px-3 py-2 text-xs font-medium rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1A2540] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                 >
                   Duplicar como novo
                 </button>
               )}
+            </div>
 
+            <div className="flex flex-wrap items-center gap-2">
               {draft.originMode === 'solicitacao_cliente' && (
                 <button
                   type="button"
                   onClick={() => void handleSave('aguardando_aprovacao')}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-[#003824] dark:text-[#6FFBBE] dark:border-[#10B981]/30 hover:opacity-90 transition-opacity cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Liberar para aprovação do cliente</span>
                 </button>
               )}
-            </div>
 
-            {selectedId && (
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                disabled={deleting}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-red-200 dark:border-[#EF4444]/40 bg-red-50 dark:bg-[#68000A] text-red-700 dark:text-[#FFDAD7] hover:bg-red-600 hover:text-white dark:hover:bg-[#EF4444] dark:hover:text-[#410004] transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Excluir</span>
-              </button>
-            )}
-          </footer>
+              {selectedId && (
+                <button
+                  type="button"
+                  onClick={() => void handleDelete()}
+                  disabled={deleting}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-700/70 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Excluir</span>
+                </button>
+              )}
+            </div>
+          </div>
         </section>
 
         {/* Right: Synchronized Outputs (Preview + Prompt + JSON) */}
-        <section
-          aria-label="Saídas sincronizadas"
-          className="xl:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-            <div
-              role="tablist"
-              aria-label="Formato de saída"
-              className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
-            >
+        <section className="xl:col-span-6 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#131C31] p-3.5 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800">
               <button
                 type="button"
-                role="tab"
-                aria-selected={outputTab === 'preview'}
                 onClick={() => setOutputTab('preview')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   outputTab === 'preview'
-                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] shadow-xs'
-                    : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
+                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-700/70 shadow-xs'
+                    : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Prévia Simulada</span>
+                Prévia Simulada
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={outputTab === 'prompt'}
                 onClick={() => setOutputTab('prompt')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   outputTab === 'prompt'
-                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] shadow-xs'
-                    : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
+                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-700/70 shadow-xs'
+                    : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Prompt Pronto</span>
+                Prompt Pronto
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={outputTab === 'json'}
                 onClick={() => setOutputTab('json')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   outputTab === 'json'
-                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] shadow-xs'
-                    : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
+                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-700/70 shadow-xs'
+                    : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>JSON</span>
+                JSON
               </button>
             </div>
 
-            {outputTab === 'preview' && (
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setPreviewViewport('desktop')}
-                  aria-label="Visualizar prévia em desktop"
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    previewViewport === 'desktop'
-                      ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] shadow-xs'
-                      : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Desktop</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewViewport('mobile')}
-                  aria-label="Visualizar prévia em celular"
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    previewViewport === 'mobile'
-                      ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] shadow-xs'
-                      : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9]'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Celular</span>
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {outputTab === 'preview' && (
+                <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewViewport('desktop')}
+                    aria-label="Visualizar prévia em desktop"
+                    className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      previewViewport === 'desktop'
+                        ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] border border-slate-200 dark:border-slate-700/70 shadow-xs'
+                        : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Desktop</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewViewport('mobile')}
+                    aria-label="Visualizar prévia em celular"
+                    className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      previewViewport === 'mobile'
+                        ? 'bg-white dark:bg-[#1A2540] text-sky-700 dark:text-[#38BDF8] border border-slate-200 dark:border-slate-700/70 shadow-xs'
+                        : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Celular</span>
+                  </button>
+                </div>
+              )}
 
-            {outputTab !== 'preview' && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleCopy(outputTab)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-[#F1F5F9] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  {copiedType === outputTab ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-[#10B981]" aria-hidden="true" />
-                      <span>Copiado</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Copiar</span>
-                    </>
-                  )}
-                </button>
+              <button
+                type="button"
+                onClick={() => void handleCopy(outputTab)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1A2540] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              >
+                {copiedType === outputTab ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                    <span>Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Copiar</span>
+                  </>
+                )}
+              </button>
 
+              {outputTab !== 'preview' && (
                 <button
                   type="button"
                   onClick={() =>
@@ -1534,45 +1532,42 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
                         ? `prompt-${draft.requestCode.toLowerCase()}.md`
                         : `briefing-${draft.requestCode.toLowerCase()}.json`,
                       outputTab === 'prompt' ? promptText : jsonText,
-                      outputTab === 'prompt' ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8',
+                      outputTab === 'prompt'
+                        ? 'text/markdown;charset=utf-8'
+                        : 'application/json;charset=utf-8',
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 transition-opacity cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] cursor-pointer whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Baixar</span>
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {outputTab === 'preview' && (
-            <div className="space-y-2.5">
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                Prévia do site definitivo sem Welcome Gate, sem seletor de profissões e sem botões comerciais da Aplicação Mestre.
-              </p>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#080D1A] overflow-hidden">
-                <div className="px-3.5 py-2 bg-slate-50 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-slate-500 dark:text-[#94A3B8] truncate">
-                    {previewHostLabel}
-                  </span>
-                  <span className="text-[11px] font-medium text-emerald-700 dark:text-[#10B981] tabular-nums shrink-0">
-                    {previewViewport === 'mobile' ? '375px' : '1280px'}
-                  </span>
-                </div>
-                <div className="p-2.5 flex justify-center overflow-hidden">
-                  <iframe
-                    title="Prévia simulada do site definitivo"
-                    srcDoc={prepareSrcDocHtml(
-                      previewHtml,
-                      typeof window !== 'undefined' ? window.location.origin : '',
-                    )}
-                    sandbox="allow-scripts"
-                    className={`h-[560px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white transition-all ${
-                      previewViewport === 'mobile' ? 'w-[375px]' : 'w-full'
-                    }`}
-                  />
-                </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0B1120] overflow-hidden">
+              <div className="flex items-center justify-between gap-3 px-3 py-1.5 border-b border-slate-200 dark:border-slate-800/90 bg-slate-50 dark:bg-[#0F172A] text-[11px] font-mono">
+                <span className="text-slate-500 dark:text-[#94A3B8] truncate">
+                  {previewDomainLabel}
+                </span>
+                <span className="text-emerald-700 dark:text-[#10B981] font-semibold tabular-nums shrink-0">
+                  {previewViewport === 'desktop' ? '1280px' : '375px'}
+                </span>
+              </div>
+              <div className="p-2 flex justify-center overflow-hidden">
+                <iframe
+                  title="Prévia simulada do site definitivo"
+                  srcDoc={prepareSrcDocHtml(
+                    previewHtml,
+                    typeof window !== 'undefined' ? window.location.origin : '',
+                  )}
+                  sandbox="allow-scripts"
+                  className={`h-[560px] rounded-lg border border-slate-200/70 dark:border-slate-800/80 bg-transparent transition-all ${
+                    previewViewport === 'mobile' ? 'w-full max-w-[375px]' : 'w-full'
+                  }`}
+                />
               </div>
             </div>
           )}
@@ -1580,7 +1575,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
           {outputTab === 'prompt' && (
             <pre
               id="admin-generated-prompt"
-              className="h-[580px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D1A] text-slate-800 dark:text-[#F1F5F9] p-4 text-xs font-mono whitespace-pre-wrap leading-relaxed"
+              className="h-[600px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1120] p-4 text-xs font-mono whitespace-pre-wrap leading-relaxed"
             >
               {promptText}
             </pre>
@@ -1589,7 +1584,7 @@ export function AdminProjectBuilder({ user }: AdminProjectBuilderProps) {
           {outputTab === 'json' && (
             <pre
               id="admin-generated-json"
-              className="h-[580px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D1A] text-emerald-900 dark:text-[#6FFBBE] p-4 text-xs font-mono whitespace-pre leading-relaxed"
+              className="h-[600px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1120] p-4 text-xs font-mono whitespace-pre leading-relaxed"
             >
               {jsonText}
             </pre>

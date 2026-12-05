@@ -75,7 +75,7 @@ export function AdminPortal({ isOpen, onClose }: AdminPortalProps) {
     return (
       <div
         id="admin-portal-overlay"
-        className="fixed inset-0 z-[95] overflow-y-auto bg-slate-50 dark:bg-[#0B1120]"
+        className="fixed inset-0 z-[95] overflow-y-auto bg-slate-50 dark:bg-[#0B1120] text-sm leading-normal"
         role="dialog"
         aria-modal="true"
         aria-label="Painel Administrativo"
@@ -98,7 +98,7 @@ export function AdminPortal({ isOpen, onClose }: AdminPortalProps) {
   return (
     <div
       id="admin-portal-overlay"
-      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs text-sm leading-normal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-login-title"

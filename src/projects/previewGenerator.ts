@@ -1,10 +1,10 @@
-import { HERO_FX_INLINE_SCRIPT, parseHexToRgb } from './heroFxScript';
-import { escapeHtml, formatWaLink, sanitizeSafeUrl } from './htmlUtils';
+import { HERO_FX_INLINE_SCRIPT, parseHexToRgb } from './heroFxScript.ts';
+import { escapeHtml, formatWaLink, sanitizeSafeUrl } from './htmlUtils.ts';
 import {
   getEffectiveProfessionLabel,
   sanitizeProjectBriefing,
   type ProjectBriefingInput,
-} from './projectBriefing';
+} from './projectBriefing.ts';
 
 export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): string {
   const b = sanitizeProjectBriefing(rawBriefing);

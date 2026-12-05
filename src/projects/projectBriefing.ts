@@ -4,7 +4,7 @@ import {
   sanitizeText,
   type PackageInterest,
   type ProfessionKey,
-} from '../analytics/metrics';
+} from '../analytics/metrics.ts';
 
 export const PROJECT_STATUSES = [
   'rascunho',

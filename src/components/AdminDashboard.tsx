@@ -133,6 +133,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   const [admins, setAdmins] = useState<AuthorizedAdminRecord[]>([]);
   const [adminsLoadError, setAdminsLoadError] = useState<string | null>(null);
   const [quotaWarning, setQuotaWarning] = useState<string | null>(null);
+  const [projectsCount, setProjectsCount] = useState<number | null>(null);
 
   const seenMessageIdsRef = useRef<Set<string> | null>(null);
 
@@ -389,30 +390,30 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-[#F1F5F9]">
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-sm">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-          <div className="py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
-            <div className="flex flex-wrap items-center gap-3 min-w-0">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-6">
+          <div className="py-2.5 sm:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Voltar ao site</span>
               </button>
               <div className="min-w-0">
-                <h1 className="text-lg sm:text-[22px] leading-tight font-bold tracking-tight truncate">
+                <h1 className="text-base sm:text-lg leading-tight font-bold tracking-tight truncate">
                   Painel Administrativo
                 </h1>
-                <p className="text-xs sm:text-[13px] text-slate-500 dark:text-[#94A3B8] truncate">
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#94A3B8] truncate">
                   {user.email}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
               <div
-                className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
+                className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
                 role="group"
                 aria-label="Filtrar período"
               >
@@ -422,7 +423,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                     type="button"
                     onClick={() => setPeriod(item.key)}
                     aria-pressed={period === item.key}
-                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                       period === item.key
                         ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-800 shadow-xs'
                         : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
@@ -437,9 +438,9 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                 type="button"
                 onClick={handleExportVisitsCsv}
                 disabled={loadingVisits || visits.length === 0}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Download className="w-4 h-4" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Exportar Acessos CSV</span>
               </button>
 
@@ -451,10 +452,10 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
                 }}
                 aria-label="Atualizar dados"
                 title="Atualizar dados"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <RefreshCw
-                  className={`w-4 h-4 ${loadingVisits ? 'animate-spin' : ''}`}
+                  className={`w-3.5 h-3.5 ${loadingVisits ? 'animate-spin' : ''}`}
                   aria-hidden="true"
                 />
               </button>
@@ -462,54 +463,59 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
               <button
                 type="button"
                 onClick={() => void signOutAdmin()}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Sair</span>
               </button>
             </div>
           </div>
 
           <nav
-            className="flex items-center gap-6 border-t border-slate-200/80 dark:border-slate-800 overflow-x-auto"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 sm:gap-x-6 gap-y-0.5 border-t border-slate-200/80 dark:border-slate-800 sm:overflow-x-auto"
             aria-label="Seções do painel administrativo"
           >
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'overview'
                   ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
                   : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <BarChart3 className="w-4 h-4" aria-hidden="true" />
+              <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Visão Geral</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('projects')}
-              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'projects'
                   ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
                   : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Layers className="w-4 h-4" aria-hidden="true" />
+              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Projetos &amp; Simulação</span>
+              {projectsCount !== null && projectsCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]">
+                  {projectsCount}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('messages')}
-              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'messages'
                   ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
                   : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Inbox className="w-4 h-4" aria-hidden="true" />
+              <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
                 Atendimentos
                 {metrics.unreadMessagesCount > 0
@@ -521,33 +527,33 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
             <button
               type="button"
               onClick={() => setActiveTab('alerts')}
-              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'alerts'
                   ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
                   : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Bell className="w-4 h-4" aria-hidden="true" />
+              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Alertas e Atendimento</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('admins')}
-              className={`inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'admins'
                   ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
                   : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Users className="w-4 h-4" aria-hidden="true" />
+              <Users className="w-3.5 h-3.5" aria-hidden="true" />
               <span>E-mails Autorizados</span>
             </button>
           </nav>
         </div>
       </header>
 
-      <main className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {liveIncomingBanner && (
           <div className="rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -623,7 +629,12 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
           />
         )}
 
-        {activeTab === 'projects' && <AdminProjectBuilder user={user} />}
+        {activeTab === 'projects' && (
+          <AdminProjectBuilder
+            user={user}
+            onProjectsCountChange={setProjectsCount}
+          />
+        )}
 
         {activeTab === 'messages' && (
           <MessagesTab

@@ -108,7 +108,6 @@ Visitantes podem clicar no ícone de ajustes no cabeçalho (`#visitor-settings-b
 │   ├── GUIA_PARA_CLIENTES.md       # Guia comercial transparente para interessados
 │   ├── GUIA_DESENVOLVEDORES.md     # Mapa de propriedade por módulo, rotas, repositórios e checklist dev
 │   ├── PLANO_MODULARIZACAO.md      # Histórico concluído da arquitetura modular em 6 etapas
-│   ├── PROXIMA_ETAPA_STITCH.md     # Prompt Stitch e roteiro de retomada das 4 abas restantes do Admin
 │   └── PROMPT_PRODUCAO_AGENTE.md   # Prompt estruturado para gerar sites reais a partir da AM
 ├── public/
 │   ├── og-image.jpg                # Imagem de compartilhamento Open Graph / Twitter Card
@@ -225,7 +224,6 @@ Este repositório atua como a **Aplicação Mestre (AM)** — além de servir co
 - **[Guia de Desenvolvedores e Arquitetura Modular (`docs/GUIA_DESENVOLVEDORES.md`)](docs/GUIA_DESENVOLVEDORES.md):** mapa de propriedade por pasta para desenvolvimento paralelo sem conflitos, catálogo de rotas Express, middlewares de autenticação, repositórios Firebase e convenção de commits.
 - **[Registro de Commits e Entregas (`CHANGELOG.md`)](CHANGELOG.md):** controle versionado do que já foi enviado ao GitHub e do escopo pendente para o próximo commit.
 - **[Plano de Modularização (`docs/PLANO_MODULARIZACAO.md`)](docs/PLANO_MODULARIZACAO.md):** histórico das 6 etapas executadas para isolar backend, dados e telas administrativas.
-- **[Próxima Etapa Stitch UI (`docs/PROXIMA_ETAPA_STITCH.md`)](docs/PROXIMA_ETAPA_STITCH.md):** prompt pronto para o Google Stitch das 4 abas complementares do Painel Administrativo e guia de continuidade entre chats.
 - **[Prompt de Produção para Agente (`docs/PROMPT_PRODUCAO_AGENTE.md`)](docs/PROMPT_PRODUCAO_AGENTE.md):** prompt estruturado para iniciar a produção do site real de um cliente a partir da AM, conduzindo primeiro a coleta dos dados reais e aplicando automaticamente as regras de limpeza completa dos módulos exclusivos da AM, conformidade ética por profissão, formulário funcional gratuito e crédito discreto no rodapé com link para a AM.
 
 ### Evoluções da Aplicação Mestre (AM) por Fases
