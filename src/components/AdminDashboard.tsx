@@ -7,6 +7,7 @@ import {
   BellRing,
   Download,
   Gift,
+  GitBranch,
   Inbox,
   Layers,
   LogOut,
@@ -64,6 +65,7 @@ import {
   type AdminTab,
   type ServerAlertStatus,
 } from './admin/adminUtils';
+import { GithubSyncTab } from './admin/GithubSyncTab';
 import { MessagesTab } from './admin/MessagesTab';
 import { OverviewTab } from './admin/OverviewTab';
 import { ReferralsTab } from './admin/ReferralsTab';
@@ -627,6 +629,19 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
               <span>E-mails Autorizados</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('github')}
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'github'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>GitHub &amp; Sync</span>
+            </button>
           </nav>
         </div>
       </header>
@@ -753,6 +768,8 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
         {activeTab === 'admins' && (
           <AdminsTab admins={admins} initialError={adminsLoadError} />
         )}
+
+        {activeTab === 'github' && <GithubSyncTab />}
       </main>
     </div>
   );

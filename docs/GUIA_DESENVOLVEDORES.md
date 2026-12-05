@@ -13,6 +13,7 @@ Este guia define as fronteiras de responsabilidade entre os módulos da aplicaç
 | **Aba Atendimentos (Triagem & Chat)** | `src/components/admin/MessagesTab.tsx` | Não acessar SDK Firestore direto na UI; usar sempre funções de `src/firebase/messagesRepo.ts`. |
 | **Aba Alertas & Atendimento Público** | `src/components/admin/AlertsTab.tsx`, `src/analytics/alertConfig.ts` | Não validar tokens/canais no cliente; status real vem de `GET /api/alerts/admin-status`. |
 | **Aba Admins Autorizados** | `src/components/admin/AdminsTab.tsx` | Não alterar `BOOTSTRAPPED_ADMIN_EMAILS` sem revisar `firestore.rules` e `server/firebaseConfig.ts`. |
+| **Aba GitHub & Sync (PR via Dev Preview)** | `src/components/admin/GithubSyncTab.tsx`, `server/routes/githubSync.ts`, `server/services/githubSync.ts` | Nunca expor `GITHUB_TOKEN` no cliente nem liberar criação de PR em produção (`NODE_ENV === 'production'`). |
 | **Fluxo de Projetos (Admin & Cliente)** | `src/components/AdminProjectBuilder.tsx`, `src/components/ProjectRequestModal.tsx`, `src/components/projects/*` | Colocar novos campos/etapas em comum dentro de `src/components/projects/` em vez de copiar JSX nos dois arquivos. |
 | **Motor de Prévia / Prompt / Homologação** | `src/projects/*`, `clientes/<slug>/` | Nunca vazar seletores exclusivos da AM (`#welcome-gate`, `#brand-prof-menu`, `#quero-meu-site`, `.js-demo-wa`) para os bundles gerados. |
 | **Rotas e Serviços Backend Express** | `server/routes/*`, `server/services/*` | Nunca reescrever verificação de token Google na rota; usar sempre os middlewares de `server/middleware/auth.ts`. |
@@ -42,6 +43,9 @@ O arquivo `server.ts` apenas configura limites de JSON (`64kb` para `/api/stagin
 | `GET /api/staging/:requestId/assets/*` | `server/routes/staging.ts` | `requireSignedInUser` | Entrega assets estáticos locais da pasta de homologação com proteção contra *path traversal*. |
 | `GET /homologacao/:shareToken` | `server/routes/staging.ts` | Token revogável | Entrega a homologação para terceiros quando `homologacao_links/{shareToken}.active == true`. |
 | `GET /homologacao/:shareToken/assets/*` | `server/routes/staging.ts` | Token revogável | Entrega assets da homologação compartilhada com `X-Robots-Tag: noindex, nofollow, noarchive`. |
+| `GET /api/github-sync/status` | `server/routes/githubSync.ts` | `requireAdmin` | Retorna ambiente, status do `GITHUB_TOKEN`, último commit remoto e PRs abertos. |
+| `GET /api/github-sync/diff` | `server/routes/githubSync.ts` | `requireAdmin` | Compara SHA-1 dos arquivos locais elegíveis contra a árvore da branch base no GitHub. |
+| `POST /api/github-sync/create-pr` | `server/routes/githubSync.ts` | `requireAdmin` (Dev only) | Envia arquivos selecionados via GitHub Git Data API em nova branch e abre Pull Request. |
 
 > **Regra obrigatória de ESM no Node (`tsx`):** todos os imports relativos dentro de `server.ts`, `server/**/*.ts`, `src/projects/stagingHydrator.ts` e `src/analytics/*` usados no backend devem manter extensão `.ts` explícita.
 

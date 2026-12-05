@@ -3,6 +3,7 @@ import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAlertsRouter } from './server/routes/alerts.ts';
+import { createGithubSyncRouter } from './server/routes/githubSync.ts';
 import { createStagingRouter } from './server/routes/staging.ts';
 import { createTelemetryRouter } from './server/routes/telemetry.ts';
 
@@ -14,11 +15,13 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', true);
   app.use('/api/staging/provision', express.json({ limit: '64kb' }));
+  app.use('/api/github-sync', express.json({ limit: '64kb' }));
   app.use(express.json({ limit: '16kb' }));
 
   app.use(createTelemetryRouter());
   app.use(createAlertsRouter());
   app.use(createStagingRouter());
+  app.use(createGithubSyncRouter());
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');

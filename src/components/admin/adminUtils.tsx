@@ -1,9 +1,88 @@
 import React from 'react';
 import { Link2, MessageCircle, Search, Share2 } from 'lucide-react';
+import type { GithubPrSuggestion } from '../../analytics/githubSyncSuggestion';
 import type { ContactStatus } from '../../analytics/metrics';
 
-export type AdminTab = 'overview' | 'projects' | 'referrals' | 'messages' | 'alerts' | 'admins';
+export type AdminTab =
+  | 'overview'
+  | 'projects'
+  | 'referrals'
+  | 'messages'
+  | 'alerts'
+  | 'admins'
+  | 'github';
 export type MessageFilter = 'all' | ContactStatus;
+
+export interface GithubRemoteCommitSummary {
+  sha: string;
+  shortSha: string;
+  message: string;
+  authorName: string;
+  dateIso: string;
+  htmlUrl: string;
+}
+
+export interface GithubOpenPrSummary {
+  number: number;
+  title: string;
+  branchName: string;
+  htmlUrl: string;
+  createdAtIso: string;
+  authorLogin: string;
+}
+
+export interface GithubSyncStatusResponse {
+  ok: boolean;
+  environment: 'development' | 'production';
+  availableInThisEnv: boolean;
+  repoFullName: string;
+  baseBranch: string;
+  tokenConfigured: boolean;
+  connectionOk: boolean;
+  connectionError: string | null;
+  baseCommit: GithubRemoteCommitSummary | null;
+  openPullRequests: GithubOpenPrSummary[];
+  ignoredRules: string[];
+}
+
+export interface GithubDiffFileItem {
+  path: string;
+  status: 'added' | 'modified' | 'deleted';
+  localSize: number;
+  remoteSize: number;
+  localSha?: string;
+  remoteSha?: string;
+}
+
+export interface GithubDiffResponse {
+  ok: boolean;
+  repoFullName: string;
+  baseBranch: string;
+  baseCommit: GithubRemoteCommitSummary;
+  added: GithubDiffFileItem[];
+  modified: GithubDiffFileItem[];
+  deleted: GithubDiffFileItem[];
+  unchangedCount: number;
+  skippedOversized: Array<{ path: string; size: number }>;
+  ignoredRules: string[];
+  openSyncPrs: GithubOpenPrSummary[];
+  suggestion?: GithubPrSuggestion;
+  error?: string;
+}
+
+export interface GithubCreatePrResponse {
+  ok: boolean;
+  prNumber?: number;
+  prUrl?: string;
+  branchName?: string;
+  commitSha?: string;
+  shortCommitSha?: string;
+  filesCommitted?: number;
+  addedCount?: number;
+  modifiedCount?: number;
+  deletedCount?: number;
+  error?: string;
+}
 
 export type AlertChannelKey =
   | 'webhook'
