@@ -7,12 +7,12 @@ Este arquivo funciona como o **controle oficial de entregas entre o ambiente AI 
 ## [Em andamento — Próximo commit]
 
 **Mensagem sugerida para commit:**
-`docs(workflow): adiciona CHANGELOG.md e padrão de controle de commits para equipe`
+`feat(admin,server): adiciona aba GitHub & Sync com comparador e abertura de PR`
 
-### Documentação e Fluxo de Trabalho
-- **Adicionado** `CHANGELOG.md` na raiz para rastrear o conteúdo de cada envio ao GitHub e o escopo em andamento.
-- **Atualizado** `docs/GUIA_DESENVOLVEDORES.md` (seção 5) com convenção de commits semânticos por escopo (`vitrine`, `admin`, `projects`, `server`, `firebase`, `analytics`, `docs`), estratégia de branches paralelas para Git local e fluxo de fechamento de commit via AI Studio.
-- **Atualizado** `README.md` referenciando o `CHANGELOG.md`.
+### Recursos e Fluxo de Trabalho
+- **Adicionado** serviço `server/services/githubSync.ts` e rotas `server/routes/githubSync.ts` (`GET /api/github-sync/status`, `GET /api/github-sync/diff`, `POST /api/github-sync/create-pr`) protegidos por `requireAdmin`, usando comparação por SHA-1 e GitHub Git Data API sem execução de shell `git` e com bloqueio em produção.
+- **Adicionado** componente `src/components/admin/GithubSyncTab.tsx` integrado ao `AdminDashboard.tsx` com comparador de arquivos locais × `main`, formulário de Pull Request e guia operacional detalhado para desenvolvedores (Push via PR, Pull via chat do AI Studio e regras de segurança).
+- **Atualizado** `.env.example`, `docs/GUIA_DESENVOLVEDORES.md` e suíte de testes (`tests/githubSync.test.ts`).
 
 ---
 
