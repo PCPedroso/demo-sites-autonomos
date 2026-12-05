@@ -6,6 +6,10 @@ import {
   type ProjectBriefingInput,
 } from './projectBriefing.ts';
 import { hydrateStagingHtmlWithBriefing } from './stagingHydrator.ts';
+import {
+  injectClientPartnerWidget,
+  resolveSiteReferralCode,
+} from './clientReferralWidget.ts';
 
 const PILOT_TEMPLATE_SLUG = 'eng-marcelo-tavares';
 const STAGING_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -14,6 +18,7 @@ export interface ProvisionStagingOptions {
   clientesRoot: string;
   stagingSlug: string;
   briefing?: Partial<ProjectBriefingInput> | null;
+  partnerReferralCode?: string;
 }
 
 export interface ProvisionStagingResult {
@@ -71,8 +76,13 @@ export async function provisionStagingDirectory(
       ? sanitizeProjectBriefing({ ...options.briefing, stagingSlug: slug })
       : null;
     const htmlOut = cleanBriefing
-      ? hydrateStagingHtmlWithBriefing(templateHtml, cleanBriefing)
-      : templateHtml;
+      ? hydrateStagingHtmlWithBriefing(templateHtml, cleanBriefing, {
+          partnerReferralCode: options.partnerReferralCode,
+        })
+      : injectClientPartnerWidget(templateHtml, {
+          referralCode: resolveSiteReferralCode({ stagingSlug: slug }, options.partnerReferralCode),
+          ownerDisplayName: 'Parceiro',
+        });
     await fs.promises.writeFile(indexPath, htmlOut, 'utf-8');
     updatedFiles.push('index.html');
   }

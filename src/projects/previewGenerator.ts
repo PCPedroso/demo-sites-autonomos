@@ -5,8 +5,20 @@ import {
   sanitizeProjectBriefing,
   type ProjectBriefingInput,
 } from './projectBriefing.ts';
+import {
+  injectClientPartnerWidget,
+  resolveSiteReferralCode,
+} from './clientReferralWidget.ts';
 
-export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): string {
+export interface BuildClientPreviewOptions {
+  partnerReferralCode?: string;
+  masterOrigin?: string;
+}
+
+export function buildClientPreviewHtml(
+  rawBriefing: ProjectBriefingInput,
+  options?: BuildClientPreviewOptions,
+): string {
   const b = sanitizeProjectBriefing(rawBriefing);
   const profLabel = getEffectiveProfessionLabel(b);
   const isDark = b.initialColorMode !== 'light';
@@ -181,7 +193,7 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
     ? cityState
     : escapeHtml(b.fullAddress || b.cityState || 'Atendimento online e presencial');
 
-  return `<!DOCTYPE html>
+  const baseHtml = `<!DOCTYPE html>
 <html lang="pt-BR" data-color-mode="${isDark ? 'dark' : 'light'}">
 <head>
   <meta charset="utf-8" />
@@ -478,6 +490,13 @@ export function buildClientPreviewHtml(rawBriefing: ProjectBriefingInput): strin
   <script>${HERO_FX_INLINE_SCRIPT}</script>
 </body>
 </html>`;
+
+  const siteReferralCode = resolveSiteReferralCode(b, options?.partnerReferralCode);
+  return injectClientPartnerWidget(baseHtml, {
+    referralCode: siteReferralCode,
+    ownerDisplayName: b.displayName || b.shortBrand || b.ownerName || 'Parceiro',
+    masterOrigin: options?.masterOrigin,
+  });
 }
 
 const SRCDOC_ANCHOR_GUARD_SCRIPT = `<script>

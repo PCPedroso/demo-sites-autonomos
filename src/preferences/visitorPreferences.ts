@@ -252,6 +252,7 @@ export function applyVisitorPreferencesToSite(
 
 export function syncVisitorAuthBadge(loggedIn: boolean, label?: string): void {
   if (typeof document === 'undefined') return;
+  document.documentElement.setAttribute('data-visitor-logged-in', loggedIn ? 'true' : 'false');
   if (window.__sitePrefs?.setVisitorAuthBadge) {
     window.__sitePrefs.setVisitorAuthBadge(loggedIn, label);
     return;

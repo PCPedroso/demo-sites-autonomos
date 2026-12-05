@@ -8,6 +8,7 @@ import {
   Eye,
   FileCheck2,
   FolderPlus,
+  Gift,
   Lock,
   Plus,
   Save,
@@ -16,21 +17,34 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { PACKAGE_LABELS, type PackageInterest } from '../analytics/metrics';
+import {
+  DEFAULT_CONTACT_PUBLIC_CONFIG,
+  PACKAGE_LABELS,
+  type PackageInterest,
+} from '../analytics/metrics';
 import {
   createOrToggleProjectShareLink,
   deleteProjectBriefing,
   fetchAuthenticatedStagingHtml,
   formatGoogleSignInError,
   loadProjectBriefingDetails,
+  redeemManualReferralCodeForUser,
   saveClientProjectDraft,
   signInWithGoogle,
   submitClientProjectRequest,
   submitClientProjectReview,
+  subscribeContactPublicConfig,
+  subscribeMyReceivedReferral,
   subscribeStagingShareLink,
   subscribeUserProjectRequests,
 } from '../firebase/client';
 import { formatFirestoreActionError } from '../firebase/errors';
+import {
+  DEFAULT_REFERRAL_PARAMS,
+  REFERRAL_STATUS_LABELS,
+  type ReferralRecord,
+} from '../referrals/referralEngine';
+import { normalizeReferralCode } from '../referrals/referralStorage';
 import {
   buildBriefingPreset,
   createBlankBriefing,
@@ -126,6 +140,14 @@ export function ProjectRequestModal({
   const [stagingLoading, setStagingLoading] = useState(false);
   const [stagingHtml, setStagingHtml] = useState('');
   const [stagingViewport, setStagingViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const [receivedReferral, setReceivedReferral] = useState<ReferralRecord | null>(null);
+  const [referredBenefitText, setReferredBenefitText] = useState<string>(
+    DEFAULT_REFERRAL_PARAMS.referredBenefitText,
+  );
+  const [manualCodeOpen, setManualCodeOpen] = useState(false);
+  const [manualCodeInput, setManualCodeInput] = useState('');
+  const [manualCodeBusy, setManualCodeBusy] = useState(false);
+  const [manualCodeError, setManualCodeError] = useState<string | null>(null);
   const loadedDetailsKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -199,6 +221,27 @@ export function ProjectRequestModal({
   }, [isOpen, selectedRecord?.stagingShareToken]);
 
   useEffect(() => {
+    if (!isOpen || !user) {
+      setReceivedReferral(null);
+      return;
+    }
+    const unsubReferral = subscribeMyReceivedReferral(
+      user.uid,
+      (rec) => setReceivedReferral(rec),
+      () => setReceivedReferral(null),
+    );
+    const unsubConfig = subscribeContactPublicConfig((cfg) => {
+      setReferredBenefitText(
+        cfg.referralReferredBenefitText || DEFAULT_CONTACT_PUBLIC_CONFIG.referralReferredBenefitText,
+      );
+    });
+    return () => {
+      unsubReferral();
+      unsubConfig();
+    };
+  }, [isOpen, user]);
+
+  useEffect(() => {
     if (!user) return;
     if (selectedRecord) {
       const cacheKey = `${selectedRecord.id}:${selectedRecord.updatedAtMs}`;
@@ -263,6 +306,43 @@ export function ProjectRequestModal({
       setSigningIn(false);
     }
   }, []);
+
+  const handleApplyBriefingReferralCode = useCallback(async () => {
+    if (!user) return;
+    setManualCodeError(null);
+    const clean = normalizeReferralCode(manualCodeInput);
+    if (!clean) {
+      setManualCodeError('Informe um código válido.');
+      return;
+    }
+    setManualCodeBusy(true);
+    try {
+      const outcome = await redeemManualReferralCodeForUser({ user, rawCode: clean });
+      if (outcome.bound) {
+        setFeedbackMsg(
+          `Indicação de ${outcome.referrerFirstName} (${outcome.referrerCode}) vinculada com benefício reservado!`,
+        );
+        setManualCodeInput('');
+        setManualCodeOpen(false);
+      } else if (outcome.reason === 'not_found') {
+        setManualCodeError('Código não encontrado.');
+      } else if (outcome.reason === 'self_referral') {
+        setManualCodeError('Não é permitido usar seu próprio código.');
+      } else if (outcome.reason === 'inactive') {
+        setManualCodeError('Código inativo.');
+      } else if (outcome.reason === 'already_bound') {
+        setManualCodeError('Sua conta já possui indicação vinculada.');
+      } else {
+        setManualCodeError('Código inválido.');
+      }
+    } catch (err) {
+      setManualCodeError(
+        formatFirestoreActionError(err, 'Não foi possível vincular este código agora.'),
+      );
+    } finally {
+      setManualCodeBusy(false);
+    }
+  }, [manualCodeInput, user]);
 
   const handleStartNew = () => {
     if (!user) return;
@@ -667,6 +747,73 @@ export function ProjectRequestModal({
                   </button>
                 </div>
               </div>
+
+              {receivedReferral && receivedReferral.status !== 'cancelada' && (
+                <div
+                  id="project-referral-benefit-banner"
+                  className="rounded-xl border border-emerald-300/80 dark:border-emerald-700/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Gift className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        Indicado por {receivedReferral.referrerFirstName} ({receivedReferral.referrerCode}) · Benefício bilateral reservado
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-300">
+                        {referredBenefitText}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-md border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-[#0B1120] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+                    {REFERRAL_STATUS_LABELS[receivedReferral.status]}
+                  </span>
+                </div>
+              )}
+
+              {!receivedReferral &&
+                !isReadOnlyExisting &&
+                requests.every((r) => r.status === 'rascunho') && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0B1120] px-3.5 py-2.5 text-xs">
+                    <button
+                      type="button"
+                      id="briefing-manual-ref-toggle"
+                      onClick={() => {
+                        setManualCodeOpen((v) => !v);
+                        setManualCodeError(null);
+                      }}
+                      className="font-semibold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                    >
+                      {manualCodeOpen ? 'Fechar código de indicação' : 'Tem código de indicação? Vincule antes de enviar'}
+                    </button>
+                    {manualCodeOpen && (
+                      <div className="mt-2 flex flex-col sm:flex-row gap-2">
+                        <input
+                          id="briefing-manual-ref-input"
+                          type="text"
+                          maxLength={20}
+                          value={manualCodeInput}
+                          onChange={(e) => setManualCodeInput(e.target.value.toUpperCase())}
+                          placeholder="Digite o código recebido"
+                          className="flex-1 px-3 py-1.5 text-xs font-mono uppercase rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31]"
+                        />
+                        <button
+                          type="button"
+                          id="briefing-manual-ref-submit"
+                          onClick={() => void handleApplyBriefingReferralCode()}
+                          disabled={manualCodeBusy}
+                          className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                          {manualCodeBusy ? 'Aplicando...' : 'Aplicar código'}
+                        </button>
+                      </div>
+                    )}
+                    {manualCodeError && (
+                      <p className="mt-1.5 text-red-600 dark:text-red-400 font-medium">
+                        {manualCodeError}
+                      </p>
+                    )}
+                  </div>
+                )}
 
               {/* Timeline when submitted */}
               {isReadOnlyExisting && selectedRecord && (

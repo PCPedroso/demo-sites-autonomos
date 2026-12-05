@@ -1569,8 +1569,9 @@ ${faqLines}
 ## 6. Diretrizes Obrigatórias de Limpeza e Entrega
 1. **Remover 100% dos módulos da Aplicação Mestre:** \`#welcome-gate\`, \`is-gated\`, \`#brand-prof-menu\`, modal \`#dmb\` (\`.js-demo-wa\`), seção \`#quero-meu-site\`, \`DirectContactWidget\`, \`VisitorSettingsModal\`, \`AdminPortal\`, \`AdminDashboard\`, telemetria/Firebase (\`src/firebase/\`, \`src/analytics/\`, \`src/preferences/\`, \`src/projects/\`, \`firestore.rules\`) e rotas \`/api/alerts/*\`.
 2. **Apontar todos os CTAs exclusivamente para os canais reais do cliente** (\`https://wa.me/...\` quando informado e \`${b.formBehavior}\`).
-3. **Respeitar restrições éticas da área (${profLabel})**, nunca inventar depoimentos nem promessas de resultado garantido.
-4. **Atualizar SEO completo:** \`<title>\`, \`meta description\`, \`canonical\`, Open Graph, Twitter Card e Schema.org JSON-LD.
-5. **Validar responsividade mobile-first (\`360×640\`) e build sem erros antes de entregar.**
+3. **Preservar o widget embarcado do Programa de Indicação** no rodapé (\`#am-partner-footer-bar\`), apontando exclusivamente para a Aplicação Mestre (\`?ref=\` e \`/parceiro?siteCode=\`) sem acesso direto ao Firestore.
+4. **Respeitar restrições éticas da área (${profLabel})**, nunca inventar depoimentos nem promessas de resultado garantido.
+5. **Atualizar SEO completo:** \`<title>\`, \`meta description\`, \`canonical\`, Open Graph, Twitter Card e Schema.org JSON-LD.
+6. **Validar responsividade mobile-first (\`360×640\`) e build sem erros antes de entregar.**
 `;
 }

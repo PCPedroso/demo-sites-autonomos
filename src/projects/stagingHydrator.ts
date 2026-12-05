@@ -11,6 +11,10 @@ import {
   sanitizeProjectBriefing,
   type ProjectBriefingInput,
 } from './projectBriefing.ts';
+import {
+  injectClientPartnerWidget,
+  resolveSiteReferralCode,
+} from './clientReferralWidget.ts';
 
 interface FirestoreRestValue {
   stringValue?: string;
@@ -555,9 +559,15 @@ const STAGING_HYDRATE_RUNTIME_SCRIPT = `<script>
 })();
 </script>`;
 
+export interface HydrateStagingOptions {
+  partnerReferralCode?: string;
+  masterOrigin?: string;
+}
+
 export function hydrateStagingHtmlWithBriefing(
   rawHtml: string,
   rawBriefing: Partial<ProjectBriefingInput> | null | undefined,
+  options?: HydrateStagingOptions,
 ): string {
   if (!rawHtml || !rawBriefing) return rawHtml;
   const b = sanitizeProjectBriefing(rawBriefing);
@@ -634,7 +644,15 @@ export function hydrateStagingHtmlWithBriefing(
   const payloadTag = `<!-- am-staging-hydration:start -->\n<script id="am-staging-briefing" type="application/json">${escapeScriptJson(payload)}</script>\n<script>${HERO_FX_INLINE_SCRIPT}</script>\n${STAGING_HYDRATE_RUNTIME_SCRIPT}\n<!-- am-staging-hydration:end -->`;
 
   if (/<\/body>/i.test(html)) {
-    return html.replace(/<\/body>/i, () => `${payloadTag}\n</body>`);
+    html = html.replace(/<\/body>/i, () => `${payloadTag}\n</body>`);
+  } else {
+    html = `${html}\n${payloadTag}`;
   }
-  return `${html}\n${payloadTag}`;
+
+  const siteReferralCode = resolveSiteReferralCode(b, options?.partnerReferralCode);
+  return injectClientPartnerWidget(html, {
+    referralCode: siteReferralCode,
+    ownerDisplayName: b.displayName || b.shortBrand || b.ownerName || 'Parceiro',
+    masterOrigin: options?.masterOrigin,
+  });
 }

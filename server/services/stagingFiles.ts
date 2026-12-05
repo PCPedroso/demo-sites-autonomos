@@ -106,9 +106,14 @@ export async function fetchStagingSlugForRequest(
   requestId: string,
   idToken: string,
   includeBriefing = false,
-): Promise<{ status: number; stagingSlug: string; briefing: ProjectBriefingInput | null }> {
+): Promise<{
+  status: number;
+  stagingSlug: string;
+  briefing: ProjectBriefingInput | null;
+  partnerReferralCode: string;
+}> {
   if (!firebaseConfig?.projectId || !DOC_ID_RE.test(requestId)) {
-    return { status: 400, stagingSlug: '', briefing: null };
+    return { status: 400, stagingSlug: '', briefing: null, partnerReferralCode: '' };
   }
   const basePath = `solicitacoes_projeto/${encodeURIComponent(requestId)}`;
   const parentDoc = await fetchFirestoreDocumentFields(basePath, idToken);
@@ -117,6 +122,7 @@ export async function fetchStagingSlugForRequest(
       status: parentDoc.status === 404 ? 404 : parentDoc.status === 502 ? 502 : 403,
       stagingSlug: '',
       briefing: null,
+      partnerReferralCode: '',
     };
   }
   const rawSlug =
@@ -124,15 +130,24 @@ export async function fetchStagingSlugForRequest(
       ? parentDoc.fields.stagingSlug.trim()
       : '';
   if (!rawSlug || !STAGING_SLUG_RE.test(rawSlug)) {
-    return { status: 404, stagingSlug: '', briefing: null };
+    return { status: 404, stagingSlug: '', briefing: null, partnerReferralCode: '' };
   }
   if (!includeBriefing) {
-    return { status: 200, stagingSlug: rawSlug, briefing: null };
+    return { status: 200, stagingSlug: rawSlug, briefing: null, partnerReferralCode: '' };
   }
-  const [contentDoc, visualDoc] = await Promise.all([
+  const ownerUid =
+    typeof parentDoc.fields.ownerUid === 'string' ? parentDoc.fields.ownerUid.trim() : '';
+  const [contentDoc, visualDoc, referralProfileDoc] = await Promise.all([
     fetchFirestoreDocumentFields(`${basePath}/briefing/conteudo`, idToken),
     fetchFirestoreDocumentFields(`${basePath}/briefing/visual`, idToken),
+    ownerUid && DOC_ID_RE.test(ownerUid)
+      ? fetchFirestoreDocumentFields(`perfis_indicacao/${encodeURIComponent(ownerUid)}`, idToken)
+      : Promise.resolve({ ok: false, status: 404, fields: {} as Record<string, unknown> }),
   ]);
+  const partnerReferralCode =
+    referralProfileDoc.ok && typeof referralProfileDoc.fields.myCode === 'string'
+      ? referralProfileDoc.fields.myCode.trim()
+      : '';
   const merged = {
     ...parentDoc.fields,
     ...(contentDoc.ok ? contentDoc.fields : {}),
@@ -142,6 +157,7 @@ export async function fetchStagingSlugForRequest(
     status: 200,
     stagingSlug: rawSlug,
     briefing: sanitizeProjectBriefing(merged),
+    partnerReferralCode,
   };
 }
 

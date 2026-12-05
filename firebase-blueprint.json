@@ -354,6 +354,36 @@
           "maxLength": 140,
           "description": "Public reference text for optional monthly maintenance plan."
         },
+        "referralEnabled": {
+          "type": "boolean",
+          "description": "Whether the referral program is enabled."
+        },
+        "referralSiteBaseBrl": {
+          "type": "number",
+          "description": "Base website price in BRL used to calculate 10% and 5% referral commissions."
+        },
+        "referralMonthlyBaseBrl": {
+          "type": "number",
+          "description": "Base monthly subscription price in BRL represented by 1 free month reward."
+        },
+        "referralFreeMonthsCap": {
+          "type": "integer",
+          "description": "Maximum free months cap before unlocking 10% client commission."
+        },
+        "referralClientOverflowPct": {
+          "type": "number",
+          "description": "Commission percentage earned by active clients when free months tank is full."
+        },
+        "referralNonClientPct": {
+          "type": "number",
+          "description": "Commission percentage earned by non-client referrers."
+        },
+        "referralReferredBenefitText": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 180,
+          "description": "Public benefit text offered to the referred user."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
@@ -369,6 +399,13 @@
         "deliveryEstimate",
         "maintenanceSingleRef",
         "maintenanceMonthlyRef",
+        "referralEnabled",
+        "referralSiteBaseBrl",
+        "referralMonthlyBaseBrl",
+        "referralFreeMonthsCap",
+        "referralClientOverflowPct",
+        "referralNonClientPct",
+        "referralReferredBenefitText",
         "updatedAt"
       ]
     },
@@ -689,6 +726,176 @@
         }
       },
       "required": ["excludedIps", "excludedBrowserIds", "updatedBy", "updatedAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Public zero-PII opaque referral lookup entry keyed by uppercase code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerFirstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "ownerUid", "ownerFirstName", "active", "createdAt", "updatedAt"]
+    },
+    "ReferralProfile": {
+      "title": "ReferralProfile",
+      "description": "Participant referral account tracking client tier, 0-6 free months tank, pending/paid commissions, and immutable First-Touch attribution.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "myCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9_-]+$" },
+        "ownerFirstName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "tierType": { "type": "string", "enum": ["cliente", "nao_cliente"] },
+        "hasActiveSite": { "type": "boolean" },
+        "freeMonthsBalance": { "type": "integer" },
+        "freeMonthsEarnedTotal": { "type": "integer" },
+        "freeMonthsConsumedTotal": { "type": "integer" },
+        "lastMonthAppliedPeriod": { "type": "string", "maxLength": 7 },
+        "commissionPendingCents": { "type": "integer" },
+        "commissionPaidCents": { "type": "integer" },
+        "referredByCode": { "type": "string", "maxLength": 20 },
+        "referredByUid": { "type": "string", "maxLength": 128 },
+        "referredByFirstName": { "type": "string", "maxLength": 40 },
+        "attributedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "myCode",
+        "ownerFirstName",
+        "ownerEmail",
+        "tierType",
+        "hasActiveSite",
+        "freeMonthsBalance",
+        "freeMonthsEarnedTotal",
+        "freeMonthsConsumedTotal",
+        "lastMonthAppliedPeriod",
+        "commissionPendingCents",
+        "commissionPaidCents",
+        "referredByCode",
+        "referredByUid",
+        "referredByFirstName",
+        "attributedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Unique referral attribution record keyed by referred user's UID.",
+      "type": "object",
+      "properties": {
+        "referredUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "referredFirstName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "referredEmailHint": { "type": "string", "maxLength": 80 },
+        "referrerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "referrerCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9_-]+$" },
+        "referrerFirstName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["vinculada", "briefing_enviado", "validada", "cancelada"]
+        },
+        "linkedProjectId": { "type": "string", "maxLength": 128 },
+        "linkedRequestCode": { "type": "string", "maxLength": 20 },
+        "sameBrowserFlag": { "type": "boolean" },
+        "attributionSource": { "type": "string", "enum": ["url", "manual"] },
+        "rewardKindGranted": {
+          "type": "string",
+          "enum": ["", "free_month", "commission_10pct", "commission_5pct"]
+        },
+        "rewardValueCents": { "type": "integer" },
+        "rewardMonthsGranted": { "type": "integer" },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "validatedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referredUid",
+        "referredFirstName",
+        "referredEmailHint",
+        "referrerUid",
+        "referrerCode",
+        "referrerFirstName",
+        "status",
+        "linkedProjectId",
+        "linkedRequestCode",
+        "sameBrowserFlag",
+        "attributionSource",
+        "rewardKindGranted",
+        "rewardValueCents",
+        "rewardMonthsGranted",
+        "adminNote",
+        "validatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralLedgerEntry": {
+      "title": "ReferralLedgerEntry",
+      "description": "Immutable financial & free-month movement ledger entry for referral rewards and monthly cycle consumption.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "month_earned",
+            "month_consumed",
+            "commission_10pct",
+            "commission_5pct",
+            "commission_paid",
+            "adjustment"
+          ]
+        },
+        "monthsDelta": { "type": "integer" },
+        "amountCents": { "type": "integer" },
+        "balanceAfterMonths": { "type": "integer" },
+        "cyclePeriod": { "type": "string", "maxLength": 7 },
+        "referralId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "createdByAdminEmail": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "type",
+        "monthsDelta",
+        "amountCents",
+        "balanceAfterMonths",
+        "cyclePeriod",
+        "referralId",
+        "note",
+        "createdByAdminEmail",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -727,6 +934,22 @@
     "/homologacao_links/{shareToken}": {
       "schema": { "$ref": "#/entities/StagingShareLink" },
       "description": "Zero-PII revocable capability links for temporary client staging previews."
+    },
+    "/codigos_indicacao/{codigo}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Public zero-PII unit lookup of opaque referral codes; list restricted to admins."
+    },
+    "/perfis_indicacao/{uid}": {
+      "schema": { "$ref": "#/entities/ReferralProfile" },
+      "description": "Participant referral tier, 0-6 month retention tank, commissions, and immutable attribution."
+    },
+    "/indicacoes/{referredUid}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Single immutable referral link per referred user UID preventing duplicate referrals."
+    },
+    "/extrato_indicacoes/{entryId}": {
+      "schema": { "$ref": "#/entities/ReferralLedgerEntry" },
+      "description": "Immutable audit ledger of free months earned/consumed and 10%/5% commissions."
     }
   }
 }

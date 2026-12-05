@@ -140,6 +140,13 @@ export interface ContactPublicConfig {
   deliveryEstimate: string;
   maintenanceSingleRef: string;
   maintenanceMonthlyRef: string;
+  referralEnabled: boolean;
+  referralSiteBaseBrl: number;
+  referralMonthlyBaseBrl: number;
+  referralFreeMonthsCap: number;
+  referralClientOverflowPct: number;
+  referralNonClientPct: number;
+  referralReferredBenefitText: string;
   updatedAtMs: number;
 }
 
@@ -156,6 +163,14 @@ export const DEFAULT_CONTACT_PUBLIC_CONFIG: ContactPublicConfig = {
     'Sob consulta conforme a demanda (orçamento transparente antes de executar)',
   maintenanceMonthlyRef:
     'Plano mensal opcional para atualizações frequentes e acompanhamento contínuo',
+  referralEnabled: true,
+  referralSiteBaseBrl: 600,
+  referralMonthlyBaseBrl: 30,
+  referralFreeMonthsCap: 6,
+  referralClientOverflowPct: 10,
+  referralNonClientPct: 5,
+  referralReferredBenefitText:
+    '5% de desconto na criação do seu primeiro site (R$ 30,00 sobre a base de R$ 600,00)',
   updatedAtMs: 0,
 };
 
@@ -173,6 +188,7 @@ export interface PrePaintVisitMeta {
   search: string;
   referrer: string;
   initialHash: string;
+  referralCode?: string;
 }
 
 export interface SourceInfo {

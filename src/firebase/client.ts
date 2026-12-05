@@ -60,3 +60,28 @@ export {
   submitClientProjectRequest,
   submitClientProjectReview,
 } from './projectsRepo';
+
+export {
+  adminApplyMonthlyCycleBatch,
+  adminApplyMonthlyCycleConsumption,
+  adminCancelReferral,
+  adminMarkCommissionPaid,
+  adminSetReferrerSiteStatus,
+  adminValidateReferral,
+  bindReferralAttributionForUser,
+  ensureUserReferralProfile,
+  hasOtherUidUsingCodeInBrowser,
+  lookupReferralCode,
+  markReferralBriefingSubmitted,
+  redeemManualReferralCodeForUser,
+  subscribeAllReferralLedger,
+  subscribeAllReferralProfiles,
+  subscribeAllReferrals,
+  subscribeMyReceivedReferral,
+  subscribeMyReferralLedger,
+  subscribeMyReferralProfile,
+  subscribeReferralsByReferrer,
+  syncAdminClientSiteStatusFromProject,
+  type BindAttributionOutcome,
+} from './referralsRepo';
+

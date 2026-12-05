@@ -26,6 +26,10 @@ import {
 } from '../projects/projectBriefing';
 import { auth, db, handleFirestoreError, OperationType, tsToMs } from './app';
 import { getCurrentIdToken } from './auth';
+import {
+  markReferralBriefingSubmitted,
+  syncAdminClientSiteStatusFromProject,
+} from './referralsRepo';
 
 function docToProjectBriefing(id: string, d: Record<string, unknown>): ProjectBriefing {
   const sanitized = sanitizeProjectBriefing({
@@ -411,6 +415,13 @@ export async function submitClientProjectRequest(
     });
     await batch.commit();
 
+    void markReferralBriefingSubmitted({
+      userUid: user.uid,
+      projectId: docRef.id,
+      requestCode: normalized.requestCode,
+      referredName: normalized.displayName || normalized.ownerName || 'Cliente',
+    });
+
     void dispatchProjectAlert({
       requestCode: normalized.requestCode,
       event: 'submitted',
@@ -507,6 +518,7 @@ export async function saveAdminProjectBriefing(
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
+    void syncAdminClientSiteStatusFromProject(normalized.ownerUid, normalized.status);
     return docRef.id;
   } catch (error) {
     handleFirestoreError(

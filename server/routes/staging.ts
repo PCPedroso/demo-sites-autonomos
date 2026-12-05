@@ -34,6 +34,7 @@ export function createStagingRouter(): Router {
     async (req: Request, res: Response) => {
       const body = (req.body || {}) as {
         stagingSlug?: unknown;
+        partnerReferralCode?: unknown;
         briefing?: Partial<ProjectBriefingInput>;
       };
       const rawSlug =
@@ -48,6 +49,8 @@ export function createStagingRouter(): Router {
           clientesRoot: CLIENTES_ROOT,
           stagingSlug: rawSlug,
           briefing: body.briefing || null,
+          partnerReferralCode:
+            typeof body.partnerReferralCode === 'string' ? body.partnerReferralCode : undefined,
         });
         res.json({
           ok: true,
@@ -95,6 +98,7 @@ export function createStagingRouter(): Router {
             clientesRoot: CLIENTES_ROOT,
             stagingSlug: lookup.stagingSlug,
             briefing: lookup.briefing,
+            partnerReferralCode: lookup.partnerReferralCode || undefined,
           });
           indexPath = provisioned.indexPath;
         } catch {
@@ -106,7 +110,9 @@ export function createStagingRouter(): Router {
       try {
         const rawHtml = await fs.promises.readFile(indexPath, 'utf-8');
         const outputHtml = lookup.briefing
-          ? hydrateStagingHtmlWithBriefing(rawHtml, lookup.briefing)
+          ? hydrateStagingHtmlWithBriefing(rawHtml, lookup.briefing, {
+              partnerReferralCode: lookup.partnerReferralCode || undefined,
+            })
           : rawHtml;
         res.type('text/html; charset=utf-8').send(outputHtml);
       } catch {

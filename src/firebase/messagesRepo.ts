@@ -343,6 +343,14 @@ export function subscribeContactPublicConfig(
         return;
       }
       const d = snap.data();
+      const clampBrl = (v: unknown, min: number, max: number, fb: number) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fb;
+      };
+      const clampPct = (v: unknown, min: number, max: number, fb: number) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fb;
+      };
       onData({
         responseSla: String(d.responseSla || DEFAULT_CONTACT_PUBLIC_CONFIG.responseSla),
         welcomeHeadline: String(
@@ -363,6 +371,44 @@ export function subscribeContactPublicConfig(
         maintenanceMonthlyRef: String(
           d.maintenanceMonthlyRef || DEFAULT_CONTACT_PUBLIC_CONFIG.maintenanceMonthlyRef,
         ),
+        referralEnabled:
+          typeof d.referralEnabled === 'boolean'
+            ? d.referralEnabled
+            : DEFAULT_CONTACT_PUBLIC_CONFIG.referralEnabled,
+        referralSiteBaseBrl: clampBrl(
+          d.referralSiteBaseBrl,
+          100,
+          50000,
+          DEFAULT_CONTACT_PUBLIC_CONFIG.referralSiteBaseBrl,
+        ),
+        referralMonthlyBaseBrl: clampBrl(
+          d.referralMonthlyBaseBrl,
+          5,
+          5000,
+          DEFAULT_CONTACT_PUBLIC_CONFIG.referralMonthlyBaseBrl,
+        ),
+        referralFreeMonthsCap: clampBrl(
+          d.referralFreeMonthsCap,
+          1,
+          24,
+          DEFAULT_CONTACT_PUBLIC_CONFIG.referralFreeMonthsCap,
+        ),
+        referralClientOverflowPct: clampPct(
+          d.referralClientOverflowPct,
+          1,
+          50,
+          DEFAULT_CONTACT_PUBLIC_CONFIG.referralClientOverflowPct,
+        ),
+        referralNonClientPct: clampPct(
+          d.referralNonClientPct,
+          1,
+          50,
+          DEFAULT_CONTACT_PUBLIC_CONFIG.referralNonClientPct,
+        ),
+        referralReferredBenefitText: String(
+          d.referralReferredBenefitText ||
+            DEFAULT_CONTACT_PUBLIC_CONFIG.referralReferredBenefitText,
+        ),
         updatedAtMs: tsToMs(d.updatedAt),
       });
     },
@@ -376,6 +422,10 @@ export async function saveContactPublicConfig(
   input: Omit<ContactPublicConfig, 'updatedAtMs'>,
 ): Promise<void> {
   const path = 'config_atendimento/publico';
+  const clampInt = (v: unknown, min: number, max: number, fb: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fb;
+  };
   try {
     await setDoc(doc(db, 'config_atendimento', 'publico'), {
       responseSla: sanitizeWithBounds(
@@ -420,6 +470,46 @@ export async function saveContactPublicConfig(
         4,
         140,
         DEFAULT_CONTACT_PUBLIC_CONFIG.maintenanceMonthlyRef,
+      ),
+      referralEnabled:
+        typeof input.referralEnabled === 'boolean'
+          ? input.referralEnabled
+          : DEFAULT_CONTACT_PUBLIC_CONFIG.referralEnabled,
+      referralSiteBaseBrl: clampInt(
+        input.referralSiteBaseBrl,
+        100,
+        50000,
+        DEFAULT_CONTACT_PUBLIC_CONFIG.referralSiteBaseBrl,
+      ),
+      referralMonthlyBaseBrl: clampInt(
+        input.referralMonthlyBaseBrl,
+        5,
+        5000,
+        DEFAULT_CONTACT_PUBLIC_CONFIG.referralMonthlyBaseBrl,
+      ),
+      referralFreeMonthsCap: clampInt(
+        input.referralFreeMonthsCap,
+        1,
+        24,
+        DEFAULT_CONTACT_PUBLIC_CONFIG.referralFreeMonthsCap,
+      ),
+      referralClientOverflowPct: clampInt(
+        input.referralClientOverflowPct,
+        1,
+        50,
+        DEFAULT_CONTACT_PUBLIC_CONFIG.referralClientOverflowPct,
+      ),
+      referralNonClientPct: clampInt(
+        input.referralNonClientPct,
+        1,
+        50,
+        DEFAULT_CONTACT_PUBLIC_CONFIG.referralNonClientPct,
+      ),
+      referralReferredBenefitText: sanitizeWithBounds(
+        input.referralReferredBenefitText,
+        6,
+        180,
+        DEFAULT_CONTACT_PUBLIC_CONFIG.referralReferredBenefitText,
       ),
       updatedAt: serverTimestamp(),
     });

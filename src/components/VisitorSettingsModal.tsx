@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Eye,
   FileText,
+  Gift,
   Lock,
   LogOut,
   Monitor,
@@ -21,6 +22,7 @@ import {
   VALID_PROFESSIONS,
 } from '../analytics/metrics';
 import { formatGoogleSignInError, signInWithGoogle, signOutVisitor } from '../firebase/client';
+import type { SettingsTabKey } from '../analytics/telemetry';
 import {
   DEFAULT_EMBLEM_OPACITY,
   FONT_SCALE_LABELS,
@@ -31,9 +33,11 @@ import {
   type HeroFxMode,
   type VisitorPreferences,
 } from '../preferences/visitorPreferences';
+import { ReferralDashboardPanel } from './referrals/ReferralDashboardPanel';
 
 interface VisitorSettingsModalProps {
   isOpen: boolean;
+  initialTab?: SettingsTabKey;
   user: User | null;
   authChecking: boolean;
   preferences: VisitorPreferences;
@@ -58,6 +62,7 @@ function getInitials(name: string | null | undefined, email: string | null | und
 
 export function VisitorSettingsModal({
   isOpen,
+  initialTab = 'preferences',
   user,
   authChecking,
   preferences,
@@ -66,6 +71,7 @@ export function VisitorSettingsModal({
   onOpenProjectRequest,
   onClose,
 }: VisitorSettingsModalProps) {
+  const [activeTab, setActiveTab] = useState<SettingsTabKey>(initialTab);
   const [signingIn, setSigningIn] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -73,6 +79,7 @@ export function VisitorSettingsModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setActiveTab(initialTab);
     setAuthError(null);
     setStatusFeedback(null);
     const onKeyDown = (e: KeyboardEvent) => {
@@ -80,14 +87,14 @@ export function VisitorSettingsModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, initialTab, onClose]);
 
   const handleGoogleSignIn = useCallback(async () => {
     setAuthError(null);
     setSigningIn(true);
     try {
       await signInWithGoogle();
-      setStatusFeedback('Conta Google conectada. Suas preferências estão liberadas.');
+      setStatusFeedback('Conta Google conectada. Suas preferências e indicações estão liberadas.');
     } catch (error) {
       setAuthError(formatGoogleSignInError(error));
     } finally {
@@ -124,28 +131,74 @@ export function VisitorSettingsModal({
       }}
     >
       <div className="w-full max-w-2xl max-h-[92svh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-900 dark:text-slate-100 shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-xs">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1A2540] text-slate-900 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
+        <div className="sticky top-0 z-10 px-5 pt-4 pb-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-xs space-y-3">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1A2540] text-slate-900 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                {activeTab === 'referral' ? (
+                  <Gift className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 id="visitor-settings-title" className="text-lg font-bold tracking-tight">
+                  Preferências e Conta Google
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {activeTab === 'referral'
+                    ? 'Acompanhe indicações, meses grátis e links de compartilhamento.'
+                    : 'Ajuste a visualização da demonstração — salvo automaticamente no cache deste navegador.'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 id="visitor-settings-title" className="text-lg font-bold tracking-tight">
-                Preferências e Conta Google
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Ajuste a visualização da demonstração — salvo automaticamente no cache deste navegador.
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar preferências"
+              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar preferências"
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+
+          <div
+            role="tablist"
+            aria-label="Seções de Preferências e Conta"
+            className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120]"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              role="tab"
+              id="settings-tab-referral"
+              aria-selected={activeTab === 'referral'}
+              onClick={() => setActiveTab('referral')}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                activeTab === 'referral'
+                  ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-emerald-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Gift className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Conta & Indicações</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="settings-tab-preferences"
+              aria-selected={activeTab === 'preferences'}
+              onClick={() => setActiveTab('preferences')}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                activeTab === 'preferences'
+                  ? 'bg-white dark:bg-[#1A2540] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Preferências do Site</span>
+            </button>
+          </div>
         </div>
 
         <div className="p-5 sm:p-6 space-y-6">
@@ -283,35 +336,43 @@ export function VisitorSettingsModal({
                 </button>
               </div>
 
-              {onOpenProjectRequest && (
-                <div className="rounded-xl border border-emerald-300/80 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shrink-0">
-                      <FileText className="w-4 h-4" aria-hidden="true" />
+              {activeTab === 'referral' ? (
+                <ReferralDashboardPanel
+                  user={user}
+                  mode="modal"
+                  onOpenProjectRequest={onOpenProjectRequest}
+                />
+              ) : (
+                <>
+                  {onOpenProjectRequest && (
+                    <div className="rounded-xl border border-emerald-300/80 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">
+                            Solicitar criação do meu site
+                          </p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300">
+                            Preencha o briefing guiado em 6 etapas com rascunho na nuvem e acompanhe entrega e revisão.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        id="settings-open-project-request-btn"
+                        onClick={() => onOpenProjectRequest()}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 cursor-pointer shrink-0"
+                      >
+                        <span>Solicitar meu site</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">
-                        Solicitar criação do meu site
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">
-                        Preencha o briefing guiado em 6 etapas com rascunho na nuvem e acompanhe entrega e revisão.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    id="settings-open-project-request-btn"
-                    onClick={() => onOpenProjectRequest()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 cursor-pointer shrink-0"
-                  >
-                    <span>Solicitar meu site</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+                  )}
 
-              {/* Section 1: Hero & Visual */}
-              <section className="space-y-4">
+                  {/* Section 1: Hero & Visual */}
+                  <section className="space-y-4">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Capa e Plano de Fundo</span>
@@ -553,14 +614,16 @@ export function VisitorSettingsModal({
                   <span>Restaurar padrões</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 cursor-pointer"
-                >
-                  Concluir
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 cursor-pointer"
+                  >
+                    Concluir
+                  </button>
+                </div>
+              </>
+              )}
             </div>
           )}
         </div>

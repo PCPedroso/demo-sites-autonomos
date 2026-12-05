@@ -2,7 +2,7 @@ import React from 'react';
 import { Link2, MessageCircle, Search, Share2 } from 'lucide-react';
 import type { ContactStatus } from '../../analytics/metrics';
 
-export type AdminTab = 'overview' | 'projects' | 'messages' | 'alerts' | 'admins';
+export type AdminTab = 'overview' | 'projects' | 'referrals' | 'messages' | 'alerts' | 'admins';
 export type MessageFilter = 'all' | ContactStatus;
 
 export type AlertChannelKey =
@@ -42,6 +42,7 @@ export interface ServerAlertStatus {
   recentDispatches: Array<{
     protocol: string;
     event: string;
+    originLabel?: string;
     atIso: string;
     attempted: string[];
     succeeded: string[];

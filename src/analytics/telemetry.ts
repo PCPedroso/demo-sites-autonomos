@@ -31,6 +31,12 @@ export interface ProjectRequestOpenOptions {
   packageInterest?: PackageInterest;
 }
 
+export type SettingsTabKey = 'referral' | 'preferences';
+
+export interface SettingsOpenOptions {
+  tab?: SettingsTabKey;
+}
+
 export interface SiteAnalyticsBridge {
   trackVisit: (profession: string, eventType?: VisitEventType) => void;
   submitContact: (input: {
@@ -46,7 +52,7 @@ export interface SiteAnalyticsBridge {
   }) => Promise<CreateContactResult>;
   openAdmin: () => void;
   openDirectContact: (options?: DirectContactOpenOptions) => void;
-  openSettings?: () => void;
+  openSettings?: (options?: SettingsOpenOptions) => void;
   openProjectRequest?: (options?: ProjectRequestOpenOptions) => void;
 }
 
@@ -253,7 +259,7 @@ function getPrePaintMeta(): PrePaintVisitMeta {
 export function initTelemetryBridge(
   onOpenAdmin: () => void,
   onOpenDirectContact: (options?: DirectContactOpenOptions) => void,
-  onOpenSettings?: () => void,
+  onOpenSettings?: (options?: SettingsOpenOptions) => void,
   onOpenProjectRequest?: (options?: ProjectRequestOpenOptions) => void,
 ): void {
   void testConnection();

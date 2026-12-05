@@ -379,26 +379,52 @@ export function AlertsTab({
                     Últimos registros de alerta do servidor
                   </p>
                   <div className="divide-y divide-slate-200/70 dark:divide-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800">
-                    {serverAlerts.recentDispatches.slice(0, 5).map((item, idx) => (
-                      <div
-                        key={`${item.protocol}-${idx}`}
-                        className="px-3 py-2 flex items-center justify-between gap-2"
-                      >
-                        <span className="font-medium tabular-nums">
-                          {item.protocol} ·{' '}
-                          {item.event === 'followup' ? 'Nova resposta' : 'Novo contato'}
-                        </span>
-                        <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                          {item.succeeded.length > 0
-                            ? `Enviado (${item.succeeded.join(', ')})`
-                            : item.attempted.length > 0
-                              ? `Falha (${item.attempted.join(', ')})`
-                              : 'Painel'}
-                          {' · '}
-                          {formatIsoTime(item.atIso)}
-                        </span>
-                      </div>
-                    ))}
+                    {serverAlerts.recentDispatches.slice(0, 5).map((item, idx) => {
+                      const isReferralOrigin =
+                        item.protocol.startsWith('IND-') ||
+                        (item.originLabel || '').toLowerCase().includes('indica');
+                      const isProjectOrigin =
+                        item.protocol.startsWith('PRJ-') ||
+                        (item.originLabel || '').toLowerCase().includes('projeto');
+                      const originBadgeText = isReferralOrigin
+                        ? 'Indicação'
+                        : isProjectOrigin
+                          ? 'Projeto'
+                          : 'Atendimento';
+                      return (
+                        <div
+                          key={`${item.protocol}-${idx}`}
+                          className="px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="font-medium tabular-nums">
+                              {item.protocol} ·{' '}
+                              {item.event === 'followup' ? 'Atualização' : 'Novo evento'}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                isReferralOrigin
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]'
+                                  : isProjectOrigin
+                                    ? 'bg-sky-100 text-sky-800 dark:bg-[#00354A] dark:text-[#C4E7FF]'
+                                    : 'bg-slate-200 text-slate-700 dark:bg-[#1E293B] dark:text-[#94A3B8]'
+                              }`}
+                            >
+                              {originBadgeText}
+                            </span>
+                          </div>
+                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                            {item.succeeded.length > 0
+                              ? `Enviado (${item.succeeded.join(', ')})`
+                              : item.attempted.length > 0
+                                ? `Falha (${item.attempted.join(', ')})`
+                                : 'Painel'}
+                            {' · '}
+                            {formatIsoTime(item.atIso)}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

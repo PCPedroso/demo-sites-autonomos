@@ -15,6 +15,7 @@ export interface ChannelDispatchDetail {
 export interface DispatchLogEntry {
   protocol: string;
   event: string;
+  originLabel?: string;
   atIso: string;
   attempted: string[];
   succeeded: string[];
@@ -387,6 +388,7 @@ export async function dispatchBackgroundAlert(
   const entry: DispatchLogEntry = {
     protocol: payload.protocol,
     event: payload.isFollowUp ? 'followup' : 'new_contact',
+    originLabel: payload.preferredChannel || payload.topic || '',
     atIso: new Date().toISOString(),
     attempted,
     succeeded,

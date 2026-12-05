@@ -288,6 +288,13 @@ service cloud.firestore {
           'deliveryEstimate',
           'maintenanceSingleRef',
           'maintenanceMonthlyRef',
+          'referralEnabled',
+          'referralSiteBaseBrl',
+          'referralMonthlyBaseBrl',
+          'referralFreeMonthsCap',
+          'referralClientOverflowPct',
+          'referralNonClientPct',
+          'referralReferredBenefitText',
           'updatedAt'
         ]) &&
         data.keys().hasOnly([
@@ -299,6 +306,13 @@ service cloud.firestore {
           'deliveryEstimate',
           'maintenanceSingleRef',
           'maintenanceMonthlyRef',
+          'referralEnabled',
+          'referralSiteBaseBrl',
+          'referralMonthlyBaseBrl',
+          'referralFreeMonthsCap',
+          'referralClientOverflowPct',
+          'referralNonClientPct',
+          'referralReferredBenefitText',
           'updatedAt'
         ]) &&
         data.responseSla is string &&
@@ -323,6 +337,25 @@ service cloud.firestore {
         data.maintenanceMonthlyRef is string &&
         data.maintenanceMonthlyRef.size() >= 4 &&
         data.maintenanceMonthlyRef.size() <= 140 &&
+        data.referralEnabled is bool &&
+        data.referralSiteBaseBrl is number &&
+        data.referralSiteBaseBrl >= 100 &&
+        data.referralSiteBaseBrl <= 50000 &&
+        data.referralMonthlyBaseBrl is number &&
+        data.referralMonthlyBaseBrl >= 5 &&
+        data.referralMonthlyBaseBrl <= 5000 &&
+        data.referralFreeMonthsCap is int &&
+        data.referralFreeMonthsCap >= 1 &&
+        data.referralFreeMonthsCap <= 24 &&
+        data.referralClientOverflowPct is number &&
+        data.referralClientOverflowPct >= 1 &&
+        data.referralClientOverflowPct <= 50 &&
+        data.referralNonClientPct is number &&
+        data.referralNonClientPct >= 1 &&
+        data.referralNonClientPct <= 50 &&
+        data.referralReferredBenefitText is string &&
+        data.referralReferredBenefitText.size() >= 6 &&
+        data.referralReferredBenefitText.size() <= 180 &&
         data.updatedAt is timestamp;
     }
 
@@ -1036,6 +1069,456 @@ service cloud.firestore {
         isValidTelemetryFilters(incoming()) &&
         incoming().updatedAt == request.time;
       allow delete: if false;
+    }
+
+    function isValidReferralCodeId(codigo) {
+      return codigo is string &&
+        codigo.size() >= 4 &&
+        codigo.size() <= 20 &&
+        codigo.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidCyclePeriodStr(val) {
+      return val is string &&
+        (val == '' || (val.size() == 7 && val.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')));
+    }
+
+    function isValidReferralCode(data, codigo) {
+      let allowed = [
+        'code',
+        'ownerUid',
+        'ownerFirstName',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowed) &&
+        data.keys().hasOnly(allowed) &&
+        data.code is string &&
+        data.code == codigo &&
+        isValidReferralCodeId(data.code) &&
+        data.ownerUid is string &&
+        isValidId(data.ownerUid) &&
+        data.ownerFirstName is string &&
+        data.ownerFirstName.size() >= 1 &&
+        data.ownerFirstName.size() <= 40 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralProfile(data, uid) {
+      let allowed = [
+        'uid',
+        'myCode',
+        'ownerFirstName',
+        'ownerEmail',
+        'tierType',
+        'hasActiveSite',
+        'freeMonthsBalance',
+        'freeMonthsEarnedTotal',
+        'freeMonthsConsumedTotal',
+        'lastMonthAppliedPeriod',
+        'commissionPendingCents',
+        'commissionPaidCents',
+        'referredByCode',
+        'referredByUid',
+        'referredByFirstName',
+        'attributedAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowed) &&
+        data.keys().hasOnly(allowed) &&
+        data.uid is string &&
+        data.uid == uid &&
+        isValidId(data.uid) &&
+        isValidReferralCodeId(data.myCode) &&
+        data.ownerFirstName is string &&
+        data.ownerFirstName.size() >= 1 &&
+        data.ownerFirstName.size() <= 40 &&
+        data.ownerEmail is string &&
+        data.ownerEmail.size() >= 3 &&
+        data.ownerEmail.size() <= 140 &&
+        data.tierType is string &&
+        data.tierType in ['cliente', 'nao_cliente'] &&
+        data.hasActiveSite is bool &&
+        (
+          (data.hasActiveSite && data.tierType == 'cliente') ||
+          (!data.hasActiveSite && data.tierType == 'nao_cliente')
+        ) &&
+        data.freeMonthsBalance is int &&
+        data.freeMonthsBalance >= 0 &&
+        data.freeMonthsBalance <= 24 &&
+        data.freeMonthsEarnedTotal is int &&
+        data.freeMonthsEarnedTotal >= 0 &&
+        data.freeMonthsEarnedTotal <= 10000 &&
+        data.freeMonthsConsumedTotal is int &&
+        data.freeMonthsConsumedTotal >= 0 &&
+        data.freeMonthsConsumedTotal <= 10000 &&
+        isValidCyclePeriodStr(data.lastMonthAppliedPeriod) &&
+        data.commissionPendingCents is int &&
+        data.commissionPendingCents >= 0 &&
+        data.commissionPendingCents <= 100000000 &&
+        data.commissionPaidCents is int &&
+        data.commissionPaidCents >= 0 &&
+        data.commissionPaidCents <= 100000000 &&
+        (
+          (
+            data.referredByCode == '' &&
+            data.referredByUid == '' &&
+            data.referredByFirstName == '' &&
+            data.attributedAtMs == 0
+          ) ||
+          (
+            isValidReferralCodeId(data.referredByCode) &&
+            isValidId(data.referredByUid) &&
+            data.referredByUid != uid &&
+            data.referredByFirstName is string &&
+            data.referredByFirstName.size() >= 1 &&
+            data.referredByFirstName.size() <= 40 &&
+            data.attributedAtMs is number &&
+            data.attributedAtMs > 0
+          )
+        ) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralRecord(data, referredUid) {
+      let allowed = [
+        'referredUid',
+        'referredFirstName',
+        'referredEmailHint',
+        'referrerUid',
+        'referrerCode',
+        'referrerFirstName',
+        'status',
+        'linkedProjectId',
+        'linkedRequestCode',
+        'sameBrowserFlag',
+        'attributionSource',
+        'rewardKindGranted',
+        'rewardValueCents',
+        'rewardMonthsGranted',
+        'adminNote',
+        'validatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowed) &&
+        data.keys().hasOnly(allowed) &&
+        data.referredUid is string &&
+        data.referredUid == referredUid &&
+        isValidId(data.referredUid) &&
+        data.referredFirstName is string &&
+        data.referredFirstName.size() >= 1 &&
+        data.referredFirstName.size() <= 40 &&
+        data.referredEmailHint is string &&
+        data.referredEmailHint.size() <= 80 &&
+        data.referrerUid is string &&
+        isValidId(data.referrerUid) &&
+        data.referrerUid != referredUid &&
+        isValidReferralCodeId(data.referrerCode) &&
+        data.referrerFirstName is string &&
+        data.referrerFirstName.size() >= 1 &&
+        data.referrerFirstName.size() <= 40 &&
+        data.status is string &&
+        data.status in ['vinculada', 'briefing_enviado', 'validada', 'cancelada'] &&
+        data.linkedProjectId is string &&
+        data.linkedProjectId.size() <= 128 &&
+        (data.linkedProjectId == '' || isValidId(data.linkedProjectId)) &&
+        data.linkedRequestCode is string &&
+        data.linkedRequestCode.size() <= 20 &&
+        data.sameBrowserFlag is bool &&
+        data.attributionSource is string &&
+        data.attributionSource in ['url', 'manual'] &&
+        data.rewardKindGranted is string &&
+        data.rewardKindGranted in ['', 'free_month', 'commission_10pct', 'commission_5pct'] &&
+        data.rewardValueCents is int &&
+        data.rewardValueCents >= 0 &&
+        data.rewardValueCents <= 10000000 &&
+        data.rewardMonthsGranted is int &&
+        data.rewardMonthsGranted >= 0 &&
+        data.rewardMonthsGranted <= 24 &&
+        data.adminNote is string &&
+        data.adminNote.size() <= 500 &&
+        data.validatedAtMs is number &&
+        data.validatedAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralLedgerEntry(data) {
+      let allowed = [
+        'uid',
+        'type',
+        'monthsDelta',
+        'amountCents',
+        'balanceAfterMonths',
+        'cyclePeriod',
+        'referralId',
+        'note',
+        'createdByAdminEmail',
+        'createdAt'
+      ];
+      return data.keys().hasAll(allowed) &&
+        data.keys().hasOnly(allowed) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.type is string &&
+        data.type in [
+          'month_earned',
+          'month_consumed',
+          'commission_10pct',
+          'commission_5pct',
+          'commission_paid',
+          'adjustment'
+        ] &&
+        data.monthsDelta is int &&
+        data.monthsDelta >= -24 &&
+        data.monthsDelta <= 24 &&
+        data.amountCents is int &&
+        data.amountCents >= -10000000 &&
+        data.amountCents <= 10000000 &&
+        data.balanceAfterMonths is int &&
+        data.balanceAfterMonths >= 0 &&
+        data.balanceAfterMonths <= 24 &&
+        isValidCyclePeriodStr(data.cyclePeriod) &&
+        data.referralId is string &&
+        data.referralId.size() <= 128 &&
+        (data.referralId == '' || isValidId(data.referralId)) &&
+        data.note is string &&
+        data.note.size() >= 1 &&
+        data.note.size() <= 260 &&
+        data.createdByAdminEmail is string &&
+        data.createdByAdminEmail.size() >= 3 &&
+        data.createdByAdminEmail.size() <= 140 &&
+        data.createdAt is timestamp;
+    }
+
+    match /codigos_indicacao/{codigo} {
+      allow get: if isValidReferralCodeId(codigo);
+      allow list: if isAdmin();
+      allow create: if isValidReferralCodeId(codigo) &&
+        isVerifiedUser() &&
+        isValidReferralCode(incoming(), codigo) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerUid == request.auth.uid &&
+            incoming().active == true &&
+            existsAfter(/databases/$(database)/documents/perfis_indicacao/$(request.auth.uid)) &&
+            getAfter(/databases/$(database)/documents/perfis_indicacao/$(request.auth.uid)).data.myCode == codigo
+          )
+        );
+      allow update: if isValidReferralCodeId(codigo) &&
+        isVerifiedUser() &&
+        isValidReferralCode(incoming(), codigo) &&
+        incoming().code == existing().code &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ownerFirstName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidReferralCodeId(codigo) && isAdmin();
+    }
+
+    match /perfis_indicacao/{uid} {
+      allow get: if isValidId(uid) &&
+        isVerifiedUser() &&
+        (isAdmin() || uid == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidReferralProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            uid == request.auth.uid &&
+            incoming().hasActiveSite == false &&
+            incoming().tierType == 'nao_cliente' &&
+            incoming().freeMonthsBalance == 0 &&
+            incoming().freeMonthsEarnedTotal == 0 &&
+            incoming().freeMonthsConsumedTotal == 0 &&
+            incoming().lastMonthAppliedPeriod == '' &&
+            incoming().commissionPendingCents == 0 &&
+            incoming().commissionPaidCents == 0 &&
+            incoming().referredByCode == '' &&
+            incoming().referredByUid == '' &&
+            incoming().referredByFirstName == '' &&
+            incoming().attributedAtMs == 0 &&
+            existsAfter(/databases/$(database)/documents/codigos_indicacao/$(incoming().myCode)) &&
+            getAfter(/databases/$(database)/documents/codigos_indicacao/$(incoming().myCode)).data.ownerUid == uid
+          )
+        );
+      allow update: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidReferralProfile(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().myCode == existing().myCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerFirstName',
+              'tierType',
+              'hasActiveSite',
+              'freeMonthsBalance',
+              'freeMonthsEarnedTotal',
+              'freeMonthsConsumedTotal',
+              'lastMonthAppliedPeriod',
+              'commissionPendingCents',
+              'commissionPaidCents',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            uid == request.auth.uid &&
+            existing().referredByUid == '' &&
+            incoming().referredByUid != '' &&
+            incoming().referredByUid != uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'referredByCode',
+              'referredByUid',
+              'referredByFirstName',
+              'attributedAtMs',
+              'updatedAt'
+            ]) &&
+            exists(/databases/$(database)/documents/codigos_indicacao/$(incoming().referredByCode)) &&
+            get(/databases/$(database)/documents/codigos_indicacao/$(incoming().referredByCode)).data.ownerUid == incoming().referredByUid &&
+            get(/databases/$(database)/documents/codigos_indicacao/$(incoming().referredByCode)).data.active == true &&
+            existsAfter(/databases/$(database)/documents/indicacoes/$(uid)) &&
+            getAfter(/databases/$(database)/documents/indicacoes/$(uid)).data.referrerUid == incoming().referredByUid &&
+            getAfter(/databases/$(database)/documents/indicacoes/$(uid)).data.referredUid == uid
+          ) ||
+          (
+            uid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ownerFirstName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /indicacoes/{referredUid} {
+      allow get: if isValidId(referredUid) &&
+        isVerifiedUser() &&
+        (
+          isAdmin() ||
+          referredUid == request.auth.uid ||
+          existing().referrerUid == request.auth.uid
+        );
+      allow list: if isAdmin() ||
+        (
+          isVerifiedUser() &&
+          (
+            resource.data.referrerUid == request.auth.uid ||
+            resource.data.referredUid == request.auth.uid
+          )
+        );
+      allow create: if isValidId(referredUid) &&
+        isVerifiedUser() &&
+        isValidReferralRecord(incoming(), referredUid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            referredUid == request.auth.uid &&
+            incoming().referrerUid != request.auth.uid &&
+            incoming().status == 'vinculada' &&
+            incoming().linkedProjectId == '' &&
+            incoming().linkedRequestCode == '' &&
+            incoming().rewardKindGranted == '' &&
+            incoming().rewardValueCents == 0 &&
+            incoming().rewardMonthsGranted == 0 &&
+            incoming().adminNote == '' &&
+            incoming().validatedAtMs == 0 &&
+            exists(/databases/$(database)/documents/codigos_indicacao/$(incoming().referrerCode)) &&
+            get(/databases/$(database)/documents/codigos_indicacao/$(incoming().referrerCode)).data.ownerUid == incoming().referrerUid &&
+            get(/databases/$(database)/documents/codigos_indicacao/$(incoming().referrerCode)).data.active == true &&
+            existsAfter(/databases/$(database)/documents/perfis_indicacao/$(referredUid)) &&
+            getAfter(/databases/$(database)/documents/perfis_indicacao/$(referredUid)).data.referredByUid == incoming().referrerUid
+          )
+        );
+      allow update: if isValidId(referredUid) &&
+        isVerifiedUser() &&
+        isValidReferralRecord(incoming(), referredUid) &&
+        incoming().referredUid == existing().referredUid &&
+        incoming().referrerUid == existing().referrerUid &&
+        incoming().referrerCode == existing().referrerCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            existing().status in ['vinculada', 'briefing_enviado'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'rewardKindGranted',
+              'rewardValueCents',
+              'rewardMonthsGranted',
+              'adminNote',
+              'validatedAtMs',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            existing().status in ['validada', 'cancelada'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['adminNote', 'updatedAt'])
+          ) ||
+          (
+            referredUid == request.auth.uid &&
+            existing().status == 'vinculada' &&
+            incoming().status == 'briefing_enviado' &&
+            incoming().linkedProjectId != '' &&
+            incoming().linkedRequestCode != '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'linkedProjectId',
+              'linkedRequestCode',
+              'updatedAt'
+            ]) &&
+            (
+              (
+                existsAfter(/databases/$(database)/documents/solicitacoes_projeto/$(incoming().linkedProjectId)) &&
+                getAfter(/databases/$(database)/documents/solicitacoes_projeto/$(incoming().linkedProjectId)).data.ownerUid == request.auth.uid
+              ) ||
+              (
+                exists(/databases/$(database)/documents/solicitacoes_projeto/$(incoming().linkedProjectId)) &&
+                get(/databases/$(database)/documents/solicitacoes_projeto/$(incoming().linkedProjectId)).data.ownerUid == request.auth.uid
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(referredUid) && isAdmin();
+    }
+
+    match /extrato_indicacoes/{entryId} {
+      allow get: if isValidId(entryId) &&
+        isVerifiedUser() &&
+        (isAdmin() || existing().uid == request.auth.uid);
+      allow list: if isAdmin() ||
+        (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(entryId) &&
+        isAdmin() &&
+        isValidReferralLedgerEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().createdByAdminEmail == request.auth.token.email.lower();
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isAdmin();
     }
   }
 }

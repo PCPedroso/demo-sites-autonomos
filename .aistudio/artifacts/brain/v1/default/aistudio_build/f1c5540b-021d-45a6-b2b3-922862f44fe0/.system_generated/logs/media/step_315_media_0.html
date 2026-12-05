@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo — Atendimentos</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#10B981',
+        'on-primary': '#002113',
+        'primary-container': '#003824',
+        'on-primary-container': '#6FFBBE',
+        'secondary': '#38BDF8',
+        'on-secondary': '#001E2C',
+        'secondary-container': '#00354A',
+        'on-secondary-container': '#C4E7FF',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#68000A',
+        'on-error-container': '#FFDAD7',
+        'surface': '#0B1120',
+        'surface-dim': '#080D1A',
+        'surface-bright': '#1E293B',
+        'surface-container-low': '#0F172A',
+        'surface-container': '#131C31',
+        'surface-container-high': '#1A2540',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#94A3B8',
+        'outline': '#475569',
+        'outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Sticky Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-surface-container/95 backdrop-blur border-b border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-gutter-md sm:px-gutter-lg">
+      <div class="py-gutter-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <a href="VisaoGeral.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Voltar ao site</span>
+          </a>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-lg text-on-surface tracking-tight">Painel Administrativo</h1>
+            <p class="font-body text-body-sm text-on-surface-variant">carlos.mendes@studioalpha.com.br</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <div role="group" aria-label="Período de análise" class="inline-flex items-center p-gutter-xs rounded bg-surface-container-low border border-outline-variant">
+            <button type="button" class="px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Hoje</button>
+            <button type="button" aria-pressed="true" class="px-gutter-sm py-1 rounded-sm font-label text-label-md bg-surface-container-high text-primary border border-outline-variant transition-colors duration-state-change">7 dias</button>
+            <button type="button" class="px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">30 dias</button>
+            <button type="button" class="px-gutter-sm py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Tudo</button>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Exportar Acessos CSV</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Atualizar dados" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-bright font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Sair</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <nav aria-label="Navegação do painel">
+        <div role="tablist" aria-label="Seções do painel" class="flex items-center gap-gutter-lg overflow-x-auto">
+          <a href="VisaoGeral.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Visão Geral</span>
+          </a>
+          <a href="ProjetosSimulacao.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Projetos &amp; Simulação</span>
+          </a>
+          <a href="Atendimentos.html" role="tab" aria-selected="true" class="inline-flex items-center gap-gutter-xs py-gutter-sm border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Atendimentos (2 pendentes)</span>
+          </a>
+          <a href="AlertasAtendimento.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Alertas e Atendimento</span>
+          </a>
+          <a href="AdminsAutorizados.html" role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Administradores</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content: Master-Detail (40% / 60%) -->
+  <main class="max-w-[1200px] mx-auto px-gutter-md sm:px-gutter-lg py-gutter-lg">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+      <!-- Left Column (40% -> 5 cols): Busca, Filtros e Lista de Leads -->
+      <section aria-label="Lista de atendimentos" class="lg:col-span-5 bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <h2 class="font-headline text-headline-md text-on-surface">Solicitações</h2>
+          <button type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+            <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Exportar CSV</span>
+          </button>
+        </div>
+
+        <label class="relative block">
+          <span class="sr-only">Buscar atendimentos</span>
+          <i data-lucide="search" class="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+          <input type="search" placeholder="Nome, telefone, protocolo, profissão..." class="w-full pl-9 pr-gutter-sm py-gutter-sm rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary">
+        </label>
+
+        <!-- Segmented status filter -->
+        <div class="flex flex-wrap gap-1 p-1 rounded bg-surface-container-low border border-outline-variant">
+          <button type="button" class="px-2 py-1 rounded-sm bg-surface-container-high text-primary font-label text-label-sm">Todas</button>
+          <button type="button" class="px-2 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm">Novas</button>
+          <button type="button" class="px-2 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm">Em atendimento</button>
+          <button type="button" class="px-2 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm">Respondidas</button>
+          <button type="button" class="px-2 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm">Arquivadas</button>
+        </div>
+
+        <!-- Lead Cards -->
+        <div class="flex flex-col gap-gutter-xs">
+          <!-- Selected Lead -->
+          <button type="button" class="text-left p-gutter-md rounded bg-surface-container-high border border-primary flex flex-col gap-1 transition-colors duration-state-change">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-primary tabular-nums">ATD-8842</span>
+              <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Nova</span>
+            </div>
+            <p class="font-label text-label-lg text-on-surface">Mariana Costa</p>
+            <p class="font-body text-body-sm text-on-surface-variant">Advogado(a) · Instagram</p>
+            <p class="font-body text-body-sm text-on-surface line-clamp-2">Gostaria de saber o prazo para colocar meu site de direito previdenciário no ar.</p>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">04/12/26, 09:45</span>
+          </button>
+
+          <!-- Lead 2 -->
+          <button type="button" class="text-left p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:bg-surface-container-high flex flex-col gap-1 transition-colors duration-state-change">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">ATD-8839</span>
+              <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">Em atendimento</span>
+            </div>
+            <p class="font-label text-label-lg text-on-surface">Dr. Henrique Bastos</p>
+            <p class="font-body text-body-sm text-on-surface-variant">Fisioterapeuta · Google</p>
+            <p class="font-body text-body-sm text-on-surface-variant line-clamp-2">Já tenho domínio próprio, preciso integrar agendamento pelo WhatsApp.</p>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">04/12/26, 08:12</span>
+          </button>
+
+          <!-- Lead 3 -->
+          <button type="button" class="text-left p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:bg-surface-container-high flex flex-col gap-1 transition-colors duration-state-change">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">ATD-8835</span>
+              <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Respondida</span>
+            </div>
+            <p class="font-label text-label-lg text-on-surface">Fernanda Lemos</p>
+            <p class="font-body text-body-sm text-on-surface-variant">Nutricionista · WhatsApp</p>
+            <p class="font-body text-body-sm text-on-surface-variant line-clamp-2">Recebi o link de homologação e aprovei a página inicial.</p>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">03/12/26, 17:30</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column (60% -> 7 cols): Detalhe do Lead + Nota Interna + Chat -->
+      <section aria-label="Detalhes e conversa do atendimento" class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+
+        <!-- Lead Header & Controls -->
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-headline text-headline-md text-on-surface">Mariana Costa</h2>
+              <span class="font-mono text-mono-sm text-primary tabular-nums">ATD-8842</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant">Advogado(a) · Direito Previdenciário</p>
+          </div>
+
+          <div class="flex items-center gap-gutter-xs">
+            <select aria-label="Status do atendimento" class="px-gutter-sm py-1.5 rounded bg-surface-container-low border border-outline-variant font-label text-label-md text-on-surface focus:border-primary focus:ring-primary">
+              <option selected>Nova</option>
+              <option>Em atendimento</option>
+              <option>Respondida</option>
+              <option>Arquivada</option>
+            </select>
+            <button type="button" aria-label="Excluir atendimento" class="inline-flex items-center justify-center w-9 h-9 rounded bg-error-container border border-error text-on-error-container hover:bg-error hover:text-on-error transition-colors duration-state-change">
+              <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Metadata Grid -->
+        <dl class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm p-gutter-md rounded bg-surface-container-low border border-outline-variant">
+          <div>
+            <dt class="font-label text-label-sm text-on-surface-variant">Telefone</dt>
+            <dd class="font-mono text-mono-sm text-on-surface tabular-nums">(41) 99812-4410</dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-on-surface-variant">E-mail</dt>
+            <dd class="font-body text-body-sm text-on-surface truncate">mariana.costa@adv.br</dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-on-surface-variant">Origem / Dispositivo</dt>
+            <dd class="font-body text-body-sm text-on-surface">Instagram · Celular</dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-on-surface-variant">Pacote</dt>
+            <dd class="font-body text-body-sm text-primary">Site Profissional</dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-on-surface-variant">Canal preferido</dt>
+            <dd class="font-body text-body-sm text-on-surface">WhatsApp</dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-on-surface-variant">Melhor horário</dt>
+            <dd class="font-body text-body-sm text-on-surface tabular-nums">Manhã (09h–12h)</dd>
+          </div>
+          <div class="col-span-2">
+            <dt class="font-label text-label-sm text-on-surface-variant">Abertura do registro</dt>
+            <dd class="font-body text-body-sm text-on-surface tabular-nums">04/12/26, 09:45</dd>
+          </div>
+        </dl>
+
+        <!-- Nota interna da equipe -->
+        <div class="flex flex-col gap-1">
+          <label for="nota-equipe" class="font-label text-label-md text-on-surface-variant">Nota interna da equipe</label>
+          <textarea id="nota-equipe" rows="2" class="w-full px-gutter-sm py-gutter-sm rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface focus:border-primary focus:ring-primary">Lead qualificado com urgência para janeiro. Enviar modelo de advocacia previdenciária.</textarea>
+        </div>
+
+        <!-- Thread ao vivo -->
+        <div class="flex flex-col gap-gutter-sm p-gutter-md rounded bg-surface-container-low border border-outline-variant">
+          <div class="flex items-center justify-between pb-gutter-xs border-b border-outline-variant">
+            <span class="font-label text-label-md text-on-surface">Histórico de mensagens</span>
+            <span class="font-label text-label-sm text-primary">Canal ao vivo</span>
+          </div>
+
+          <!-- Visitante (esquerda) -->
+          <div class="flex flex-col items-start gap-1 max-w-[85%]">
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">Mariana Costa · 09:45</span>
+            <div class="p-gutter-sm rounded-md bg-surface-container-high border border-outline-variant font-body text-body-sm text-on-surface">
+              Olá! Gostaria de saber o prazo para colocar meu site de direito previdenciário no ar e se vocês já configuram o botão de WhatsApp.
+            </div>
+          </div>
+
+          <!-- Equipe (direita em Emerald) -->
+          <div class="flex flex-col items-end gap-1 self-end max-w-[85%]">
+            <span class="font-label text-label-sm text-primary tabular-nums">Equipe · 09:52</span>
+            <div class="p-gutter-sm rounded-md bg-primary-container border border-primary font-body text-body-sm text-on-primary-container">
+              Olá, Mariana! Entregamos a prévia navegável em até 3 dias úteis, já com o botão de WhatsApp e formulário integrados.
+            </div>
+          </div>
+        </div>
+
+        <!-- Campo de resposta -->
+        <form class="flex flex-col gap-gutter-sm">
+          <label for="resposta-cliente" class="sr-only">Responder ao cliente</label>
+          <textarea id="resposta-cliente" rows="3" placeholder="Escreva sua resposta para enviar ao cliente..." class="w-full px-gutter-sm py-gutter-sm rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary"></textarea>
+          <div class="flex justify-end">
+            <button type="submit" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-colors duration-state-change">
+              <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Enviar resposta ao cliente</span>
+            </button>
+          </div>
+        </form>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+
+
+</body></html>

@@ -111,6 +111,64 @@ export function createAlertsRouter(): Router {
     },
   );
 
+  router.post(
+    '/api/alerts/referral',
+    requireSignedInUser,
+    async (req: Request, res: Response) => {
+      const ip = req.ip || 'unknown';
+      if (!checkAlertRateLimit(ip)) {
+        res.status(429).json({ ok: false, error: 'Muitas tentativas em sequência.' });
+        return;
+      }
+
+      const signedUser = getSignedUser(res);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawEvent = sanitizeLine(body.event, 30);
+      const referrerCode = sanitizeLine(body.referrerCode, 20) || 'INDICACAO';
+      const referrerName = sanitizeLine(body.referrerName, 60) || 'Parceiro';
+      const referredName = sanitizeLine(body.referredName, 60) || signedUser.name;
+      const requestCode = sanitizeLine(body.requestCode, 20);
+      const rewardSummary = sanitizeMultiline(body.rewardSummary, 240);
+      const sameBrowserFlag = body.sameBrowserFlag === true;
+
+      const eventTitle =
+        rawEvent === 'validated'
+          ? 'Indicação validada no Painel'
+          : rawEvent === 'briefing_submitted'
+            ? 'Indicado enviou o briefing do site'
+            : 'Novo usuário vinculado via link de indicação';
+
+      const flagNote = sameBrowserFlag
+        ? ' [Alerta anti-fraude: mesmo navegador detectado]'
+        : '';
+
+      const message =
+        rewardSummary ||
+        `${eventTitle}. Indicado: ${referredName} · Indicador: ${referrerName} (${referrerCode})${requestCode ? ` · Pedido: ${requestCode}` : ''}.${flagNote}`;
+
+      const entry = await dispatchBackgroundAlert({
+        protocol: requestCode || `IND-${referrerCode.slice(0, 8)}`,
+        name: referredName,
+        phone: `Indicador: ${referrerName} (${referrerCode})`,
+        email: signedUser.email,
+        profession: 'Programa de Indicação',
+        topic: `${eventTitle}${flagNote}`,
+        preferredChannel: 'Painel Admin · Indicações',
+        bestTime: 'Tempo real',
+        message,
+        isFollowUp: rawEvent !== 'attributed',
+      });
+
+      res.json({
+        ok: true,
+        mode: entry.mode,
+        attempted: entry.attempted,
+        succeeded: entry.succeeded,
+        atIso: entry.atIso,
+      });
+    },
+  );
+
   router.get(
     '/api/alerts/admin-status',
     requireAdmin(),

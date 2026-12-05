@@ -5,12 +5,27 @@ import {
   initTelemetryBridge,
   type DirectContactOpenOptions,
   type ProjectRequestOpenOptions,
+  type SettingsOpenOptions,
+  type SettingsTabKey,
 } from './analytics/telemetry';
 import { AdminPortal } from './components/AdminPortal';
 import { DirectContactWidget } from './components/DirectContactWidget';
+import { PartnerPortalEmbed } from './components/PartnerPortalEmbed';
 import { ProjectRequestModal } from './components/ProjectRequestModal';
 import { VisitorSettingsModal } from './components/VisitorSettingsModal';
-import { subscribeAuthState, verifyAdminAuthorization } from './firebase/client';
+import {
+  bindReferralAttributionForUser,
+  ensureUserReferralProfile,
+  subscribeAuthState,
+  verifyAdminAuthorization,
+} from './firebase/client';
+import {
+  captureReferralAttribution,
+  extractReferralCodeFromSearch,
+  isPartnerEmbedLocation,
+  normalizeReferralCode,
+  readStoredReferralAttribution,
+} from './referrals/referralStorage';
 import {
   applyVisitorPreferencesToSite,
   clearVisitorPreferences,
@@ -39,11 +54,31 @@ function getHashKey(): string {
   return (window.location.hash || '').replace('#', '').toLowerCase();
 }
 
+function isReferralHash(hashKey: string): boolean {
+  return hashKey === 'indicacao' || hashKey === 'indique' || hashKey === 'indicar';
+}
+
+function getInitialEmbedSiteCode(): string {
+  const search = window.__visitMeta?.search || window.location.search || '';
+  if (!search) return '';
+  try {
+    const params = new URLSearchParams(search);
+    return normalizeReferralCode(params.get('siteCode') || params.get('ref') || '');
+  } catch {
+    return '';
+  }
+}
+
 export default function App() {
+  const [partnerEmbedMode, setPartnerEmbedMode] = useState<boolean>(() => isPartnerEmbedLocation());
+  const [embedSiteCode] = useState<string>(() => getInitialEmbedSiteCode());
   const [adminOpen, setAdminOpen] = useState<boolean>(() => getHashKey() === 'admin');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabKey>(() =>
+    isReferralHash(getHashKey()) ? 'referral' : 'preferences',
+  );
   const [settingsOpen, setSettingsOpen] = useState<boolean>(() => {
     const h = getHashKey();
-    return h === 'preferencias' || h === 'config';
+    return h === 'preferencias' || h === 'config' || isReferralHash(h);
   });
   const [projectRequestOpen, setProjectRequestOpen] = useState<boolean>(() => {
     const h = getHashKey();
@@ -59,6 +94,14 @@ export default function App() {
     ...DEFAULT_VISITOR_PREFERENCES,
     colorMode: getActiveSiteColorMode(),
   }));
+
+  useEffect(() => {
+    const metaCode = normalizeReferralCode(window.__visitMeta?.referralCode);
+    const searchCode = metaCode || extractReferralCodeFromSearch(window.__visitMeta?.search || window.location.search || '');
+    if (searchCode) {
+      captureReferralAttribution(searchCode, { sourcePath: window.location.pathname });
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +132,21 @@ export default function App() {
             if (!cancelled && currentSeq === checkSeq) {
               syncAdminAccessBadge(false);
             }
+          });
+        const storedAttribution = readStoredReferralAttribution();
+        void ensureUserReferralProfile(nextUser)
+          .then(() => {
+            if (!cancelled && currentSeq === checkSeq && storedAttribution?.code) {
+              return bindReferralAttributionForUser({
+                user: nextUser,
+                rawCode: storedAttribution.code,
+                source: 'url',
+              });
+            }
+            return undefined;
+          })
+          .catch(() => {
+            // Non-blocking background referral attribution sync
           });
       } else {
         const fallback = normalizeVisitorPreferences(null, getActiveSiteColorMode());
@@ -165,14 +223,17 @@ export default function App() {
     restorePublicUrl();
   }, []);
 
-  const openSettings = useCallback(() => {
+  const openSettings = useCallback((options: SettingsOpenOptions = {}) => {
+    const targetTab: SettingsTabKey = options.tab === 'referral' ? 'referral' : 'preferences';
     setDirectContactOpen(false);
     setAdminOpen(false);
     setProjectRequestOpen(false);
+    setSettingsInitialTab(targetTab);
     setSettingsOpen(true);
     if (window.history?.replaceState) {
       const cleanPath = window.location.pathname === '/index.html' ? '/' : window.location.pathname;
-      window.history.replaceState(null, '', `${cleanPath}#preferencias`);
+      const hashTarget = targetTab === 'referral' ? '#indicacao' : '#preferencias';
+      window.history.replaceState(null, '', `${cleanPath}${hashTarget}`);
     }
   }, []);
 
@@ -248,8 +309,17 @@ export default function App() {
 
     const onHashChange = () => {
       const hash = getHashKey();
+      setPartnerEmbedMode(isPartnerEmbedLocation());
       setAdminOpen(hash === 'admin');
-      setSettingsOpen(hash === 'preferencias' || hash === 'config');
+      if (isReferralHash(hash)) {
+        setSettingsInitialTab('referral');
+        setSettingsOpen(true);
+      } else {
+        if (hash === 'preferencias' || hash === 'config') {
+          setSettingsInitialTab('preferences');
+        }
+        setSettingsOpen(hash === 'preferencias' || hash === 'config');
+      }
       setProjectRequestOpen(hash === 'solicitar-site' || hash === 'meu-projeto');
     };
 
@@ -262,10 +332,18 @@ export default function App() {
         return;
       }
 
+      const referralTrigger = target?.closest('.js-open-referral');
+      if (referralTrigger) {
+        event.preventDefault();
+        openSettings({ tab: 'referral' });
+        return;
+      }
+
       const settingsTrigger = target?.closest('.js-open-settings');
       if (settingsTrigger) {
         event.preventDefault();
-        openSettings();
+        const requestedTab = settingsTrigger.getAttribute('data-tab') === 'referral' ? 'referral' : 'preferences';
+        openSettings({ tab: requestedTab });
         return;
       }
 
@@ -320,6 +398,16 @@ export default function App() {
     };
   }, [openAdmin, openDirectContact, openProjectRequest, openSettings]);
 
+  if (partnerEmbedMode) {
+    return (
+      <PartnerPortalEmbed
+        user={visitorUser}
+        authChecking={authChecking}
+        siteReferralCode={embedSiteCode}
+      />
+    );
+  }
+
   return (
     <>
       <DirectContactWidget
@@ -332,6 +420,7 @@ export default function App() {
       />
       <VisitorSettingsModal
         isOpen={settingsOpen}
+        initialTab={settingsInitialTab}
         user={visitorUser}
         authChecking={authChecking}
         preferences={preferences}

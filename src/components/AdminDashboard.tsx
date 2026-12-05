@@ -6,6 +6,7 @@ import {
   Bell,
   BellRing,
   Download,
+  Gift,
   Inbox,
   Layers,
   LogOut,
@@ -40,12 +41,20 @@ import {
   fetchDashboardVisits,
   getCurrentIdToken,
   signOutAdmin,
+  subscribeAllReferralLedger,
+  subscribeAllReferralProfiles,
+  subscribeAllReferrals,
   subscribeAuthorizedAdmins,
   subscribeContactMessages,
   subscribeContactPublicConfig,
   subscribeTelemetryExclusions,
 } from '../firebase/client';
 import { formatFirestoreActionError } from '../firebase/errors';
+import type {
+  ReferralLedgerEntry,
+  ReferralProfileRecord,
+  ReferralRecord,
+} from '../referrals/referralEngine';
 import { AdminProjectBuilder } from './AdminProjectBuilder';
 import { AdminsTab } from './admin/AdminsTab';
 import { AlertsTab } from './admin/AlertsTab';
@@ -57,6 +66,7 @@ import {
 } from './admin/adminUtils';
 import { MessagesTab } from './admin/MessagesTab';
 import { OverviewTab } from './admin/OverviewTab';
+import { ReferralsTab } from './admin/ReferralsTab';
 
 interface AdminDashboardProps {
   user: User;
@@ -128,12 +138,26 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
     deliveryEstimate: DEFAULT_CONTACT_PUBLIC_CONFIG.deliveryEstimate,
     maintenanceSingleRef: DEFAULT_CONTACT_PUBLIC_CONFIG.maintenanceSingleRef,
     maintenanceMonthlyRef: DEFAULT_CONTACT_PUBLIC_CONFIG.maintenanceMonthlyRef,
+    referralEnabled: DEFAULT_CONTACT_PUBLIC_CONFIG.referralEnabled,
+    referralSiteBaseBrl: DEFAULT_CONTACT_PUBLIC_CONFIG.referralSiteBaseBrl,
+    referralMonthlyBaseBrl: DEFAULT_CONTACT_PUBLIC_CONFIG.referralMonthlyBaseBrl,
+    referralFreeMonthsCap: DEFAULT_CONTACT_PUBLIC_CONFIG.referralFreeMonthsCap,
+    referralClientOverflowPct: DEFAULT_CONTACT_PUBLIC_CONFIG.referralClientOverflowPct,
+    referralNonClientPct: DEFAULT_CONTACT_PUBLIC_CONFIG.referralNonClientPct,
+    referralReferredBenefitText:
+      DEFAULT_CONTACT_PUBLIC_CONFIG.referralReferredBenefitText,
   });
 
   const [admins, setAdmins] = useState<AuthorizedAdminRecord[]>([]);
   const [adminsLoadError, setAdminsLoadError] = useState<string | null>(null);
   const [quotaWarning, setQuotaWarning] = useState<string | null>(null);
   const [projectsCount, setProjectsCount] = useState<number | null>(null);
+
+  const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
+  const [referralProfiles, setReferralProfiles] = useState<ReferralProfileRecord[]>([]);
+  const [referralLedger, setReferralLedger] = useState<ReferralLedgerEntry[]>([]);
+  const [loadingReferrals, setLoadingReferrals] = useState<boolean>(true);
+  const [referralsError, setReferralsError] = useState<string | null>(null);
 
   const seenMessageIdsRef = useRef<Set<string> | null>(null);
 
@@ -270,6 +294,13 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
         deliveryEstimate: cfg.deliveryEstimate,
         maintenanceSingleRef: cfg.maintenanceSingleRef,
         maintenanceMonthlyRef: cfg.maintenanceMonthlyRef,
+        referralEnabled: cfg.referralEnabled,
+        referralSiteBaseBrl: cfg.referralSiteBaseBrl,
+        referralMonthlyBaseBrl: cfg.referralMonthlyBaseBrl,
+        referralFreeMonthsCap: cfg.referralFreeMonthsCap,
+        referralClientOverflowPct: cfg.referralClientOverflowPct,
+        referralNonClientPct: cfg.referralNonClientPct,
+        referralReferredBenefitText: cfg.referralReferredBenefitText,
       });
     });
 
@@ -280,13 +311,42 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
       }
     });
 
+    setLoadingReferrals(true);
+    const unsubReferrals = subscribeAllReferrals(
+      (rows) => {
+        setReferrals(rows);
+        setLoadingReferrals(false);
+        setReferralsError(null);
+      },
+      (err) => {
+        setLoadingReferrals(false);
+        setReferralsError(err.message);
+      },
+    );
+    const unsubRefProfiles = subscribeAllReferralProfiles(
+      (rows) => setReferralProfiles(rows),
+      (err) => setReferralsError((prev) => prev || err.message),
+    );
+    const unsubRefLedger = subscribeAllReferralLedger(
+      (rows) => setReferralLedger(rows),
+      (err) => setReferralsError((prev) => prev || err.message),
+    );
+
     return () => {
       unsubMessages();
       unsubAdmins();
       unsubPublicConfig();
       unsubExclusions();
+      unsubReferrals();
+      unsubRefProfiles();
+      unsubRefLedger();
     };
   }, [browserAlertEnabled, handleLoadError, soundAlertEnabled]);
+
+  const pendingReferralsCount = useMemo(
+    () => referrals.filter((r) => r.status === 'briefing_enviado').length,
+    [referrals],
+  );
 
   const { externalVisits, excludedVisits } = useMemo(
     () => splitVisitsByExclusion(visits, exclusions),
@@ -508,6 +568,24 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
 
             <button
               type="button"
+              onClick={() => setActiveTab('referrals')}
+              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'referrals'
+                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
+                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Indicações</span>
+              {pendingReferralsCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums bg-amber-100 text-amber-800 dark:bg-[#472A00] dark:text-[#FFDDB8]">
+                  {pendingReferralsCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('messages')}
               className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'messages'
@@ -633,6 +711,17 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
           <AdminProjectBuilder
             user={user}
             onProjectsCountChange={setProjectsCount}
+          />
+        )}
+
+        {activeTab === 'referrals' && (
+          <ReferralsTab
+            referrals={referrals}
+            profiles={referralProfiles}
+            ledger={referralLedger}
+            loading={loadingReferrals}
+            loadError={referralsError}
+            publicConfig={publicConfig}
           />
         )}
 
