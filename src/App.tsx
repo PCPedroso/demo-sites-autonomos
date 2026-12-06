@@ -58,6 +58,10 @@ function isReferralHash(hashKey: string): boolean {
   return hashKey === 'indicacao' || hashKey === 'indique' || hashKey === 'indicar';
 }
 
+function isPixHash(hashKey: string): boolean {
+  return hashKey === 'pix' || hashKey === 'receber-pix' || hashKey === 'receber-por-pix';
+}
+
 function getInitialEmbedSiteCode(): string {
   const search = window.__visitMeta?.search || window.location.search || '';
   if (!search) return '';
@@ -73,12 +77,15 @@ export default function App() {
   const [partnerEmbedMode, setPartnerEmbedMode] = useState<boolean>(() => isPartnerEmbedLocation());
   const [embedSiteCode] = useState<string>(() => getInitialEmbedSiteCode());
   const [adminOpen, setAdminOpen] = useState<boolean>(() => getHashKey() === 'admin');
-  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabKey>(() =>
-    isReferralHash(getHashKey()) ? 'referral' : 'preferences',
-  );
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabKey>(() => {
+    const h = getHashKey();
+    if (isReferralHash(h)) return 'referral';
+    if (isPixHash(h)) return 'pix';
+    return 'preferences';
+  });
   const [settingsOpen, setSettingsOpen] = useState<boolean>(() => {
     const h = getHashKey();
-    return h === 'preferencias' || h === 'config' || isReferralHash(h);
+    return h === 'preferencias' || h === 'config' || isReferralHash(h) || isPixHash(h);
   });
   const [projectRequestOpen, setProjectRequestOpen] = useState<boolean>(() => {
     const h = getHashKey();
@@ -224,7 +231,8 @@ export default function App() {
   }, []);
 
   const openSettings = useCallback((options: SettingsOpenOptions = {}) => {
-    const targetTab: SettingsTabKey = options.tab === 'referral' ? 'referral' : 'preferences';
+    const targetTab: SettingsTabKey =
+      options.tab === 'referral' ? 'referral' : options.tab === 'pix' ? 'pix' : 'preferences';
     setDirectContactOpen(false);
     setAdminOpen(false);
     setProjectRequestOpen(false);
@@ -232,7 +240,8 @@ export default function App() {
     setSettingsOpen(true);
     if (window.history?.replaceState) {
       const cleanPath = window.location.pathname === '/index.html' ? '/' : window.location.pathname;
-      const hashTarget = targetTab === 'referral' ? '#indicacao' : '#preferencias';
+      const hashTarget =
+        targetTab === 'referral' ? '#indicacao' : targetTab === 'pix' ? '#pix' : '#preferencias';
       window.history.replaceState(null, '', `${cleanPath}${hashTarget}`);
     }
   }, []);
@@ -314,6 +323,9 @@ export default function App() {
       if (isReferralHash(hash)) {
         setSettingsInitialTab('referral');
         setSettingsOpen(true);
+      } else if (isPixHash(hash)) {
+        setSettingsInitialTab('pix');
+        setSettingsOpen(true);
       } else {
         if (hash === 'preferencias' || hash === 'config') {
           setSettingsInitialTab('preferences');
@@ -339,10 +351,19 @@ export default function App() {
         return;
       }
 
+      const pixTrigger = target?.closest('.js-open-pix');
+      if (pixTrigger) {
+        event.preventDefault();
+        openSettings({ tab: 'pix' });
+        return;
+      }
+
       const settingsTrigger = target?.closest('.js-open-settings');
       if (settingsTrigger) {
         event.preventDefault();
-        const requestedTab = settingsTrigger.getAttribute('data-tab') === 'referral' ? 'referral' : 'preferences';
+        const attrTab = settingsTrigger.getAttribute('data-tab');
+        const requestedTab: SettingsTabKey =
+          attrTab === 'referral' ? 'referral' : attrTab === 'pix' ? 'pix' : 'preferences';
         openSettings({ tab: requestedTab });
         return;
       }
@@ -427,6 +448,13 @@ export default function App() {
         onUpdatePreferences={handleUpdatePreferences}
         onResetPreferences={handleResetPreferences}
         onOpenProjectRequest={() => openProjectRequest()}
+        onOpenSupport={() =>
+          openDirectContact({
+            mode: 'compose',
+            topic: 'Ajuda com Pagamentos Pix',
+            requireAuth: true,
+          })
+        }
         onClose={closeSettings}
       />
       <ProjectRequestModal

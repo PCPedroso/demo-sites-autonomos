@@ -6,6 +6,7 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  Download,
   Eye,
   EyeOff,
   Filter,
@@ -14,6 +15,7 @@ import {
   Monitor,
   MonitorSmartphone,
   Network,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -48,6 +50,10 @@ import { formatDateTime, renderSourceIcon } from './adminUtils';
 
 interface OverviewTabProps {
   period: PeriodFilter;
+  onChangePeriod: (next: PeriodFilter) => void;
+  totalVisitsCount: number;
+  onExportVisitsCsv: () => void;
+  onRefreshVisits: () => void;
   loadingVisits: boolean;
   visitsError: string | null;
   loadingMessages: boolean;
@@ -74,6 +80,10 @@ interface OverviewTabProps {
 
 export function OverviewTab({
   period,
+  onChangePeriod,
+  totalVisitsCount,
+  onExportVisitsCsv,
+  onRefreshVisits,
   loadingVisits,
   visitsError,
   loadingMessages,
@@ -351,8 +361,80 @@ export function OverviewTab({
     }
   };
 
+  const periodLabels: { key: PeriodFilter; label: string }[] = [
+    { key: 'today', label: 'Hoje' },
+    { key: '7d', label: '7 dias' },
+    { key: '30d', label: '30 dias' },
+    { key: 'all', label: 'Tudo' },
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <section
+        id="admin-overview-toolbar"
+        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        aria-label="Controles de período e exportação da Visão Geral"
+      >
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
+            Visão Geral de Acessos e Conversões
+          </h2>
+          <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+            Filtre o período dos gráficos e exporte os acessos filtrados desta aba.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
+            role="group"
+            aria-label="Filtrar período"
+          >
+            {periodLabels.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => onChangePeriod(item.key)}
+                aria-pressed={period === item.key}
+                className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  period === item.key
+                    ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-800 shadow-xs'
+                    : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            id="admin-overview-export-csv-btn"
+            onClick={onExportVisitsCsv}
+            disabled={loadingVisits || totalVisitsCount === 0}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Exportar Acessos CSV</span>
+          </button>
+
+          <button
+            type="button"
+            id="admin-overview-refresh-btn"
+            onClick={onRefreshVisits}
+            aria-label="Atualizar acessos"
+            title="Atualizar acessos"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loadingVisits ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Atualizar</span>
+          </button>
+        </div>
+      </section>
+
       {visitsError && (
         <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300">
           {visitsError}

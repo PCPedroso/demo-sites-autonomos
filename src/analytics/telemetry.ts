@@ -31,7 +31,7 @@ export interface ProjectRequestOpenOptions {
   packageInterest?: PackageInterest;
 }
 
-export type SettingsTabKey = 'referral' | 'preferences';
+export type SettingsTabKey = 'referral' | 'pix' | 'preferences';
 
 export interface SettingsOpenOptions {
   tab?: SettingsTabKey;

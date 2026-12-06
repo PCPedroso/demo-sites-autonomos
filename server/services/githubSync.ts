@@ -25,6 +25,7 @@ const EXCLUDED_DIRS = new Set([
   '.next',
   '.turbo',
   '.cache',
+  '.pix-data',
 ]);
 
 const EXCLUDED_EXACT_FILES = new Set([
