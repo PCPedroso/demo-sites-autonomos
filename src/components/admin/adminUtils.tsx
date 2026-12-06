@@ -7,10 +7,12 @@ export type AdminTab =
   | 'overview'
   | 'projects'
   | 'referrals'
+  | 'pix'
   | 'messages'
   | 'alerts'
   | 'admins'
-  | 'github';
+  | 'github'
+  | 'manuals';
 export type MessageFilter = 'all' | ContactStatus;
 
 export interface GithubRemoteCommitSummary {

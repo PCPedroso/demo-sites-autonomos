@@ -9,6 +9,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  QrCode,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -33,6 +34,7 @@ import {
   type HeroFxMode,
   type VisitorPreferences,
 } from '../preferences/visitorPreferences';
+import { PixSetupWizard } from './pix/PixSetupWizard';
 import { ReferralDashboardPanel } from './referrals/ReferralDashboardPanel';
 
 interface VisitorSettingsModalProps {
@@ -44,6 +46,7 @@ interface VisitorSettingsModalProps {
   onUpdatePreferences: (patch: Partial<VisitorPreferences>) => void;
   onResetPreferences: () => void;
   onOpenProjectRequest?: () => void;
+  onOpenSupport?: () => void;
   onClose: () => void;
 }
 
@@ -69,6 +72,7 @@ export function VisitorSettingsModal({
   onUpdatePreferences,
   onResetPreferences,
   onOpenProjectRequest,
+  onOpenSupport,
   onClose,
 }: VisitorSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabKey>(initialTab);
@@ -137,6 +141,8 @@ export function VisitorSettingsModal({
               <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1A2540] text-slate-900 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 {activeTab === 'referral' ? (
                   <Gift className="w-5 h-5" aria-hidden="true" />
+                ) : activeTab === 'pix' ? (
+                  <QrCode className="w-5 h-5" aria-hidden="true" />
                 ) : (
                   <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
                 )}
@@ -148,7 +154,9 @@ export function VisitorSettingsModal({
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {activeTab === 'referral'
                     ? 'Acompanhe indicações, meses grátis e links de compartilhamento.'
-                    : 'Ajuste a visualização da demonstração — salvo automaticamente no cache deste navegador.'}
+                    : activeTab === 'pix'
+                      ? 'Configure sua conta para receber pagamentos Pix direto dos seus clientes.'
+                      : 'Ajuste a visualização da demonstração — salvo automaticamente no cache deste navegador.'}
                 </p>
               </div>
             </div>
@@ -165,7 +173,7 @@ export function VisitorSettingsModal({
           <div
             role="tablist"
             aria-label="Seções de Preferências e Conta"
-            className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120]"
+            className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1120]"
           >
             <button
               type="button"
@@ -173,14 +181,30 @@ export function VisitorSettingsModal({
               id="settings-tab-referral"
               aria-selected={activeTab === 'referral'}
               onClick={() => setActiveTab('referral')}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 activeTab === 'referral'
                   ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-emerald-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Gift className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Conta & Indicações</span>
+              <span className="truncate">Indicações</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="settings-tab-pix"
+              aria-selected={activeTab === 'pix'}
+              onClick={() => setActiveTab('pix')}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                activeTab === 'pix'
+                  ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-emerald-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Receba por Pix</span>
             </button>
 
             <button
@@ -189,14 +213,14 @@ export function VisitorSettingsModal({
               id="settings-tab-preferences"
               aria-selected={activeTab === 'preferences'}
               onClick={() => setActiveTab('preferences')}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 activeTab === 'preferences'
                   ? 'bg-white dark:bg-[#1A2540] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Preferências do Site</span>
+              <span className="truncate">Preferências</span>
             </button>
           </div>
         </div>
@@ -342,6 +366,8 @@ export function VisitorSettingsModal({
                   mode="modal"
                   onOpenProjectRequest={onOpenProjectRequest}
                 />
+              ) : activeTab === 'pix' ? (
+                <PixSetupWizard user={user} onOpenSupport={onOpenSupport} />
               ) : (
                 <>
                   {onOpenProjectRequest && (
