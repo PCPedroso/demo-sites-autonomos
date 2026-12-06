@@ -1,8 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Gift, Lock, LogOut, Sparkles } from 'lucide-react';
+import { Gift, Lock, LogOut, QrCode, Sparkles } from 'lucide-react';
 import { formatGoogleSignInError, signInWithGoogle, signOutVisitor } from '../firebase/client';
 import { normalizeReferralCode } from '../referrals/referralStorage';
+import { PixSetupWizard } from './pix/PixSetupWizard';
 import { ReferralDashboardPanel } from './referrals/ReferralDashboardPanel';
 
 interface PartnerPortalEmbedProps {
@@ -19,6 +20,7 @@ export function PartnerPortalEmbed({
   const [signingIn, setSigningIn] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [embedTab, setEmbedTab] = useState<'referral' | 'pix'>('referral');
 
   const cleanSiteCode = normalizeReferralCode(siteReferralCode);
 
@@ -139,11 +141,44 @@ export function PartnerPortalEmbed({
                 </button>
               </div>
 
-              <ReferralDashboardPanel
-                user={user}
-                mode="embed"
-                siteReferralCode={cleanSiteCode}
-              />
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950 p-1 border border-slate-800">
+                <button
+                  type="button"
+                  id="partner-tab-referral"
+                  onClick={() => setEmbedTab('referral')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    embedTab === 'referral'
+                      ? 'bg-slate-800 text-emerald-300'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Programa de Indicação</span>
+                </button>
+                <button
+                  type="button"
+                  id="partner-tab-pix"
+                  onClick={() => setEmbedTab('pix')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    embedTab === 'pix'
+                      ? 'bg-slate-800 text-emerald-300'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Receba por Pix</span>
+                </button>
+              </div>
+
+              {embedTab === 'referral' ? (
+                <ReferralDashboardPanel
+                  user={user}
+                  mode="embed"
+                  siteReferralCode={cleanSiteCode}
+                />
+              ) : (
+                <PixSetupWizard user={user} />
+              )}
             </div>
           )}
         </div>
