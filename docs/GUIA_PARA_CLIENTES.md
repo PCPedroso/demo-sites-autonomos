@@ -81,14 +81,39 @@ Você pode escolher entre duas alternativas:
 - O **prazo de entrega é flexível conforme a demanda do momento** (exibido e atualizado em tempo real diretamente na seção **"Quero meu site"** da **Aplicação Mestre**) e começa a contar após o recebimento completo das suas informações e fotos.
 - O escopo base inclui rodadas combinadas de revisão antes da publicação final no ar.
 
-### Manutenção e Atualizações Pós-Entrega
+### Manutenção, Pagamento via Pix e Prazos de Mensalidade
 Após o site publicado, caso precise atualizar textos, horários, fotos, valores ou serviços, você conta com duas modalidades (com referências atualizadas na **Aplicação Mestre**):
 1. **Manutenção Avulsa (sob demanda):** pagamento apenas quando solicitar uma alteração pontual, com condição de referência transparente configurada na **Aplicação Mestre** (podendo variar caso a demanda envolva novos recursos).
 2. **Plano Mensal de Acompanhamento (opcional):** indicado para quem realiza atualizações frequentes, quer monitoramento contínuo e prioridade em pequenas melhorias mensais.
 
+**Como funcionam os pagamentos da criação do site e da mensalidade:**
+- A contratação inicial e as renovações mensais contam com cobrança por **Pix dinâmico** (QR Code e Pix Copia e Cola) gerada diretamente para cada ciclo, com confirmação automática assim que o pagamento é compensado;
+- No plano mensal, caso haja algum imprevisto na data de vencimento, existe uma **tolerância padrão de 5 dias** com aviso prévio antes de qualquer suspensão temporária do site, garantindo tranquilidade e previsibilidade.
+
 ---
 
-## 5. O que precisamos de você para começar
+## 5. Novo Recurso Integrado: "Receba por Pix" Direto dos Seus Clientes
+
+Se você deseja cobrar seus pacientes ou clientes finais via **Pix diretamente pelo seu site** (ou gerenciar cobranças no seu painel da Aplicação Mestre), oferecemos o assistente guiado **"Receba por Pix"**, acessível após entrar com sua conta Google em **Preferências e conta Google → Receba por Pix** (ou pelo **Portal do Parceiro**).
+
+### Dinheiro direto na sua conta e 0% de comissão da plataforma
+- **Sem intermediação financeira:** o pagamento do seu cliente vai **diretamente para a sua conta bancária ou conta Mercado Pago** — o valor nunca passa pela conta da nossa plataforma.
+- **Zero taxa adicional nossa:** não cobramos comissão ou porcentagem por venda/atendimento recebido via Pix. Você paga apenas as eventuais tarifas normais contratadas diretamente com o seu banco ou provedor.
+
+### Escolha a opção que melhor combina com você
+O assistente orienta a configuração em poucos passos com três caminhos:
+1. **Mercado Pago (Conexão automática em 1 clique):** recomendado para quem já usa ou quer criar uma conta gratuita no Mercado Pago (funciona para CPF, MEI ou CNPJ), emitindo QR Code dinâmico com atualização automática quando o cliente paga.
+2. **Bancos com API Pix e Confirmação Automática (MEI / CNPJ):** suporte para **Efí Bank, Banco Inter, Banco do Brasil, Sicoob e Sicredi**, conectando suas credenciais e certificado digital do próprio banco para baixa automática.
+3. **Modo Gratuito sem API (Chave Pix Estática — ideal para Nubank e qualquer banco):** indicado para quem usa **Nubank** (conta pessoal ou PJ, que não oferece API Pix pública para sistemas terceiros) ou bancos tradicionais como Itaú, Bradesco, Caixa e Santander sem querer mexer em certificados ou CNPJ. Gera QR Code oficial no padrão do Banco Central já com o valor preenchido; você confere o recebimento no extrato do seu banco e confirma clicando em *"Marcar como pago"*.
+
+### Teste de segurança e privacidade (LGPD)
+- Antes de atender clientes reais, você pode gerar uma **cobrança de teste simbólica (R$ 1,00)** no próprio assistente para conferir na câmera do app do seu banco se seu nome e sua conta estão corretos.
+- Suas chaves e conexões ficam protegidas de forma criptografada no servidor, isoladas por conta Google autenticada, com transparência para os termos de uso e LGPD do seu atendimento.
+- **Passo a passo completo por banco:** veja o guia detalhado com o que você precisa fazer em cada instituição em [`docs/MANUAL_USUARIO_RECEBA_PIX.md`](./MANUAL_USUARIO_RECEBA_PIX.md).
+
+---
+
+## 6. O que precisamos de você para começar
 
 Você pode enviar essas informações diretamente pelo **briefing interativo na Aplicação Mestre** (entrando com sua conta Google pelo botão **"Montar briefing do meu site"** na seção *Quero meu site* ou dentro de **Preferências e conta Google** — com salvamento automático de rascunho em 6 etapas, sugestões automáticas e etapa de revisão/aprovação de textos) ou pelo atendimento direto:
 
@@ -99,13 +124,15 @@ Você pode enviar essas informações diretamente pelo **briefing interativo na 
 5. Lista dos serviços que deseja destacar;
 6. Foto profissional de boa qualidade (ou fotos do espaço/atendimento);
 7. Links das redes sociais que deseja exibir (Instagram, LinkedIn etc.);
-8. Preferência visual (qual modelo da demo mais te agradou, modo claro/escuro, estilo de capa e escolha entre endereço gratuito `.ai.studio` ou domínio próprio).
+8. Preferência visual (qual modelo da demo mais te agradou, modo claro/escuro, estilo de capa e escolha entre endereço gratuito `.ai.studio` ou domínio próprio);
+9. Se deseja ativar o recebimento direto por **Pix** e qual opção prefere usar (Mercado Pago, banco compatível com API ou Chave Pix sem API).
 
 ---
 
-## 6. Contato para Orçamento e Envio de Briefing
+## 7. Contato para Orçamento e Envio de Briefing
 
 **Paulo Cesar Pedroso** — Marau/RS  
 - **Briefing guiado na Aplicação Mestre (com conta Google):** [Montar briefing do meu site](https://seusiteprofissional.ai.studio/#solicitar-site) (rascunho na nuvem, linha do tempo da entrega e aprovação de textos)  
+- **Configurar recebimento por Pix (conta Google):** [Assistente Receba por Pix](https://seusiteprofissional.ai.studio/#receber-pix)  
 - **Atendimento direto pela Aplicação Mestre:** [Enviar mensagem ou solicitar orçamento no site](https://seusiteprofissional.ai.studio/#quero-meu-site) (gera protocolo e acompanhamento em tempo real na própria página)  
 - **E-mail:** [pclpedroso@gmail.com](mailto:pclpedroso@gmail.com)

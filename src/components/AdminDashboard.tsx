@@ -5,13 +5,18 @@ import {
   BarChart3,
   Bell,
   BellRing,
-  Download,
+  BookOpen,
+  Check,
+  Copy,
+  ExternalLink,
   Gift,
   GitBranch,
   Inbox,
   Layers,
   LogOut,
-  RefreshCw,
+  PanelLeftClose,
+  PanelLeftOpen,
+  QrCode,
   Users,
 } from 'lucide-react';
 import {
@@ -65,9 +70,14 @@ import {
   type AdminTab,
   type ServerAlertStatus,
 } from './admin/adminUtils';
+import {
+  AdminManualsTab,
+  type AdminManualId,
+} from './admin/AdminManualsTab';
 import { GithubSyncTab } from './admin/GithubSyncTab';
 import { MessagesTab } from './admin/MessagesTab';
 import { OverviewTab } from './admin/OverviewTab';
+import { PixPaymentsTab } from './admin/PixPaymentsTab';
 import { ReferralsTab } from './admin/ReferralsTab';
 
 interface AdminDashboardProps {
@@ -77,7 +87,55 @@ interface AdminDashboardProps {
 
 export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [initialManualDoc, setInitialManualDoc] = useState<AdminManualId>('pix-bancos');
+  const [copiedDevLink, setCopiedDevLink] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('admin_sidebar_pinned') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [sidebarHovered, setSidebarHovered] = useState(false);
   const [period, setPeriod] = useState<PeriodFilter>('7d');
+
+  const isSidebarExpanded = sidebarPinned || sidebarHovered;
+
+  const handleToggleSidebarPin = () => {
+    const next = !sidebarPinned;
+    setSidebarPinned(next);
+    try {
+      localStorage.setItem('admin_sidebar_pinned', next ? '1' : '0');
+    } catch {
+      // Ignore storage failure
+    }
+  };
+
+  const currentAppUrl =
+    typeof window !== 'undefined' ? window.location.origin : '';
+  const currentHost =
+    typeof window !== 'undefined' ? window.location.hostname : '';
+  const isDevHost =
+    currentHost.startsWith('ais-dev-') ||
+    currentHost === 'localhost' ||
+    currentHost === '127.0.0.1';
+  const isPreviewHost = currentHost.startsWith('ais-pre-');
+  const devLinkLabel = isDevHost
+    ? 'Abrir App (Link Dev)'
+    : isPreviewHost
+      ? 'Abrir App (Preview)'
+      : 'Abrir App';
+
+  const handleCopyDevLink = async () => {
+    if (!currentAppUrl) return;
+    try {
+      await navigator.clipboard.writeText(currentAppUrl);
+      setCopiedDevLink(true);
+      window.setTimeout(() => setCopiedDevLink(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const [visits, setVisits] = useState<VisitRecord[]>([]);
   const [loadingVisits, setLoadingVisits] = useState<boolean>(true);
@@ -442,18 +500,82 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
     }
   };
 
-  const periodLabels: { key: PeriodFilter; label: string }[] = [
-    { key: 'today', label: 'Hoje' },
-    { key: '7d', label: '7 dias' },
-    { key: '30d', label: '30 dias' },
-    { key: 'all', label: 'Tudo' },
+  const navItems: Array<{
+    key: AdminTab;
+    id?: string;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number | null;
+    badgeTone?: 'emerald' | 'amber';
+  }> = [
+    {
+      key: 'overview',
+      label: 'Visão Geral',
+      icon: <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      key: 'projects',
+      label: 'Projetos & Simulação',
+      icon: <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      badge: projectsCount,
+      badgeTone: 'emerald',
+    },
+    {
+      key: 'referrals',
+      label: 'Indicações',
+      icon: <Gift className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      badge: pendingReferralsCount,
+      badgeTone: 'amber',
+    },
+    {
+      key: 'pix',
+      id: 'admin-tab-pix',
+      label: 'Pagamentos Pix',
+      icon: <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      key: 'messages',
+      label:
+        metrics.unreadMessagesCount > 0
+          ? `Atendimentos (${metrics.unreadMessagesCount})`
+          : 'Atendimentos',
+      icon: <Inbox className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      badge: metrics.unreadMessagesCount,
+      badgeTone: 'amber',
+    },
+    {
+      key: 'alerts',
+      label: 'Alertas e Atendimento',
+      icon: <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      key: 'admins',
+      label: 'E-mails Autorizados',
+      icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      key: 'github',
+      label: 'GitHub & Sync',
+      icon: <GitBranch className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      key: 'manuals',
+      id: 'admin-tab-manuals',
+      label: 'Manuais',
+      icon: <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
   ];
+
+  const getBadgeToneClass = (tone: 'emerald' | 'amber' = 'emerald') =>
+    tone === 'amber'
+      ? 'bg-amber-100 text-amber-800 dark:bg-[#472A00] dark:text-[#FFDDB8]'
+      : 'bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]';
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-[#F1F5F9]">
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-sm">
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-6">
-          <div className="py-2.5 sm:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6">
+          <div className="py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
@@ -474,53 +596,41 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-              <div
-                className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800"
-                role="group"
-                aria-label="Filtrar período"
-              >
-                {periodLabels.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setPeriod(item.key)}
-                    aria-pressed={period === item.key}
-                    className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                      period === item.key
-                        ? 'bg-white dark:bg-[#1A2540] text-emerald-700 dark:text-[#10B981] border border-slate-200 dark:border-slate-800 shadow-xs'
-                        : 'border border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-                    }`}
+              {currentAppUrl && (
+                <div className="inline-flex items-center rounded-lg border border-sky-200 dark:border-sky-800/70 bg-sky-50/80 dark:bg-sky-950/30 overflow-hidden">
+                  <a
+                    id="admin-dev-link-open"
+                    href={`${currentAppUrl}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Abrir fora do editor: ${currentAppUrl}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-sky-800 dark:text-sky-300 hover:bg-sky-100/80 dark:hover:bg-sky-900/40 transition-colors whitespace-nowrap"
                   >
-                    {item.label}
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{devLinkLabel}</span>
+                  </a>
+                  <button
+                    type="button"
+                    id="admin-dev-link-copy"
+                    onClick={() => void handleCopyDevLink()}
+                    title={`Copiar URL deste ambiente (${currentAppUrl})`}
+                    aria-label="Copiar link do ambiente"
+                    className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold border-l border-sky-200 dark:border-sky-800/70 text-sky-700 dark:text-sky-300 hover:bg-sky-100/80 dark:hover:bg-sky-900/40 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    {copiedDevLink ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span>Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" aria-hidden="true" />
+                        <span className="hidden sm:inline">Copiar URL</span>
+                      </>
+                    )}
                   </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleExportVisitsCsv}
-                disabled={loadingVisits || visits.length === 0}
-                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-[#10B981] dark:text-[#002113] hover:opacity-90 disabled:opacity-45 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Exportar Acessos CSV</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  void loadVisits();
-                  void loadServerAlertStatus();
-                }}
-                aria-label="Atualizar dados"
-                title="Atualizar dados"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1A2540] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${loadingVisits ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-              </button>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -532,121 +642,153 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
               </button>
             </div>
           </div>
-
-          <nav
-            className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 sm:gap-x-6 gap-y-0.5 border-t border-slate-200/80 dark:border-slate-800 sm:overflow-x-auto"
-            aria-label="Seções do painel administrativo"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'overview'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Visão Geral</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'projects'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Projetos &amp; Simulação</span>
-              {projectsCount !== null && projectsCount > 0 && (
-                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]">
-                  {projectsCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('referrals')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'referrals'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Gift className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Indicações</span>
-              {pendingReferralsCount > 0 && (
-                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums bg-amber-100 text-amber-800 dark:bg-[#472A00] dark:text-[#FFDDB8]">
-                  {pendingReferralsCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('messages')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'messages'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                Atendimentos
-                {metrics.unreadMessagesCount > 0
-                  ? ` (${metrics.unreadMessagesCount} pendente${metrics.unreadMessagesCount > 1 ? 's' : ''})`
-                  : ''}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('alerts')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'alerts'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Alertas e Atendimento</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('admins')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'admins'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>E-mails Autorizados</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('github')}
-              className={`inline-flex items-center gap-1.5 py-2 sm:py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'github'
-                  ? 'border-emerald-700 text-emerald-700 dark:border-[#10B981] dark:text-[#10B981]'
-                  : 'border-transparent text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>GitHub &amp; Sync</span>
-            </button>
-          </nav>
         </div>
       </header>
 
-      <main className="max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col md:flex-row items-start gap-4 sm:gap-5">
+        {/* Menu compacto em dispositivos móveis */}
+        <nav
+          id="admin-mobile-nav"
+          className="md:hidden w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-2 flex flex-wrap gap-1.5"
+          aria-label="Seções do painel administrativo"
+        >
+          {navItems.map((item) => {
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824]/80 dark:text-[#6FFBBE] dark:border-emerald-800/70'
+                    : 'border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A2540]'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {item.badge !== null && item.badge !== undefined && item.badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums ${getBadgeToneClass(
+                      item.badgeTone,
+                    )}`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Menu lateral esquerdo (somente ícones recolhido, revela textos reais ao posicionar o mouse) */}
+        <aside
+          id="admin-sidebar"
+          onMouseEnter={() => setSidebarHovered(true)}
+          onMouseLeave={() => setSidebarHovered(false)}
+          onFocus={() => setSidebarHovered(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setSidebarHovered(false);
+            }
+          }}
+          className={`hidden md:block shrink-0 sticky top-20 z-20 transition-[width] duration-200 ${
+            sidebarPinned ? 'w-60' : 'relative w-[60px] min-h-[436px]'
+          }`}
+        >
+          <nav
+            id="admin-main-nav"
+            aria-label="Seções do painel administrativo"
+            className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-2 space-y-1 transition-all duration-200 ${
+              sidebarPinned
+                ? 'w-full shadow-xs'
+                : sidebarHovered
+                  ? 'absolute top-0 left-0 w-60 shadow-2xl ring-1 ring-slate-200 dark:ring-slate-700'
+                  : 'w-[60px] shadow-xs'
+            }`}
+          >
+            {navItems.map((item) => {
+              const active = activeTab === item.key;
+              const hasBadge =
+                item.badge !== null && item.badge !== undefined && item.badge > 0;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  id={item.id}
+                  onClick={() => setActiveTab(item.key)}
+                  aria-label={item.label}
+                  className={`relative w-full flex items-center rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                    isSidebarExpanded
+                      ? 'justify-between gap-2.5 px-3 py-2.5'
+                      : 'justify-center px-0 py-2.5'
+                  } ${
+                    active
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-[#003824]/80 dark:text-[#6FFBBE] dark:border-emerald-800/70'
+                      : 'border-transparent text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A2540]'
+                  }`}
+                >
+                  <span
+                    className={`flex items-center min-w-0 ${
+                      isSidebarExpanded ? 'gap-2.5' : 'justify-center'
+                    }`}
+                  >
+                    {item.icon}
+                    {isSidebarExpanded && (
+                      <span className="truncate whitespace-nowrap">{item.label}</span>
+                    )}
+                  </span>
+
+                  {hasBadge && isSidebarExpanded && (
+                    <span
+                      className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums shrink-0 ${getBadgeToneClass(
+                        item.badgeTone,
+                      )}`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+
+                  {hasBadge && !isSidebarExpanded && (
+                    <span
+                      className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
+                        item.badgeTone === 'amber'
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+
+            <div className="pt-2 mt-2 border-t border-slate-200/80 dark:border-slate-800">
+              <button
+                type="button"
+                id="admin-sidebar-pin-btn"
+                onClick={handleToggleSidebarPin}
+                aria-label={sidebarPinned ? 'Recolher menu lateral' : 'Fixar menu aberto'}
+                className={`w-full flex items-center rounded-xl text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A2540] transition-colors cursor-pointer ${
+                  isSidebarExpanded ? 'gap-2.5 px-3 py-2' : 'justify-center py-2'
+                }`}
+              >
+                {sidebarPinned ? (
+                  <PanelLeftClose className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <PanelLeftOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                {isSidebarExpanded && (
+                  <span className="whitespace-nowrap">
+                    {sidebarPinned ? 'Recolher menu' : 'Fixar menu aberto'}
+                  </span>
+                )}
+              </button>
+            </div>
+          </nav>
+        </aside>
+
+        <main className="flex-1 min-w-0 w-full space-y-4 sm:space-y-5">
         {liveIncomingBanner && (
           <div className="rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -695,6 +837,12 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
         {activeTab === 'overview' && (
           <OverviewTab
             period={period}
+            onChangePeriod={setPeriod}
+            totalVisitsCount={visits.length}
+            onExportVisitsCsv={handleExportVisitsCsv}
+            onRefreshVisits={() => {
+              void loadVisits();
+            }}
             loadingVisits={loadingVisits}
             visitsError={visitsError}
             loadingMessages={loadingMessages}
@@ -740,6 +888,15 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
           />
         )}
 
+        {activeTab === 'pix' && (
+          <PixPaymentsTab
+            onOpenManuals={(docId) => {
+              if (docId) setInitialManualDoc(docId);
+              setActiveTab('manuals');
+            }}
+          />
+        )}
+
         {activeTab === 'messages' && (
           <MessagesTab
             messages={messages}
@@ -770,7 +927,12 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
         )}
 
         {activeTab === 'github' && <GithubSyncTab />}
-      </main>
+
+        {activeTab === 'manuals' && (
+          <AdminManualsTab key={initialManualDoc} initialDocId={initialManualDoc} />
+        )}
+        </main>
+      </div>
     </div>
   );
 }

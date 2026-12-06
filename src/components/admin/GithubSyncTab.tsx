@@ -110,17 +110,39 @@ export function GithubSyncTab() {
         setStatusError('Sessão administrativa não autenticada.');
         return;
       }
-      const res = await fetch('/api/github-sync/status', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = (await res.json()) as GithubSyncStatusResponse & { error?: string };
-      if (!res.ok || !data.ok) {
-        setStatusError(data.error || 'Não foi possível consultar o status da integração GitHub.');
+
+      const fetchStatusOnce = async () => {
+        const res = await fetch('/api/github-sync/status', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('NON_JSON_RESPONSE');
+        }
+        const data = (await res.json()) as GithubSyncStatusResponse & { error?: string };
+        return { res, data };
+      };
+
+      let result: { res: Response; data: GithubSyncStatusResponse & { error?: string } };
+      try {
+        result = await fetchStatusOnce();
+      } catch {
+        // Retry once after brief delay in case the dev server just restarted
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+        result = await fetchStatusOnce();
+      }
+
+      if (!result.res.ok || !result.data.ok) {
+        setStatusError(
+          result.data.error || 'Não foi possível consultar o status da integração GitHub.',
+        );
         return;
       }
-      setStatus(data);
+      setStatus(result.data);
     } catch {
-      setStatusError('Falha de rede ao consultar o status do GitHub.');
+      setStatusError(
+        'Falha de rede ao consultar o status do GitHub. Se o servidor acabou de reiniciar, clique em "Tentar novamente".',
+      );
     } finally {
       setLoadingStatus(false);
     }
@@ -387,8 +409,16 @@ export function GithubSyncTab() {
         </div>
 
         {statusError && (
-          <div className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-200">
-            {statusError}
+          <div className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2">
+            <span>{statusError}</span>
+            <button
+              type="button"
+              onClick={() => void loadStatus()}
+              disabled={loadingStatus}
+              className="px-2.5 py-1 rounded-md border border-rose-300 dark:border-rose-700 bg-white/80 dark:bg-rose-950/60 font-semibold hover:bg-white dark:hover:bg-rose-900/60 cursor-pointer shrink-0"
+            >
+              Tentar novamente
+            </button>
           </div>
         )}
 
