@@ -601,6 +601,177 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
     expect(doc.body.textContent || '').not.toMatch(/whatsapp/i);
     expect(errors).toEqual([]);
   });
+
+  it('consolida as ações do cabeçalho em popover flutuante compacto nos 3 pontos no modo móvel e sincroniza tema, login e admin', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'engenheiro' });
+
+    const menuToggle = doc.getElementById('menu-toggle') as HTMLButtonElement;
+    const mobileDrawer = doc.getElementById('mobile-drawer') as HTMLElement;
+    const mobileThemeBtn = doc.getElementById('mobile-theme-btn') as HTMLButtonElement;
+    const mobileThemeLabel = doc.getElementById('mobile-theme-label') as HTMLElement;
+    const desktopThemeToggle = doc.getElementById('theme-toggle') as HTMLButtonElement;
+    const mobileSettingsBtn = doc.getElementById('mobile-settings-btn') as HTMLButtonElement;
+    const mobileSettingsStatus = doc.getElementById('mobile-settings-status') as HTMLElement;
+    const mobileScheduleBtn = doc.getElementById('mobile-schedule-btn') as HTMLButtonElement;
+    const mobileScheduleStatus = doc.getElementById('mobile-schedule-status') as HTMLElement;
+    const mobileAdminBtn = doc.getElementById('mobile-admin-btn') as HTMLButtonElement;
+    const mobileFxToggle = doc.getElementById('mobile-fx-toggle') as HTMLButtonElement;
+    const mobileFxSub = doc.getElementById('mobile-fx-submenu') as HTMLElement;
+    const brandTrigger = doc.getElementById('brand-prof-trigger') as HTMLButtonElement;
+    const brandMenu = doc.getElementById('brand-prof-menu') as HTMLElement;
+
+    expect(mobileDrawer.classList.contains('container')).toBe(false);
+    expect(win.getComputedStyle(mobileDrawer).position).toBe('absolute');
+    expect(doc.getElementById('mobile-referral-btn')).toBeNull();
+    expect(mobileDrawer.contains(mobileThemeBtn)).toBe(true);
+    expect(mobileDrawer.contains(mobileSettingsBtn)).toBe(true);
+    expect(mobileDrawer.contains(mobileScheduleBtn)).toBe(true);
+    expect(mobileDrawer.contains(mobileAdminBtn)).toBe(true);
+    expect(mobileDrawer.contains(mobileFxToggle)).toBe(true);
+
+    // Cada botão do drawer exibe apenas o bloco .msb em destaque (sem rótulo branco lateral) e mantém aria-label
+    const drawerBtns = Array.from(mobileDrawer.querySelectorAll('button.mst')) as HTMLButtonElement[];
+    expect(drawerBtns).toHaveLength(5);
+    drawerBtns.forEach((btn) => {
+      expect(btn.children).toHaveLength(1);
+      expect(btn.firstElementChild?.classList.contains('msb')).toBe(true);
+      expect(btn.getAttribute('aria-label')).toBeTruthy();
+    });
+
+    // Alternar tema pelo item dentro dos 3 pontos sincroniza com o botão desktop e salva preferência
+    expect(mobileThemeLabel.textContent).toBe('Escuro');
+    mobileThemeBtn.click();
+    expect(doc.documentElement.getAttribute('data-color-mode')).toBe('light');
+    expect(desktopThemeToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(mobileThemeLabel.textContent).toBe('Claro');
+    expect(win.localStorage.getItem('demo_color_mode')).toBe('light');
+
+    mobileThemeBtn.click();
+    expect(doc.documentElement.getAttribute('data-color-mode')).toBe('dark');
+    expect(desktopThemeToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(mobileThemeLabel.textContent).toBe('Escuro');
+
+    // Sincronização de login e acesso admin no botão 3 pontos e itens do drawer
+    const prefsBridge = (win as unknown as {
+      __sitePrefs: {
+        setVisitorAuthBadge: (loggedIn: boolean, label?: string) => void;
+        setAdminAccess: (isAdmin: boolean) => void;
+      };
+    }).__sitePrefs;
+
+    expect(menuToggle.getAttribute('data-logged-in')).not.toBe('true');
+    expect(mobileAdminBtn.hasAttribute('hidden')).toBe(true);
+    expect(mobileSettingsStatus.textContent).toBe('Ajustar');
+    expect(mobileScheduleStatus.textContent).toBe('Requer Google');
+
+    prefsBridge.setVisitorAuthBadge(true, 'Visitante Mobile');
+    expect(menuToggle.getAttribute('data-logged-in')).toBe('true');
+    expect(mobileSettingsBtn.getAttribute('data-logged-in')).toBe('true');
+    expect(mobileSettingsStatus.textContent).toBe('Conectada');
+    expect(mobileScheduleBtn.getAttribute('data-logged-in')).toBe('true');
+    expect(mobileScheduleStatus.textContent).toBe('Marcar horário');
+
+    prefsBridge.setAdminAccess(true);
+    expect(mobileAdminBtn.hasAttribute('hidden')).toBe(false);
+    expect(mobileAdminBtn.getAttribute('data-admin')).toBe('true');
+    prefsBridge.setAdminAccess(false);
+    expect(mobileAdminBtn.hasAttribute('hidden')).toBe(true);
+
+    // Abrir drawer recolhe submenu de fundo por padrão e ativa data-header-popover-open
+    mobileFxToggle.click();
+    expect(mobileFxSub.classList.contains('is-open')).toBe(true);
+    menuToggle.click();
+    expect(mobileDrawer.classList.contains('is-open')).toBe(true);
+    expect(mobileFxSub.classList.contains('is-open')).toBe(false);
+    expect(doc.documentElement.getAttribute('data-header-popover-open')).toBe('true');
+
+    // Clicar fora fecha o menu flutuante
+    doc.body.click();
+    expect(mobileDrawer.classList.contains('is-open')).toBe(false);
+    expect(doc.documentElement.hasAttribute('data-header-popover-open')).toBe(false);
+
+    // Menu de profissões também controla data-header-popover-open para não colidir com barra de indicação móvel
+    brandTrigger.click();
+    expect(brandMenu.classList.contains('is-open')).toBe(true);
+    expect(doc.documentElement.getAttribute('data-header-popover-open')).toBe('true');
+    brandTrigger.click();
+    expect(brandMenu.classList.contains('is-open')).toBe(false);
+    expect(doc.documentElement.hasAttribute('data-header-popover-open')).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  it('amplia a consolidação no desktop colocando tema, preferências, agendamento e admin dentro dos 3 pontos', () => {
+    const { doc, win, errors } = bootDom({ savedProf: 'engenheiro' });
+
+    const headerActions = doc.querySelector('.header-actions') as HTMLElement;
+    const desktopBtn = doc.getElementById('desktop-prof-btn') as HTMLButtonElement;
+    const desktopMenu = doc.getElementById('desktop-prof-menu') as HTMLElement;
+    const desktopThemeToggle = doc.getElementById('theme-toggle') as HTMLButtonElement;
+    const desktopThemeLabel = doc.getElementById('desktop-theme-label') as HTMLElement;
+    const desktopSettingsBtn = doc.getElementById('visitor-settings-btn') as HTMLButtonElement;
+    const desktopSettingsStatus = doc.getElementById('desktop-settings-status') as HTMLElement;
+    const desktopScheduleBtn = doc.getElementById('header-schedule-btn') as HTMLButtonElement;
+    const desktopScheduleStatus = doc.getElementById('desktop-schedule-status') as HTMLElement;
+    const desktopAdminBtn = doc.getElementById('admin-entry-btn') as HTMLButtonElement;
+
+    // A barra de ações mantém apenas o gatilho de 3 pontos do desktop (#dpw) e o do mobile (#menu-toggle)
+    expect(Array.from(headerActions.children).map((el) => el.id)).toEqual(['dpw', 'menu-toggle']);
+    expect(desktopMenu.contains(desktopThemeToggle)).toBe(true);
+    expect(desktopMenu.contains(desktopSettingsBtn)).toBe(true);
+    expect(desktopMenu.contains(desktopScheduleBtn)).toBe(true);
+    expect(desktopMenu.contains(desktopAdminBtn)).toBe(true);
+    expect(desktopMenu.querySelectorAll('.fx-btn')).toHaveLength(4);
+
+    // Cada botão de ação no popover desktop exibe apenas o bloco .msb e mantém aria-label
+    const desktopActionBtns = Array.from(desktopMenu.querySelectorAll('button.mst')) as HTMLButtonElement[];
+    expect(desktopActionBtns).toHaveLength(4);
+    desktopActionBtns.forEach((btn) => {
+      expect(btn.children).toHaveLength(1);
+      expect(btn.firstElementChild?.classList.contains('msb')).toBe(true);
+      expect(btn.getAttribute('aria-label')).toBeTruthy();
+    });
+
+    // Alternar tema dentro do popover desktop atualiza rótulo e mantém o popover aberto
+    desktopBtn.click();
+    expect(desktopMenu.classList.contains('is-open')).toBe(true);
+    expect(desktopThemeLabel.textContent).toBe('Escuro');
+    desktopThemeToggle.click();
+    expect(desktopThemeLabel.textContent).toBe('Claro');
+    expect(doc.documentElement.getAttribute('data-color-mode')).toBe('light');
+    expect(desktopMenu.classList.contains('is-open')).toBe(true);
+
+    // Sincronização de login e admin no botão 3 pontos e itens do popover desktop
+    const prefsBridge = (win as unknown as {
+      __sitePrefs: {
+        setVisitorAuthBadge: (loggedIn: boolean, label?: string) => void;
+        setAdminAccess: (isAdmin: boolean) => void;
+      };
+    }).__sitePrefs;
+
+    expect(desktopBtn.getAttribute('data-logged-in')).toBe('false');
+    expect(desktopSettingsStatus.textContent).toBe('Ajustar');
+    expect(desktopScheduleStatus.textContent).toBe('Requer Google');
+    expect(desktopAdminBtn.hasAttribute('hidden')).toBe(true);
+
+    prefsBridge.setVisitorAuthBadge(true, 'Visitante Desktop');
+    expect(desktopBtn.getAttribute('data-logged-in')).toBe('true');
+    expect(desktopSettingsStatus.textContent).toBe('Conectada');
+    expect(desktopScheduleStatus.textContent).toBe('Marcar horário');
+
+    prefsBridge.setAdminAccess(true);
+    expect(desktopAdminBtn.hasAttribute('hidden')).toBe(false);
+    expect(desktopAdminBtn.getAttribute('data-admin')).toBe('true');
+
+    // Clicar em ação ou fora fecha o popover desktop
+    desktopSettingsBtn.click();
+    expect(desktopMenu.classList.contains('is-open')).toBe(false);
+    desktopBtn.click();
+    expect(desktopMenu.classList.contains('is-open')).toBe(true);
+    doc.body.click();
+    expect(desktopMenu.classList.contains('is-open')).toBe(false);
+
+    expect(errors).toEqual([]);
+  });
 });
 
 

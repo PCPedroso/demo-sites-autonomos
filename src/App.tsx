@@ -13,6 +13,8 @@ import { DirectContactWidget } from './components/DirectContactWidget';
 import { PartnerPortalEmbed } from './components/PartnerPortalEmbed';
 import { ProjectRequestModal } from './components/ProjectRequestModal';
 import { VisitorSettingsModal } from './components/VisitorSettingsModal';
+import { VoiceCommandButton } from './components/voice/VoiceCommandButton';
+import type { VoiceAction } from './voice/voiceCommands';
 import {
   bindReferralAttributionForUser,
   ensureUserReferralProfile,
@@ -419,6 +421,54 @@ export default function App() {
     };
   }, [openAdmin, openDirectContact, openProjectRequest, openSettings]);
 
+  const getVoiceAuthToken = useCallback(
+    async () =>
+      visitorUser && typeof visitorUser.getIdToken === 'function'
+        ? visitorUser.getIdToken()
+        : null,
+    [visitorUser],
+  );
+
+  const handleShowcaseVoiceActions = useCallback(
+    (actions: VoiceAction[]) => {
+      for (const action of actions) {
+        if (action.type === 'navigate_section') {
+          if (document.documentElement.classList.contains('is-gated')) {
+            const activeAttr = document.documentElement.getAttribute('data-theme');
+            window.__sitePrefs?.setDefaultProfession?.(
+              (activeAttr as VisitorPreferences['defaultProfession']) || 'advogado',
+            );
+          }
+          document.getElementById('mobile-drawer')?.classList.remove('is-open');
+          document.getElementById('desktop-prof-menu')?.classList.remove('is-open');
+          const el = document.getElementById(action.sectionId);
+          if (el && typeof el.scrollIntoView === 'function') {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        } else if (action.type === 'switch_profession') {
+          window.__sitePrefs?.setDefaultProfession?.(action.profession);
+        } else if (action.type === 'set_color_mode') {
+          handleUpdatePreferences({ colorMode: action.mode });
+        } else if (action.type === 'open_welcome_gate') {
+          window.__sitePrefs?.openWelcomeGate?.();
+        } else if (action.type === 'open_modal') {
+          if (action.modal === 'project_request') {
+            openProjectRequest();
+          } else if (action.modal === 'settings') {
+            openSettings({ tab: 'preferences' });
+          } else if (action.modal === 'referral') {
+            openSettings({ tab: 'referral' });
+          } else if (action.modal === 'pix') {
+            openSettings({ tab: 'pix' });
+          } else if (action.modal === 'contact') {
+            openDirectContact({ mode: 'compose' });
+          }
+        }
+      }
+    },
+    [handleUpdatePreferences, openDirectContact, openProjectRequest, openSettings],
+  );
+
   if (partnerEmbedMode) {
     return (
       <PartnerPortalEmbed
@@ -428,6 +478,9 @@ export default function App() {
       />
     );
   }
+
+  const showcaseVoiceActive =
+    !adminOpen && !directContactOpen && !settingsOpen && !projectRequestOpen;
 
   return (
     <>
@@ -466,6 +519,16 @@ export default function App() {
         onClose={closeProjectRequest}
       />
       <AdminPortal isOpen={adminOpen} onClose={closeAdmin} />
+      {showcaseVoiceActive && (
+        <VoiceCommandButton
+          context="showcase"
+          variant="floating"
+          triggerId="voice-showcase-trigger"
+          active={showcaseVoiceActive}
+          getAuthToken={getVoiceAuthToken}
+          onExecuteActions={handleShowcaseVoiceActions}
+        />
+      )}
     </>
   );
 }

@@ -261,6 +261,18 @@ export function syncVisitorAuthBadge(loggedIn: boolean, label?: string): void {
   if (btn) {
     btn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
   }
+  const desktopSettingsStatus = document.getElementById('desktop-settings-status');
+  if (desktopSettingsStatus) {
+    desktopSettingsStatus.textContent = loggedIn ? 'Conectada' : 'Ajustar';
+  }
+  const desktopProfBtn = document.getElementById('desktop-prof-btn');
+  if (desktopProfBtn) {
+    desktopProfBtn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
+  }
+  const menuBtn = document.getElementById('menu-toggle');
+  if (menuBtn) {
+    menuBtn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
+  }
   const scheduleBtn = document.getElementById('header-schedule-btn');
   if (scheduleBtn) {
     scheduleBtn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
@@ -273,6 +285,26 @@ export function syncVisitorAuthBadge(loggedIn: boolean, label?: string): void {
       loggedIn ? 'Agendar' : 'Agendar (entre com sua conta Google)',
     );
   }
+  const desktopScheduleStatus = document.getElementById('desktop-schedule-status');
+  if (desktopScheduleStatus) {
+    desktopScheduleStatus.textContent = loggedIn ? 'Marcar horário' : 'Requer Google';
+  }
+  const mobileSettingsBtn = document.getElementById('mobile-settings-btn');
+  if (mobileSettingsBtn) {
+    mobileSettingsBtn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
+  }
+  const mobileSettingsStatus = document.getElementById('mobile-settings-status');
+  if (mobileSettingsStatus) {
+    mobileSettingsStatus.textContent = loggedIn ? 'Conectada' : 'Ajustar';
+  }
+  const mobileScheduleBtn = document.getElementById('mobile-schedule-btn');
+  if (mobileScheduleBtn) {
+    mobileScheduleBtn.setAttribute('data-logged-in', loggedIn ? 'true' : 'false');
+  }
+  const mobileScheduleStatus = document.getElementById('mobile-schedule-status');
+  if (mobileScheduleStatus) {
+    mobileScheduleStatus.textContent = loggedIn ? 'Marcar horário' : 'Requer Google';
+  }
 }
 
 export function syncAdminAccessBadge(isAdmin: boolean): void {
@@ -281,13 +313,15 @@ export function syncAdminAccessBadge(isAdmin: boolean): void {
     window.__sitePrefs.setAdminAccess(isAdmin);
     return;
   }
-  const adminBtn = document.getElementById('admin-entry-btn');
-  if (!adminBtn) return;
-  if (isAdmin) {
-    adminBtn.removeAttribute('hidden');
-    adminBtn.setAttribute('data-admin', 'true');
-  } else {
-    adminBtn.setAttribute('hidden', '');
-    adminBtn.setAttribute('data-admin', 'false');
+  for (const id of ['admin-entry-btn', 'mobile-admin-btn']) {
+    const adminBtn = document.getElementById(id);
+    if (!adminBtn) continue;
+    if (isAdmin) {
+      adminBtn.removeAttribute('hidden');
+      adminBtn.setAttribute('data-admin', 'true');
+    } else {
+      adminBtn.setAttribute('hidden', '');
+      adminBtn.setAttribute('data-admin', 'false');
+    }
   }
 }
