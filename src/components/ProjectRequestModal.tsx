@@ -68,9 +68,11 @@ import {
 } from '../projects/projectBriefing';
 import { BriefingScopeSection } from './projects/BriefingScopeSection';
 import { BriefingVisualSection } from './projects/BriefingVisualSection';
-import { BRIEFING_STEPS } from './projects/projectFormConstants';
+import { BRIEFING_STEPS, type BriefingStepNumber } from './projects/projectFormConstants';
 import { ShareLinkControls } from './projects/ShareLinkControls';
 import { StagingPreviewModal } from './projects/StagingPreviewModal';
+import { VoiceCommandButton } from './voice/VoiceCommandButton';
+import type { VoiceAction, VoiceBriefingFieldPatch } from '../voice/voiceCommands';
 
 interface ProjectRequestModalProps {
   isOpen: boolean;
@@ -577,6 +579,11 @@ export function ProjectRequestModal({
     }
   };
 
+  const getVoiceAuthToken = useCallback(
+    async () => (user && typeof user.getIdToken === 'function' ? user.getIdToken() : null),
+    [user],
+  );
+
   if (!isOpen) {
     return null;
   }
@@ -593,6 +600,115 @@ export function ProjectRequestModal({
     selectedRecord && (selectedRecord.status === 'entregue' || selectedRecord.status === 'arquivado'),
   );
 
+  const inferStepForFieldPatch = (fields: VoiceBriefingFieldPatch): BriefingStepNumber | null => {
+    if (
+      fields.whatsappNumber ||
+      fields.phoneNumber ||
+      fields.contactEmail ||
+      fields.fullAddress ||
+      fields.serviceHours ||
+      fields.domainPreference ||
+      fields.desiredDomain
+    ) {
+      return 3;
+    }
+    if (
+      fields.displayName ||
+      fields.councilCode ||
+      fields.shortBrand ||
+      fields.specialtyHeadline ||
+      fields.heroTitle ||
+      fields.heroSubtitle ||
+      fields.aboutBio
+    ) {
+      return 2;
+    }
+    if (fields.initialColorMode || fields.heroFxMode || fields.fontStyle) {
+      return 5;
+    }
+    if (fields.packageInterest || fields.additionalNotes) {
+      return 6;
+    }
+    if (
+      fields.professionKey ||
+      fields.customProfessionLabel ||
+      fields.serviceModality ||
+      fields.cityState
+    ) {
+      return 1;
+    }
+    return null;
+  };
+
+  const handleVoiceActions = (
+    actions: VoiceAction[],
+    _transcript: string,
+    feedback: string,
+  ) => {
+    setActionError(null);
+    let executedFeedback = feedback;
+
+    for (const action of actions) {
+      if (action.type === 'close_modal') {
+        onClose();
+        return;
+      }
+      if (action.type === 'sign_in') {
+        if (!user) {
+          void handleGoogleSignIn();
+        }
+        continue;
+      }
+      if (!user) {
+        setActionError('Entre com sua conta Google primeiro para editar e salvar o briefing.');
+        return;
+      }
+      if (action.type === 'new_request') {
+        handleStartNew();
+        continue;
+      }
+      if (isReadOnlyExisting) {
+        executedFeedback =
+          'Este pedido já foi enviado. Diga "Nova solicitação" para criar um novo briefing.';
+        continue;
+      }
+
+      if (action.type === 'go_to_step') {
+        setStep(action.step);
+      } else if (action.type === 'next_step') {
+        setStep((s) => Math.min(6, s + 1));
+      } else if (action.type === 'prev_step') {
+        setStep((s) => Math.max(1, s - 1));
+      } else if (action.type === 'apply_suggestions') {
+        handleApplySuggestions();
+      } else if (action.type === 'save_draft') {
+        void handleSaveDraft();
+      } else if (action.type === 'fill_fields') {
+        setDraft((prev) => {
+          const nextProf = action.fields.professionKey ?? prev.professionKey;
+          const nextProof =
+            action.fields.professionKey && isEthicalRestrictedProfession(nextProf)
+              ? 'bloco_etico'
+              : prev.proofSectionMode;
+          return {
+            ...prev,
+            ...action.fields,
+            professionKey: nextProf,
+            proofSectionMode: nextProof,
+          };
+        });
+        const targetStep = inferStepForFieldPatch(action.fields);
+        if (targetStep) {
+          setStep(targetStep);
+        }
+      }
+    }
+
+    if (executedFeedback) {
+      setFeedbackMsg(executedFeedback);
+    }
+  };
+
   return (
     <div
       id="project-request-overlay"
@@ -605,7 +721,7 @@ export function ProjectRequestModal({
       }}
     >
       <div className="w-full max-w-4xl max-h-[94svh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden">
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] shrink-0">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] shrink-0">
           <div className="min-w-0">
             <h2 id="project-request-title" className="text-lg font-bold tracking-tight">
               Solicitar Meu Site — Briefing Guiado
@@ -614,14 +730,25 @@ export function ProjectRequestModal({
               Preencha em etapas, salve rascunho na sua conta Google e acompanhe a aprovação e entrega.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar solicitação de projeto"
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <VoiceCommandButton
+              context="briefing"
+              variant="inline"
+              triggerId="briefing-voice-btn"
+              currentStep={step as BriefingStepNumber}
+              active={isOpen}
+              getAuthToken={getVoiceAuthToken}
+              onExecuteActions={handleVoiceActions}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar solicitação de projeto"
+              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">

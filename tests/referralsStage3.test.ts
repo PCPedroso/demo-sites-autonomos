@@ -72,22 +72,20 @@ describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação 
     expect(rawHtml).not.toMatch(/whatsapp/i);
   });
 
-  it('oculta botão flutuante, card no rodapé e atalho móvel quando deslogado, no Welcome Gate ou em /parceiro', () => {
+  it('oculta botão flutuante e card no rodapé quando deslogado, no Welcome Gate ou em /parceiro, sem duplicar atalho no menu móvel', () => {
     const { win, doc, errors } = bootDom({ savedProf: 'advogado' });
     expect(errors).toEqual([]);
 
     const floatEl = doc.getElementById('referral-floating-cta') as HTMLElement;
     const ownCardEl = doc.getElementById('own-referral-card') as HTMLElement;
-    const mobileRefBtn = doc.getElementById('mobile-referral-btn') as HTMLElement;
 
     expect(floatEl).not.toBeNull();
     expect(ownCardEl).not.toBeNull();
-    expect(mobileRefBtn).not.toBeNull();
+    expect(doc.getElementById('mobile-referral-btn')).toBeNull();
 
     // Deslogado: todos ocultos via CSS
     expect(win.getComputedStyle(floatEl).display).toBe('none');
     expect(win.getComputedStyle(ownCardEl).display).toBe('none');
-    expect(win.getComputedStyle(mobileRefBtn).display).toBe('none');
 
     // Logado com Google: visíveis na página da demonstração
     const origDoc = globalThis.document;
@@ -99,7 +97,6 @@ describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação 
       expect(doc.documentElement.getAttribute('data-visitor-logged-in')).toBe('true');
       expect(win.getComputedStyle(floatEl).display).not.toBe('none');
       expect(win.getComputedStyle(ownCardEl).display).not.toBe('none');
-      expect(win.getComputedStyle(mobileRefBtn).display).not.toBe('none');
 
       // Mesmo logado, Welcome Gate mantém os gatilhos de indicação ocultos
       doc.documentElement.classList.add('is-gated');
@@ -118,14 +115,13 @@ describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação 
       expect(doc.documentElement.getAttribute('data-visitor-logged-in')).toBe('false');
       expect(win.getComputedStyle(floatEl).display).toBe('none');
       expect(win.getComputedStyle(ownCardEl).display).toBe('none');
-      expect(win.getComputedStyle(mobileRefBtn).display).toBe('none');
     } finally {
       (globalThis as { document: unknown }).document = origDoc;
       (globalThis as { window: unknown }).window = origWin;
     }
   });
 
-  it('permite recolher/expandir o botão flutuante em sessionStorage e abrir #indicacao pelos gatilhos', () => {
+  it('permite recolher/expandir o botão flutuante em sessionStorage no desktop e abrir #indicacao pelos gatilhos', () => {
     const { win, doc, errors } = bootDom({ savedProf: 'engenheiro' });
     expect(errors).toEqual([]);
 
@@ -133,8 +129,6 @@ describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação 
     const toggleBtn = doc.getElementById('referral-floating-toggle') as HTMLButtonElement;
     const floatOpenBtn = doc.getElementById('referral-floating-open') as HTMLButtonElement;
     const ownOpenBtn = doc.getElementById('own-referral-open-btn') as HTMLButtonElement;
-    const mobileBtn = doc.getElementById('mobile-referral-btn') as HTMLButtonElement;
-    const drawer = doc.getElementById('mobile-drawer') as HTMLElement;
 
     expect(floatWrap.getAttribute('data-collapsed')).toBe('false');
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
@@ -149,10 +143,8 @@ describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação 
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     expect(win.sessionStorage.getItem('demo_ref_cta_collapsed')).toBe('0');
 
-    // Antes do React montar, fallback de clique atualiza hash para #indicacao e fecha drawer
-    drawer.classList.add('is-open');
-    mobileBtn.click();
-    expect(drawer.classList.contains('is-open')).toBe(false);
+    // Antes do React montar, fallback de clique atualiza hash para #indicacao
+    floatOpenBtn.click();
     expect(win.location.hash).toBe('#indicacao');
 
     // Quando ponte React estiver ativa, dispara openSettings({ tab: 'referral' })
@@ -173,5 +165,55 @@ describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação 
     expect(openSettingsSpy).toHaveBeenCalledTimes(2);
     expect(openSettingsSpy).toHaveBeenNthCalledWith(1, { tab: 'referral' });
     expect(openSettingsSpy).toHaveBeenNthCalledWith(2, { tab: 'referral' });
+  });
+
+  it('destaca "R$" em "Indique e ganhe R$", oculta o ícone "+" no mobile e calcula variáveis móveis apenas abaixo de 768px', () => {
+    const { win, doc, errors } = bootDom({ savedProf: 'engenheiro' });
+    expect(errors).toEqual([]);
+
+    const floatTitle = doc.querySelector('#referral-floating-cta .ref-float-title') as HTMLElement | null;
+    const currencyEl = doc.querySelector('#referral-floating-cta .ref-float-currency') as HTMLElement | null;
+    expect(floatTitle?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Indique e ganhe R$');
+    expect(currencyEl?.textContent?.trim()).toBe('R$');
+    expect(rawHtml).toContain('.ref-float-toggle{display:none!important}');
+
+    const headerInner = doc.querySelector('.site-header-inner') as HTMLElement;
+    const childrenIds = Array.from(headerInner.children).map((el) => el.id || el.className);
+    const brandIdx = childrenIds.indexOf('brand-wrap');
+    const slotIdx = childrenIds.indexOf('mobile-ref-slot');
+    const navIdx = childrenIds.findIndex((c) => c.includes('site-nav'));
+    expect(brandIdx).toBeGreaterThan(-1);
+    expect(slotIdx).toBe(brandIdx + 1);
+    expect(navIdx).toBe(slotIdx + 1);
+
+    const brandWrap = doc.getElementById('brand-wrap') as HTMLElement;
+    const floatWrap = doc.getElementById('referral-floating-cta') as HTMLElement;
+
+    brandWrap.getBoundingClientRect = () =>
+      ({ top: 8, bottom: 52, left: 16, right: 240, width: 224, height: 44, x: 16, y: 8, toJSON: () => ({}) }) as DOMRect;
+    floatWrap.getBoundingClientRect = () =>
+      ({ top: 56, bottom: 90, left: 16, right: 220, width: 204, height: 34, x: 16, y: 56, toJSON: () => ({}) }) as DOMRect;
+
+    const origDoc = globalThis.document;
+    const origWin = globalThis.window;
+    (globalThis as { document: unknown }).document = doc;
+    (globalThis as { window: unknown }).window = win;
+    try {
+      Object.defineProperty(win, 'innerWidth', { configurable: true, value: 390 });
+      syncVisitorAuthBadge(true, 'Visitante Mobile');
+
+      expect(doc.documentElement.style.getPropertyValue('--ref-mobile-top')).toBe('56px');
+      expect(doc.documentElement.style.getPropertyValue('--ref-mobile-h')).toBe('42px');
+      expect(doc.documentElement.style.getPropertyValue('--mob-drawer-top')).toBe('56px');
+
+      // Em desktop (>= 768px), zera a reserva móvel e limpa o offset do menu flutuante móvel
+      Object.defineProperty(win, 'innerWidth', { configurable: true, value: 1200 });
+      win.dispatchEvent(new win.Event('resize'));
+      expect(doc.documentElement.style.getPropertyValue('--ref-mobile-h')).toBe('0px');
+      expect(doc.documentElement.style.getPropertyValue('--mob-drawer-top')).toBe('');
+    } finally {
+      (globalThis as { document: unknown }).document = origDoc;
+      (globalThis as { window: unknown }).window = origWin;
+    }
   });
 });
