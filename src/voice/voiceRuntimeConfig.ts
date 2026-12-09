@@ -143,6 +143,7 @@ const VALID_SECTION_SET = new Set<string>([
   'inicio',
   'sobre',
   'servicos',
+  'agendamento',
   'como-funciona',
   'depoimentos',
   'duvidas',

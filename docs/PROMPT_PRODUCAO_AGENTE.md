@@ -74,7 +74,7 @@ Quando o usuário responder ao questionário, siga rigorosamente estas regras na
 
 2. **Crédito Discreto de Desenvolvimento no Rodapé (Link para a AM):**
    - Salvo instrução explícita em contrário do solicitante, incluir no rodapé uma linha discreta (tipografia menor, baixa proeminência visual para não competir com a marca nem com os CTAs do cliente), no padrão:
-     `Desenvolvido por Paulo Cesar Pedroso` com link apontando para a Aplicação Mestre (`https://seusiteprofissional.ai.studio/` ou a URL oficial da AM informada), usando `target="_blank" rel="noopener noreferrer"`.
+     `Desenvolvido por NexusLabs` com link apontando para a Aplicação Mestre (`https://seusiteprofissional.ai.studio/` ou a URL oficial da AM informada), usando `target="_blank" rel="noopener noreferrer"`.
 
 3. **Regra Automática de Restrições Éticas por Profissão:**
    - Respeitar rigorosamente as normas de publicidade do conselho profissional da área (ex.: **CRP** para Psicologia, **CFM** para Medicina, **OAB** para Advocacia, **CRN** para Nutrição, **CREFITO** para Fisioterapia): nunca usar promessas de resultado garantido, linguagem sensacionalista ou "antes e depois" onde vedado;

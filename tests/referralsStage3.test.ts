@@ -58,16 +58,17 @@ function bootDom(options: { url?: string; savedProf?: string | null } = {}) {
 }
 
 describe('Programa de Indicação — Etapa 3 (Pontos de Entrada na Aplicação Mestre)', () => {
-  it('posiciona o botão flutuante após o cabeçalho e o card de indicação imediatamente antes de "Paulo Cesar Pedroso"', () => {
+  it('posiciona o botão flutuante após o cabeçalho e o card de indicação imediatamente antes de "NexusLabs"', () => {
     const headerCloseIdx = rawHtml.indexOf('</header>');
     const floatIdx = rawHtml.indexOf('id="referral-floating-cta"');
     const ownCardIdx = rawHtml.indexOf('id="own-referral-card"');
-    const ownerIdx = rawHtml.indexOf('<div class="owner-card"><strong>Paulo Cesar Pedroso</strong>');
+    const ownerIdx = rawHtml.indexOf('<div class="owner-card"><strong class="brand-nexuslabs">Nexus<span class="labs">Labs</span></strong>');
 
     expect(headerCloseIdx).toBeGreaterThan(-1);
     expect(floatIdx).toBeGreaterThan(headerCloseIdx);
     expect(ownCardIdx).toBeGreaterThan(-1);
     expect(ownerIdx).toBeGreaterThan(ownCardIdx);
+    expect(rawHtml).not.toContain('mailto:pclpedroso@gmail.com');
     expect(rawHtml.toLowerCase()).not.toContain('wa.me');
     expect(rawHtml).not.toMatch(/whatsapp/i);
   });

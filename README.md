@@ -1,6 +1,6 @@
 # Sites para Profissionais Autônomos — Aplicação Mestre (AM) e Portfólio Interativo
 
-Aplicação web criada por **Paulo Cesar Pedroso** (Marau/RS) com papel duplo:
+Aplicação web criada por **NexusLabs** (Marau/RS) com papel duplo:
 
 1. **Demonstração prática ao vivo:** permite que profissionais autônomos brasileiros visualizem imediatamente como ficaria um site profissional leve, rápido e focado em conversão no celular para a sua área de atuação.
 2. **Aplicação Mestre (AM) com atendimento integrado:** funciona como vitrine comercial, canal de contato direto na própria aplicação (com protocolo em tempo real e alertas em segundo plano) e base arquitetônica para gerar os sites definitivos de cada cliente.

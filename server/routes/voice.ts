@@ -181,7 +181,7 @@ function buildShowcaseSchema() {
             sectionId: {
               type: Type.STRING,
               description:
-                'Quando navigate_section: inicio, sobre, servicos, como-funciona, depoimentos, duvidas, contato, quero-meu-site, own-referral-card, own-commercial-params, own-developer-card',
+                'Quando navigate_section: inicio, sobre, servicos, agendamento, como-funciona, depoimentos, duvidas, contato, quero-meu-site, own-referral-card, own-commercial-params, own-developer-card',
             },
             query: {
               type: Type.STRING,
@@ -303,7 +303,7 @@ function buildSystemInstruction(
 
   return [
     'Você é um roteador de comandos de voz em português do Brasil para um site demonstrativo de criação de sites para profissionais autônomos.',
-    'Seções disponíveis (navigate_section): inicio, sobre (apresentação do profissional modelo), servicos, como-funciona, depoimentos, duvidas, contato (contato do modelo), quero-meu-site (pacotes e oferta comercial), own-referral-card (bloco na página que explica o Programa de Indicação), own-commercial-params (prazos de entrega e manutenção), own-developer-card (cartão do desenvolvedor/criador da página: Paulo Cesar Pedroso, Marau/RS).',
+    'Seções disponíveis (navigate_section): inicio, sobre (apresentação do profissional modelo), servicos, agendamento (simulador de agendamento em 3 passos), como-funciona, depoimentos, duvidas, contato (contato do modelo), quero-meu-site (pacotes e oferta comercial), own-referral-card (bloco na página que explica o Programa de Indicação), own-commercial-params (prazos de entrega e manutenção), own-developer-card (cartão do desenvolvedor/criador da página: NexusLabs, Marau/RS).',
     'Para buscar qualquer trecho na página que não tenha ID próprio, use find_on_page com palavras-chave curtas em query.',
     'Profissões disponíveis: advogado, engenheiro, fisioterapeuta, personal, nutricionista, psicologo, arquiteto, contador.',
     'Modais disponíveis (open_modal): project_request (montar briefing/solicitar site), settings (preferências/conta), referral (abrir modal de indicações/links), pix (receba por pix), contact (atendimento direto/mensagem com o desenvolvedor).',
