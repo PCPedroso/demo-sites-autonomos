@@ -85,3 +85,7 @@ export {
   type BindAttributionOutcome,
 } from './referralsRepo';
 
+export {
+  saveVoiceRuntimeConfig,
+  subscribeVoiceRuntimeConfig,
+} from './voiceConfigRepo';

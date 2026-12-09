@@ -2,13 +2,23 @@
 
 Este arquivo funciona em conjunto com `VERSION.json` como o **controle oficial de versões e entregas entre o ambiente AI Studio e o GitHub**. Como o workspace do AI Studio não mantém histórico `.git` local, cada pull do repositório remoto atualiza a âncora em `VERSION.json`, e cada envio (*push*) aprovado na `main` fecha aqui um marco datado com seu hash de referência — evitando conflitos de versão.
 
-> **Versão ancorada atual (`VERSION.json`):** `e1be8ab` (`e1be8aba0e6f9214dc7d05720e5d938a23af490b`) · branch `main` · sincronizado em `2026-12-08T14:41:07Z` via `github_pull`.
+> **Versão ancorada atual (`VERSION.json`):** `eb51be4` (`eb51be4bd4a6efaa75b9dd85324d20355f562ebb`) · branch `main` · sincronizado em `2026-12-09T22:46:00Z` via `github_pull`.
 
 ---
 
 ## [Em andamento — Próximo commit]
 
-Nenhuma alteração pendente registrada até o momento.
+- **Documento editável em tempo de execução para comandos de voz (`src/voice/voiceRuntimeConfig.ts`, `src/firebase/voiceConfigRepo.ts`, `src/components/admin/VoiceTrainingTab.tsx`, `server/routes/voice.ts`, `firestore.rules`, `firebase-blueprint.json`):** aba **Voz & Treinamento** no painel admin para gerenciar substituições de fala, regras prioritárias de comando, guia em Markdown para o Gemini e simulador instantâneo sincronizados em `/config_voz/global`.
+
+---
+
+## [2026-12-09] — Commit eb51be4 (PR #5): Prévia Social de Indicação (`?ref=`), `robots.txt` e Âncora `VERSION.json`
+
+*Mergeado na branch `main` em `2026-12-09T22:42:45Z` (`PCPedroso/demo-sites-autonomos`).*
+
+### Recursos e Melhorias Funcionais
+- **Prévia Social Dinâmica para Indicações (`server/services/socialPreview.ts`, `server.ts`, `index.html`, `public/og-referral.jpg`, `public/robots.txt`, `tests/socialPreview.test.ts`):** injeção dinâmica de metatags OpenGraph, Twitter Card e JSON-LD no HTML raiz quando há parâmetros `?ref=`/`?ind=`/`?codigo=`, além de metatags sociais posicionadas antes dos scripts inline em `index.html`.
+- **Âncora Local `VERSION.json` e Comparador (`server/services/githubSync.ts`, `src/analytics/githubSyncSuggestion.ts`, `src/components/admin/GithubSyncTab.tsx`, `src/components/admin/adminUtils.tsx`, `tests/githubSync.test.ts`):** leitura de `VERSION.json` e exibição do card **Versão Ancorada Local** na aba GitHub & Sync, além de regressões de meta/imagens em `tests/app.test.ts`.
 
 ---
 

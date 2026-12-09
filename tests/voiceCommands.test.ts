@@ -6,6 +6,10 @@ import {
   parseVoiceCommandLocally,
   sanitizeVoiceActions,
 } from '../src/voice/voiceCommands.ts';
+import {
+  DEFAULT_VOICE_RUNTIME_CONFIG,
+  type VoiceRuntimeConfig,
+} from '../src/voice/voiceRuntimeConfig.ts';
 
 let activeServers: Server[] = [];
 
@@ -13,6 +17,7 @@ async function startVoiceTestServer(options: {
   geminiKey?: string;
   generateContentImpl?: (params: Record<string, unknown>) => Promise<{ text?: string }>;
   signedUid?: string;
+  runtimeConfig?: VoiceRuntimeConfig;
 }) {
   const app = express();
   app.use('/api/voice', express.json({ limit: '4mb' }));
@@ -34,6 +39,9 @@ async function startVoiceTestServer(options: {
         }
         return null;
       },
+      getRuntimeConfig: options.runtimeConfig
+        ? async () => options.runtimeConfig!
+        : undefined,
       createAiClient: () => ({
         models: {
           generateContent:
@@ -86,6 +94,18 @@ describe('Comandos de voz — Parser determinístico PT-BR', () => {
     expect(parseVoiceCommandLocally('Voltar para tela inicial', 'showcase').actions).toEqual([
       { type: 'open_welcome_gate' },
     ]);
+    expect(parseVoiceCommandLocally('encontre desenvolvedor da página', 'showcase').actions).toEqual([
+      { type: 'navigate_section', sectionId: 'own-developer-card' },
+    ]);
+    expect(
+      parseVoiceCommandLocally('encontre a parte onde fala sobre indicação', 'showcase').actions,
+    ).toEqual([{ type: 'navigate_section', sectionId: 'own-referral-card' }]);
+    expect(parseVoiceCommandLocally('abrir indicações', 'showcase').actions).toEqual([
+      { type: 'open_modal', modal: 'referral' },
+    ]);
+    expect(
+      parseVoiceCommandLocally('encontre onde fala sobre certificado HTTPS', 'showcase').actions,
+    ).toEqual([{ type: 'find_on_page', query: 'certificado https' }]);
   });
 
   it('interpreta menus, ações e preenchimento de campos no briefing', () => {
@@ -122,18 +142,81 @@ describe('Comandos de voz — Parser determinístico PT-BR', () => {
     expect(profRes.actions).toEqual([
       { type: 'fill_fields', fields: { professionKey: 'psicologo' } },
     ]);
+
+    const explicitHeroSub = parseVoiceCommandLocally(
+      'substitua o conteúdo do campo "Subtítulo de apoio da capa" para: "algum outro texto qualquer"',
+      'briefing',
+    );
+    expect(explicitHeroSub.matched).toBe(true);
+    expect(explicitHeroSub.actions).toEqual([
+      { type: 'fill_fields', fields: { heroSubtitle: 'algum outro texto qualquer' } },
+    ]);
+
+    const explicitHeroTitle = parseVoiceCommandLocally(
+      'troque o valor do campo Título principal da capa por: Eng. Kapita — Segurança técnica',
+      'briefing',
+    );
+    expect(explicitHeroTitle.matched).toBe(true);
+    expect(explicitHeroTitle.actions).toEqual([
+      { type: 'fill_fields', fields: { heroTitle: 'Eng. Kapita — Segurança técnica' } },
+    ]);
+
+    const explicitShortBrand = parseVoiceCommandLocally(
+      'mude o campo "Nome curto para barra superior" para "Eng. Kapita"',
+      'briefing',
+    );
+    expect(explicitShortBrand.matched).toBe(true);
+    expect(explicitShortBrand.actions).toEqual([
+      { type: 'fill_fields', fields: { shortBrand: 'Eng. Kapita' } },
+    ]);
+
+    const explicitAbout = parseVoiceCommandLocally(
+      'altere Sobre você para Sou advogado especializado em contratos e serviços empresariais.',
+      'briefing',
+    );
+    expect(explicitAbout.matched).toBe(true);
+    expect(explicitAbout.actions).toEqual([
+      {
+        type: 'fill_fields',
+        fields: { aboutBio: 'Sou advogado especializado em contratos e serviços empresariais.' },
+      },
+    ]);
+
+    const activeFieldEdit = parseVoiceCommandLocally(
+      'substitua o conteúdo deste campo para: Projetos e serviços com atendimento ágil.',
+      'briefing',
+      { activeField: 'heroSubtitle' },
+    );
+    expect(activeFieldEdit.matched).toBe(true);
+    expect(activeFieldEdit.actions).toEqual([
+      {
+        type: 'fill_fields',
+        fields: { heroSubtitle: 'Projetos e serviços com atendimento ágil.' },
+      },
+    ]);
+
+    const navWhileFocused = parseVoiceCommandLocally('Etapa 3', 'briefing', {
+      activeField: 'heroSubtitle',
+    });
+    expect(navWhileFocused.actions).toEqual([{ type: 'go_to_step', step: 3 }]);
   });
 
   it('sanitiza ações vindas da IA por contexto e descarta valores inválidos', () => {
     const showcaseFiltered = sanitizeVoiceActions(
       [
         { type: 'navigate_section', sectionId: 'servicos' },
+        { type: 'navigate_section', sectionId: 'own-developer-card' },
+        { type: 'find_on_page', query: 'certificado HTTPS' },
         { type: 'go_to_step', step: 3 },
         { type: 'switch_profession', profession: 'astronauta' },
       ],
       'showcase',
     );
-    expect(showcaseFiltered).toEqual([{ type: 'navigate_section', sectionId: 'servicos' }]);
+    expect(showcaseFiltered).toEqual([
+      { type: 'navigate_section', sectionId: 'servicos' },
+      { type: 'navigate_section', sectionId: 'own-developer-card' },
+      { type: 'find_on_page', query: 'certificado HTTPS' },
+    ]);
 
     const briefingFiltered = sanitizeVoiceActions(
       [
@@ -263,5 +346,113 @@ describe('Endpoint /api/voice/command', () => {
       lastStatus = res.status;
     }
     expect(lastStatus).toBe(429);
+  });
+
+  it('aplica correções de fala e regras personalizadas em tempo de execução e injeta guia Markdown no Gemini', async () => {
+    const customConfig: VoiceRuntimeConfig = {
+      ...DEFAULT_VOICE_RUNTIME_CONFIG,
+      enabled: true,
+      version: 3,
+      textReplacements: [
+        {
+          id: 'rep_1',
+          enabled: true,
+          context: 'briefing',
+          from: 'sub titulo',
+          to: 'subtítulo',
+        },
+      ],
+      customRules: [
+        {
+          id: 'rule_1',
+          enabled: true,
+          context: 'showcase',
+          matchMode: 'contains',
+          trigger: 'quem programou|autor da pagina',
+          actionType: 'navigate_section',
+          targetValue: 'own-developer-card',
+          fixedValue: '',
+          feedback: 'Mostrando quem desenvolveu esta página.',
+        },
+        {
+          id: 'rule_2',
+          enabled: true,
+          context: 'briefing',
+          matchMode: 'starts_with',
+          trigger: 'escrever na observacao',
+          actionType: 'fill_field',
+          targetValue: 'additionalNotes',
+          fixedValue: '',
+          feedback: 'Observação preenchida via regra.',
+        },
+      ],
+      aiGuideMarkdown: '# Regra Extra\n- Sempre priorizar linguagem simples e cordial.',
+    };
+
+    // 1. Speech replacement normalizes "sub titulo" while preserving value case
+    const replacedField = parseVoiceCommandLocally(
+      'Troque o sub titulo da capa para: Eng. Kapita Estrutural',
+      'briefing',
+      { runtimeConfig: customConfig },
+    );
+    expect(replacedField.matched).toBe(true);
+    expect(replacedField.actions).toEqual([
+      { type: 'fill_fields', fields: { heroSubtitle: 'Eng. Kapita Estrutural' } },
+    ]);
+
+    // 2. Custom rule in showcase
+    const showcaseRule = parseVoiceCommandLocally('me mostra quem programou isso', 'showcase', {
+      runtimeConfig: customConfig,
+    });
+    expect(showcaseRule.matched).toBe(true);
+    expect(showcaseRule.source).toBe('custom_rule');
+    expect(showcaseRule.actions).toEqual([
+      { type: 'navigate_section', sectionId: 'own-developer-card' },
+    ]);
+
+    // 3. Custom rule extracting spoken value in briefing
+    const briefingRule = parseVoiceCommandLocally(
+      'escrever na observacao Quero botão flutuante para WhatsApp',
+      'briefing',
+      { runtimeConfig: customConfig },
+    );
+    expect(briefingRule.matched).toBe(true);
+    expect(briefingRule.actions).toEqual([
+      {
+        type: 'fill_fields',
+        fields: { additionalNotes: 'Quero botão flutuante para WhatsApp' },
+      },
+    ]);
+
+    // 4. Server route injects runtime guide Markdown into Gemini systemInstruction
+    const calls: Array<Record<string, unknown>> = [];
+    const baseUrl = await startVoiceTestServer({
+      geminiKey: 'fake-key',
+      runtimeConfig: customConfig,
+      generateContentImpl: async (params) => {
+        calls.push(params);
+        return {
+          text: JSON.stringify({
+            feedback: 'Ajustando para Quero um site.',
+            actions: [{ type: 'navigate_section', sectionId: 'quero-meu-site' }],
+          }),
+        };
+      },
+    });
+
+    const res = await fetch(`${baseUrl}/api/voice/command`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        context: 'showcase',
+        transcript: 'Quero contratar um projeto novo com vocês',
+      }),
+    });
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    const configObj = calls[0].config as { systemInstruction?: string };
+    expect(configObj.systemInstruction).toContain('Sempre priorizar linguagem simples e cordial.');
   });
 });

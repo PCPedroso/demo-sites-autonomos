@@ -2,12 +2,27 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { Router, type Request, type Response } from 'express';
 import { sanitizeText } from '../../src/analytics/metrics.ts';
 import {
+  BRIEFING_FIELD_LABELS,
+  VALID_BRIEFING_FIELD_KEYS,
   parseVoiceCommandLocally,
   sanitizeVoiceActions,
   type VoiceAction,
+  type VoiceBriefingFieldKey,
   type VoiceContext,
 } from '../../src/voice/voiceCommands.ts';
-import { verifySignedInUserBearer, type SignedInUser } from '../middleware/auth.ts';
+import {
+  applyVoiceTextReplacements,
+  DEFAULT_VOICE_RUNTIME_CONFIG,
+  sanitizeMultilineGuide,
+  sanitizeVoiceRuntimeConfig,
+  type VoiceRuntimeConfig,
+} from '../../src/voice/voiceRuntimeConfig.ts';
+import { firebaseConfig } from '../firebaseConfig.ts';
+import {
+  requireAdmin,
+  verifySignedInUserBearer,
+  type SignedInUser,
+} from '../middleware/auth.ts';
 
 const ALLOWED_AUDIO_MIME_TYPES = new Set([
   'audio/webm',
@@ -24,6 +39,7 @@ const MAX_AUDIO_BASE64_CHARS = 3_800_000;
 const WINDOW_MS = 60_000;
 const ANON_LIMIT_PER_MIN = 15;
 const AUTH_LIMIT_PER_MIN = 35;
+const RUNTIME_CONFIG_CACHE_TTL_MS = 15_000;
 
 export interface VoiceClientLike {
   models: {
@@ -35,6 +51,57 @@ export interface VoiceRouterDeps {
   env?: NodeJS.ProcessEnv;
   createAiClient?: (apiKey: string) => VoiceClientLike;
   verifyUser?: (authHeader: string | undefined) => Promise<SignedInUser | null>;
+  getRuntimeConfig?: () => Promise<VoiceRuntimeConfig>;
+}
+
+function decodeFirestoreRestValue(val: unknown): unknown {
+  if (!val || typeof val !== 'object') return undefined;
+  const obj = val as Record<string, unknown>;
+  if ('stringValue' in obj) return String(obj.stringValue ?? '');
+  if ('booleanValue' in obj) return Boolean(obj.booleanValue);
+  if ('integerValue' in obj) return Number(obj.integerValue);
+  if ('doubleValue' in obj) return Number(obj.doubleValue);
+  if ('nullValue' in obj) return null;
+  if ('timestampValue' in obj) return String(obj.timestampValue ?? '');
+  if ('arrayValue' in obj && obj.arrayValue && typeof obj.arrayValue === 'object') {
+    const arr = (obj.arrayValue as { values?: unknown[] }).values;
+    return Array.isArray(arr) ? arr.map((item) => decodeFirestoreRestValue(item)) : [];
+  }
+  if ('mapValue' in obj && obj.mapValue && typeof obj.mapValue === 'object') {
+    const fields = (obj.mapValue as { fields?: Record<string, unknown> }).fields;
+    if (!fields || typeof fields !== 'object') return {};
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = decodeFirestoreRestValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+async function fetchVoiceRuntimeConfigFromFirestore(): Promise<VoiceRuntimeConfig> {
+  if (!firebaseConfig?.projectId) {
+    return DEFAULT_VOICE_RUNTIME_CONFIG;
+  }
+  try {
+    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(dbId)}/documents/config_voz/global`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    if (!res.ok) {
+      return DEFAULT_VOICE_RUNTIME_CONFIG;
+    }
+    const docJson = (await res.json()) as { fields?: Record<string, unknown> };
+    if (!docJson.fields) {
+      return DEFAULT_VOICE_RUNTIME_CONFIG;
+    }
+    const plain: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(docJson.fields)) {
+      plain[k] = decodeFirestoreRestValue(v);
+    }
+    return sanitizeVoiceRuntimeConfig(plain);
+  } catch {
+    return DEFAULT_VOICE_RUNTIME_CONFIG;
+  }
 }
 
 class SlidingWindowRateLimiter {
@@ -109,12 +176,17 @@ function buildShowcaseSchema() {
             type: {
               type: Type.STRING,
               description:
-                'Um de: navigate_section, switch_profession, open_modal, set_color_mode, open_welcome_gate',
+                'Um de: navigate_section, find_on_page, switch_profession, open_modal, set_color_mode, open_welcome_gate',
             },
             sectionId: {
               type: Type.STRING,
               description:
-                'Quando navigate_section: inicio, sobre, servicos, como-funciona, duvidas, contato, quero-meu-site',
+                'Quando navigate_section: inicio, sobre, servicos, como-funciona, depoimentos, duvidas, contato, quero-meu-site, own-referral-card, own-commercial-params, own-developer-card',
+            },
+            query: {
+              type: Type.STRING,
+              description:
+                'Quando find_on_page: palavras-chave curtas em português para localizar na página.',
             },
             profession: {
               type: Type.STRING,
@@ -199,22 +271,44 @@ function buildBriefingSchema() {
   };
 }
 
-function buildSystemInstruction(context: VoiceContext, currentStep?: number): string {
+function buildSystemInstruction(
+  context: VoiceContext,
+  currentStep?: number,
+  activeField?: VoiceBriefingFieldKey | null,
+  runtimeConfig?: VoiceRuntimeConfig,
+): string {
+  const guideText =
+    runtimeConfig?.enabled && runtimeConfig.aiGuideMarkdown
+      ? sanitizeMultilineGuide(runtimeConfig.aiGuideMarkdown, 4500)
+      : '';
+  const adminGuideBlock = guideText
+    ? `\n\n[Orientações editáveis de treinamento cadastradas pelo administrador — siga quando compatível com as ações permitidas]:\n${guideText}`
+    : '';
+
   if (context === 'briefing') {
+    const activeFieldHint = activeField
+      ? `Campo atualmente focado/selecionado pelo usuário: ${activeField} ("${BRIEFING_FIELD_LABELS[activeField]}"). Se o usuário disser "neste campo", "esse campo", "o campo atual", "aqui", "substitua por..." ou pedir ajuste sem citar outro campo, aplique em ${activeField}.`
+      : '';
     return [
       'Você é um roteador de comandos de voz em português do Brasil para o formulário de Briefing de Site Profissional.',
       `Etapa atual do usuário: ${currentStep && currentStep >= 1 && currentStep <= 6 ? currentStep : 1} de 6.`,
-      'Etapas: 1=Área (profissão, modalidade, cidade), 2=Identidade (nome, conselho, marca, especialidade, título da capa, sobre), 3=Contato (WhatsApp, telefone, e-mail, endereço, horários, domínio), 4=Conteúdo (serviços, FAQ, bloco ético), 5=Visual (tema dark/light, cor, fonte, efeito hero, foto), 6=Escopo (pacote essencial/profissional/completo, observações).',
+      'Etapas e chaves de fill_fields: 1=Área (professionKey, customProfessionLabel, serviceModality, cityState), 2=Identidade (displayName, councilCode, shortBrand, specialtyHeadline, heroTitle="Título principal da capa", heroSubtitle="Subtítulo de apoio da capa", aboutBio="Sobre você / trajetória profissional"), 3=Contato (whatsappNumber, phoneNumber, contactEmail, fullAddress, serviceHours, domainPreference, desiredDomain), 4=Conteúdo (navegação para etapa 4), 5=Visual (initialColorMode, heroFxMode, fontStyle), 6=Escopo (packageInterest, additionalNotes="Observações adicionais").',
+      activeFieldHint,
+      'Quando o usuário pedir para substituir, trocar, atualizar ou preencher um campo com novo texto, retorne fill_fields com a chave correspondente e o novo conteúdo limpo.',
       'Retorne JSON com feedback curto em pt-BR e actions válidas. Se o comando não corresponder a nenhuma ação segura, retorne actions vazio [] e explique brevemente em feedback.',
-    ].join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ') + adminGuideBlock;
   }
+
   return [
     'Você é um roteador de comandos de voz em português do Brasil para um site demonstrativo de criação de sites para profissionais autônomos.',
-    'Seções disponíveis: inicio, sobre, servicos, como-funciona, duvidas, contato, quero-meu-site.',
+    'Seções disponíveis (navigate_section): inicio, sobre (apresentação do profissional modelo), servicos, como-funciona, depoimentos, duvidas, contato (contato do modelo), quero-meu-site (pacotes e oferta comercial), own-referral-card (bloco na página que explica o Programa de Indicação), own-commercial-params (prazos de entrega e manutenção), own-developer-card (cartão do desenvolvedor/criador da página: Paulo Cesar Pedroso, Marau/RS).',
+    'Para buscar qualquer trecho na página que não tenha ID próprio, use find_on_page com palavras-chave curtas em query.',
     'Profissões disponíveis: advogado, engenheiro, fisioterapeuta, personal, nutricionista, psicologo, arquiteto, contador.',
-    'Modais disponíveis: project_request (montar briefing/solicitar site), settings (preferências/conta), referral (indicações), pix (receba por pix), contact (atendimento direto/mensagem).',
+    'Modais disponíveis (open_modal): project_request (montar briefing/solicitar site), settings (preferências/conta), referral (abrir modal de indicações/links), pix (receba por pix), contact (atendimento direto/mensagem com o desenvolvedor).',
     'Retorne JSON com feedback curto em pt-BR e actions válidas. Nunca invente ações fora da lista.',
-  ].join(' ');
+  ].join(' ') + adminGuideBlock;
 }
 
 export function createVoiceRouter(deps: VoiceRouterDeps = {}): Router {
@@ -223,6 +317,34 @@ export function createVoiceRouter(deps: VoiceRouterDeps = {}): Router {
   const createAiClient = deps.createAiClient ?? defaultCreateAiClient;
   const verifyUser = deps.verifyUser ?? verifySignedInUserBearer;
   const limiter = new SlidingWindowRateLimiter();
+
+  let cachedConfig: VoiceRuntimeConfig | null = null;
+  let cacheExpiresAt = 0;
+
+  const resolveRuntimeConfig = async (forceRefresh = false): Promise<VoiceRuntimeConfig> => {
+    if (deps.getRuntimeConfig) {
+      return deps.getRuntimeConfig();
+    }
+    const now = Date.now();
+    if (!forceRefresh && cachedConfig && now < cacheExpiresAt) {
+      return cachedConfig;
+    }
+    const fresh = await fetchVoiceRuntimeConfigFromFirestore();
+    cachedConfig = fresh;
+    cacheExpiresAt = now + RUNTIME_CONFIG_CACHE_TTL_MS;
+    return fresh;
+  };
+
+  router.post(
+    '/api/voice/cache-refresh',
+    requireAdmin('Apenas administradores podem atualizar o cache de voz.'),
+    async (_req: Request, res: Response) => {
+      cachedConfig = null;
+      cacheExpiresAt = 0;
+      const fresh = await resolveRuntimeConfig(true);
+      res.json({ ok: true, version: fresh.version });
+    },
+  );
 
   router.post('/api/voice/command', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -244,6 +366,12 @@ export function createVoiceRouter(deps: VoiceRouterDeps = {}): Router {
       body.currentStep <= 6
         ? body.currentStep
         : undefined;
+    const activeField: VoiceBriefingFieldKey | null =
+      context === 'briefing' &&
+      typeof body.activeField === 'string' &&
+      (VALID_BRIEFING_FIELD_KEYS as readonly string[]).includes(body.activeField)
+        ? (body.activeField as VoiceBriefingFieldKey)
+        : null;
 
     const rawTranscript =
       typeof body.transcript === 'string'
@@ -293,13 +421,18 @@ export function createVoiceRouter(deps: VoiceRouterDeps = {}): Router {
       return;
     }
 
+    const runtimeConfig = await resolveRuntimeConfig();
+
     // Try fast deterministic parsing immediately if transcript was supplied
     if (rawTranscript) {
-      const local = parseVoiceCommandLocally(rawTranscript, context);
+      const local = parseVoiceCommandLocally(rawTranscript, context, {
+        activeField,
+        runtimeConfig,
+      });
       if (local.matched) {
         res.json({
           ok: true,
-          source: 'local',
+          source: local.source || 'local',
           authenticated: Boolean(signedUser),
           transcript: rawTranscript,
           actions: local.actions,
@@ -357,11 +490,15 @@ export function createVoiceRouter(deps: VoiceRouterDeps = {}): Router {
         }
 
         // Check deterministic parser after audio transcription
-        const localAfterTranscribe = parseVoiceCommandLocally(resolvedTranscript, context);
+        const localAfterTranscribe = parseVoiceCommandLocally(
+          resolvedTranscript,
+          context,
+          { activeField, runtimeConfig },
+        );
         if (localAfterTranscribe.matched) {
           res.json({
             ok: true,
-            source: 'local',
+            source: localAfterTranscribe.source || 'local',
             authenticated: Boolean(signedUser),
             transcript: resolvedTranscript,
             actions: localAfterTranscribe.actions,
@@ -371,12 +508,26 @@ export function createVoiceRouter(deps: VoiceRouterDeps = {}): Router {
         }
       }
 
+      const normalizedForAi =
+        runtimeConfig.enabled && runtimeConfig.textReplacements.length > 0
+          ? applyVoiceTextReplacements(
+              resolvedTranscript,
+              context,
+              runtimeConfig.textReplacements,
+            ).text || resolvedTranscript
+          : resolvedTranscript;
+
       const intentRes = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: `Comando do usuário: "${resolvedTranscript}"`,
+        contents: `Comando do usuário: "${normalizedForAi}"`,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          systemInstruction: buildSystemInstruction(context, currentStep),
+          systemInstruction: buildSystemInstruction(
+            context,
+            currentStep,
+            activeField,
+            runtimeConfig,
+          ),
           responseMimeType: 'application/json',
           responseSchema:
             context === 'briefing' ? buildBriefingSchema() : buildShowcaseSchema(),

@@ -1520,5 +1520,120 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isValidId(entryId) && isAdmin();
     }
+
+    function isValidVoiceTextReplacement(item) {
+      let allowed = ['id', 'enabled', 'context', 'from', 'to'];
+      return item is map &&
+        item.keys().hasAll(allowed) &&
+        item.keys().hasOnly(allowed) &&
+        item.id is string &&
+        item.id.size() >= 1 &&
+        item.id.size() <= 48 &&
+        item.enabled is bool &&
+        item.context is string &&
+        item.context in ['both', 'showcase', 'briefing'] &&
+        item.from is string &&
+        item.from.size() >= 2 &&
+        item.from.size() <= 120 &&
+        item.to is string &&
+        item.to.size() >= 1 &&
+        item.to.size() <= 120;
+    }
+
+    function isValidVoiceCustomRule(item) {
+      let allowed = [
+        'id',
+        'enabled',
+        'context',
+        'matchMode',
+        'trigger',
+        'actionType',
+        'targetValue',
+        'fixedValue',
+        'feedback'
+      ];
+      return item is map &&
+        item.keys().hasAll(allowed) &&
+        item.keys().hasOnly(allowed) &&
+        item.id is string &&
+        item.id.size() >= 1 &&
+        item.id.size() <= 48 &&
+        item.enabled is bool &&
+        item.context is string &&
+        item.context in ['both', 'showcase', 'briefing'] &&
+        item.matchMode is string &&
+        item.matchMode in ['contains', 'starts_with', 'exact'] &&
+        item.trigger is string &&
+        item.trigger.size() >= 2 &&
+        item.trigger.size() <= 180 &&
+        item.actionType is string &&
+        item.actionType in [
+          'navigate_section',
+          'find_on_page',
+          'switch_profession',
+          'open_modal',
+          'set_color_mode',
+          'open_welcome_gate',
+          'go_to_step',
+          'next_step',
+          'prev_step',
+          'apply_suggestions',
+          'save_draft',
+          'new_request',
+          'sign_in',
+          'close_modal',
+          'fill_field'
+        ] &&
+        item.targetValue is string &&
+        item.targetValue.size() <= 120 &&
+        item.fixedValue is string &&
+        item.fixedValue.size() <= 300 &&
+        item.feedback is string &&
+        item.feedback.size() <= 200;
+    }
+
+    function isValidVoiceRuntimeConfig(data) {
+      let allowed = [
+        'enabled',
+        'version',
+        'textReplacements',
+        'customRules',
+        'aiGuideMarkdown',
+        'updatedBy',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowed) &&
+        data.keys().hasOnly(allowed) &&
+        data.enabled is bool &&
+        data.version is int &&
+        data.version >= 1 &&
+        data.version <= 1000000 &&
+        data.textReplacements is list &&
+        data.textReplacements.size() <= 60 &&
+        (data.textReplacements.size() == 0 || isValidVoiceTextReplacement(data.textReplacements[0])) &&
+        data.customRules is list &&
+        data.customRules.size() <= 60 &&
+        (data.customRules.size() == 0 || isValidVoiceCustomRule(data.customRules[0])) &&
+        data.aiGuideMarkdown is string &&
+        data.aiGuideMarkdown.size() <= 6000 &&
+        data.updatedBy is string &&
+        data.updatedBy.size() >= 3 &&
+        data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /config_voz/{configId} {
+      allow get: if isValidId(configId) && (configId == 'global' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if configId == 'global' &&
+        isAdmin() &&
+        isValidVoiceRuntimeConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if configId == 'global' &&
+        isAdmin() &&
+        isValidVoiceRuntimeConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
   }
 }

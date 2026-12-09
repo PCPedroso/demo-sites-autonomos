@@ -896,6 +896,54 @@
         "createdByAdminEmail",
         "createdAt"
       ]
+    },
+    "VoiceRuntimeConfig": {
+      "title": "VoiceRuntimeConfig",
+      "description": "Runtime-editable voice training document with speech corrections, custom command rules, and Gemini Markdown guidance.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether runtime voice training rules and guide are active."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonic revision counter incremented on admin edits."
+        },
+        "textReplacements": {
+          "type": "array",
+          "description": "Bounded list of up to 60 speech/synonym replacement pairs."
+        },
+        "customRules": {
+          "type": "array",
+          "description": "Bounded list of up to 60 custom phrase-to-action rules."
+        },
+        "aiGuideMarkdown": {
+          "type": "string",
+          "maxLength": 6000,
+          "description": "Editable Markdown training document injected into Gemini voice routing instructions."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "description": "Email of the admin who last updated the voice configuration."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "enabled",
+        "version",
+        "textReplacements",
+        "customRules",
+        "aiGuideMarkdown",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -950,6 +998,10 @@
     "/extrato_indicacoes/{entryId}": {
       "schema": { "$ref": "#/entities/ReferralLedgerEntry" },
       "description": "Immutable audit ledger of free months earned/consumed and 10%/5% commissions."
+    },
+    "/config_voz/{configId}": {
+      "schema": { "$ref": "#/entities/VoiceRuntimeConfig" },
+      "description": "Public zero-PII runtime voice training document ('global') readable by visitors and server, writable strictly by authorized admins."
     }
   }
 }

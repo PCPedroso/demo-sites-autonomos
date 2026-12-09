@@ -14,11 +14,16 @@ import { PartnerPortalEmbed } from './components/PartnerPortalEmbed';
 import { ProjectRequestModal } from './components/ProjectRequestModal';
 import { VisitorSettingsModal } from './components/VisitorSettingsModal';
 import { VoiceCommandButton } from './components/voice/VoiceCommandButton';
-import type { VoiceAction } from './voice/voiceCommands';
+import { normalizeVoiceText, type VoiceAction } from './voice/voiceCommands';
+import {
+  DEFAULT_VOICE_RUNTIME_CONFIG,
+  type VoiceRuntimeConfig,
+} from './voice/voiceRuntimeConfig';
 import {
   bindReferralAttributionForUser,
   ensureUserReferralProfile,
   subscribeAuthState,
+  subscribeVoiceRuntimeConfig,
   verifyAdminAuthorization,
 } from './firebase/client';
 import {
@@ -103,6 +108,18 @@ export default function App() {
     ...DEFAULT_VISITOR_PREFERENCES,
     colorMode: getActiveSiteColorMode(),
   }));
+  const [voiceRuntimeConfig, setVoiceRuntimeConfig] = useState<VoiceRuntimeConfig>(
+    DEFAULT_VOICE_RUNTIME_CONFIG,
+  );
+
+  useEffect(() => {
+    const unsubVoiceConfig = subscribeVoiceRuntimeConfig((cfg) => {
+      setVoiceRuntimeConfig(cfg);
+    });
+    return () => {
+      unsubVoiceConfig();
+    };
+  }, []);
 
   useEffect(() => {
     const metaCode = normalizeReferralCode(window.__visitMeta?.referralCode);
@@ -431,19 +448,104 @@ export default function App() {
 
   const handleShowcaseVoiceActions = useCallback(
     (actions: VoiceAction[]) => {
+      const highlightAndScroll = (el: HTMLElement | null, isCard: boolean) => {
+        if (!el) return;
+        if (typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: isCard ? 'center' : 'start' });
+        }
+        const ringClasses = [
+          'ring-2',
+          'ring-sky-400',
+          'ring-offset-2',
+          'ring-offset-transparent',
+          'transition-shadow',
+          'duration-500',
+        ];
+        el.classList.add(...ringClasses);
+        window.setTimeout(() => {
+          el.classList.remove(...ringClasses);
+        }, 2600);
+      };
+
+      const ensureShowcaseBooted = () => {
+        if (document.documentElement.classList.contains('is-gated')) {
+          const activeAttr = document.documentElement.getAttribute('data-theme');
+          window.__sitePrefs?.setDefaultProfession?.(
+            (activeAttr as VisitorPreferences['defaultProfession']) || 'advogado',
+          );
+        }
+        document.getElementById('mobile-drawer')?.classList.remove('is-open');
+        document.getElementById('desktop-prof-menu')?.classList.remove('is-open');
+      };
+
+      const isElementVisible = (el: HTMLElement | null): el is HTMLElement => {
+        if (!el) return false;
+        if (typeof window.getComputedStyle === 'function') {
+          const style = window.getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden') {
+            return false;
+          }
+        }
+        return true;
+      };
+
       for (const action of actions) {
         if (action.type === 'navigate_section') {
-          if (document.documentElement.classList.contains('is-gated')) {
-            const activeAttr = document.documentElement.getAttribute('data-theme');
-            window.__sitePrefs?.setDefaultProfession?.(
-              (activeAttr as VisitorPreferences['defaultProfession']) || 'advogado',
-            );
+          ensureShowcaseBooted();
+          const el =
+            document.getElementById(action.sectionId) ||
+            (action.sectionId === 'own-developer-card'
+              ? (document.querySelector('#quero-meu-site .owner-card') as HTMLElement | null)
+              : null);
+          if (action.sectionId === 'own-referral-card' && !isElementVisible(el)) {
+            openSettings({ tab: 'referral' });
+            continue;
           }
-          document.getElementById('mobile-drawer')?.classList.remove('is-open');
-          document.getElementById('desktop-prof-menu')?.classList.remove('is-open');
-          const el = document.getElementById(action.sectionId);
-          if (el && typeof el.scrollIntoView === 'function') {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          highlightAndScroll(el, action.sectionId.startsWith('own-'));
+        } else if (action.type === 'find_on_page') {
+          ensureShowcaseBooted();
+          const queryTokens = normalizeVoiceText(action.query)
+            .split(/\s+/)
+            .filter((t) => t.length >= 2);
+          if (queryTokens.length === 0) continue;
+
+          const candidates = Array.from(
+            document.querySelectorAll<HTMLElement>(
+              '#own-developer-card, #own-referral-card, #own-commercial-params, #quero-meu-site .owner-card, #quero-meu-site .proof-box, #quero-meu-site .pkg-card, #quero-meu-site .own-subcard, #duvidas .faq-item, #depoimentos, #demo-site section[id], #quero-meu-site',
+            ),
+          );
+
+          let bestEl: HTMLElement | null = null;
+          let bestScore = 0;
+          let bestLen = Number.POSITIVE_INFINITY;
+
+          for (const candidate of candidates) {
+            if (!isElementVisible(candidate)) continue;
+            const text = normalizeVoiceText(candidate.textContent || '');
+            if (!text) continue;
+            let matchedCount = 0;
+            for (const token of queryTokens) {
+              if (text.includes(token)) matchedCount += 1;
+            }
+            if (matchedCount === 0) continue;
+            const len = text.length;
+            if (
+              matchedCount > bestScore ||
+              (matchedCount === bestScore && len < bestLen)
+            ) {
+              bestScore = matchedCount;
+              bestLen = len;
+              bestEl = candidate;
+            }
+          }
+
+          if (bestEl) {
+            const isSection = bestEl.tagName.toLowerCase() === 'section';
+            highlightAndScroll(bestEl, !isSection);
+          } else if (
+            queryTokens.some((t) => t.startsWith('indicac') || t.startsWith('indiqu'))
+          ) {
+            openSettings({ tab: 'referral' });
           }
         } else if (action.type === 'switch_profession') {
           window.__sitePrefs?.setDefaultProfession?.(action.profession);
@@ -516,6 +618,7 @@ export default function App() {
         authChecking={authChecking}
         initialProfession={projectRequestOptions.profession}
         initialPackage={projectRequestOptions.packageInterest}
+        voiceRuntimeConfig={voiceRuntimeConfig}
         onClose={closeProjectRequest}
       />
       <AdminPortal isOpen={adminOpen} onClose={closeAdmin} />
@@ -525,6 +628,7 @@ export default function App() {
           variant="floating"
           triggerId="voice-showcase-trigger"
           active={showcaseVoiceActive}
+          runtimeConfig={voiceRuntimeConfig}
           getAuthToken={getVoiceAuthToken}
           onExecuteActions={handleShowcaseVoiceActions}
         />

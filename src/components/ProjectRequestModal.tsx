@@ -72,7 +72,14 @@ import { BRIEFING_STEPS, type BriefingStepNumber } from './projects/projectFormC
 import { ShareLinkControls } from './projects/ShareLinkControls';
 import { StagingPreviewModal } from './projects/StagingPreviewModal';
 import { VoiceCommandButton } from './voice/VoiceCommandButton';
-import type { VoiceAction, VoiceBriefingFieldPatch } from '../voice/voiceCommands';
+import {
+  BRIEFING_FIELD_TO_DOM_ID,
+  DOM_ID_TO_BRIEFING_FIELD,
+  type VoiceAction,
+  type VoiceBriefingFieldKey,
+  type VoiceBriefingFieldPatch,
+} from '../voice/voiceCommands';
+import type { VoiceRuntimeConfig } from '../voice/voiceRuntimeConfig';
 
 interface ProjectRequestModalProps {
   isOpen: boolean;
@@ -80,6 +87,7 @@ interface ProjectRequestModalProps {
   authChecking: boolean;
   initialProfession?: string;
   initialPackage?: PackageInterest;
+  voiceRuntimeConfig?: VoiceRuntimeConfig | null;
   onClose: () => void;
 }
 
@@ -103,6 +111,7 @@ export function ProjectRequestModal({
   authChecking,
   initialProfession,
   initialPackage,
+  voiceRuntimeConfig = null,
   onClose,
 }: ProjectRequestModalProps) {
   const [signingIn, setSigningIn] = useState(false);
@@ -150,11 +159,13 @@ export function ProjectRequestModal({
   const [manualCodeInput, setManualCodeInput] = useState('');
   const [manualCodeBusy, setManualCodeBusy] = useState(false);
   const [manualCodeError, setManualCodeError] = useState<string | null>(null);
+  const [activeField, setActiveField] = useState<VoiceBriefingFieldKey | null>(null);
   const loadedDetailsKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
       setStagingModalOpen(false);
+      setActiveField(null);
       return;
     }
     setAuthError(null);
@@ -674,10 +685,13 @@ export function ProjectRequestModal({
       }
 
       if (action.type === 'go_to_step') {
+        setActiveField(null);
         setStep(action.step);
       } else if (action.type === 'next_step') {
+        setActiveField(null);
         setStep((s) => Math.min(6, s + 1));
       } else if (action.type === 'prev_step') {
+        setActiveField(null);
         setStep((s) => Math.max(1, s - 1));
       } else if (action.type === 'apply_suggestions') {
         handleApplySuggestions();
@@ -700,6 +714,19 @@ export function ProjectRequestModal({
         const targetStep = inferStepForFieldPatch(action.fields);
         if (targetStep) {
           setStep(targetStep);
+        }
+        const firstFieldKey = Object.keys(action.fields)[0] as VoiceBriefingFieldKey | undefined;
+        if (firstFieldKey) {
+          setActiveField(firstFieldKey);
+          const domId = BRIEFING_FIELD_TO_DOM_ID[firstFieldKey];
+          if (domId && typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => {
+              const targetEl = document.getElementById(domId);
+              if (targetEl && document.activeElement !== targetEl) {
+                targetEl.focus({ preventScroll: false });
+              }
+            });
+          }
         }
       }
     }
@@ -736,7 +763,10 @@ export function ProjectRequestModal({
               variant="inline"
               triggerId="briefing-voice-btn"
               currentStep={step as BriefingStepNumber}
+              activeField={activeField}
+              preserveFocus
               active={isOpen}
+              runtimeConfig={voiceRuntimeConfig}
               getAuthToken={getVoiceAuthToken}
               onExecuteActions={handleVoiceActions}
             />
@@ -751,7 +781,16 @@ export function ProjectRequestModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <div
+          className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6"
+          onFocusCapture={(e) => {
+            const targetId = (e.target as HTMLElement | null)?.id || '';
+            const mapped = DOM_ID_TO_BRIEFING_FIELD[targetId];
+            if (mapped) {
+              setActiveField(mapped);
+            }
+          }}
+        >
           {authError && (
             <p className="text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-lg p-3">
               {authError}
