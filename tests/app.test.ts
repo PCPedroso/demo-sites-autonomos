@@ -128,6 +128,8 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
 
   it('possui todos os arquivos de imagem das profissões e og-image no diretório public', () => {
     expect(fs.existsSync(path.join(ROOT_DIR, 'public/og-image.jpg'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT_DIR, 'public/og-referral.jpg'))).toBe(true);
+    expect(fs.statSync(path.join(ROOT_DIR, 'public/og-referral.jpg')).size).toBeGreaterThan(10_000);
     for (const prof of PROFESSIONS) {
       const thumbPath = path.join(ROOT_DIR, `public/assets/prof/${prof}.jpg`);
       expect(fs.existsSync(thumbPath), `Faltando ${thumbPath}`).toBe(true);
@@ -283,12 +285,29 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
     expect(errors).toEqual([]);
   });
 
-  it('possui meta tags de compartilhamento para X/OpenGraph e seção "Meu site" adaptada ao tema ativo', () => {
+  it('possui meta tags de compartilhamento para X/OpenGraph antes de scripts inline e seção "Meu site" adaptada ao tema ativo', () => {
     const { doc } = bootDom({ savedProf: 'advogado' });
 
     expect(doc.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe('summary_large_image');
     expect(doc.querySelector('meta[name="twitter:image"]')?.getAttribute('content')).toContain('/og-image.jpg');
+    expect(doc.querySelector('meta[name="twitter:image:src"]')?.getAttribute('content')).toContain('/og-image.jpg');
     expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toContain('/og-image.jpg');
+    expect(doc.querySelector('meta[property="og:image:width"]')?.getAttribute('content')).toBe('1200');
+    expect(doc.querySelector('meta[property="og:image:height"]')?.getAttribute('content')).toBe('630');
+    expect(doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      doc.querySelector('meta[name="twitter:title"]')?.getAttribute('content'),
+    );
+
+    const headHtml = rawHtml.slice(0, rawHtml.indexOf('</head>'));
+    const inlineScriptIdx = headHtml.indexOf('<script>!');
+    expect(inlineScriptIdx).toBeGreaterThan(0);
+    expect(headHtml.indexOf('property="og:image"')).toBeGreaterThan(0);
+    expect(headHtml.indexOf('property="og:image"')).toBeLessThan(inlineScriptIdx);
+    expect(headHtml.indexOf('name="twitter:image"')).toBeLessThan(inlineScriptIdx);
+
+    const robotsTxt = fs.readFileSync(path.join(ROOT_DIR, 'public/robots.txt'), 'utf-8');
+    expect(robotsTxt).toContain('Allow: /');
+    expect(fs.statSync(path.join(ROOT_DIR, 'public/og-image.jpg')).size).toBeGreaterThan(10_000);
 
     const ownSection = doc.getElementById('quero-meu-site') as HTMLElement;
     expect(ownSection.textContent).toContain('Esta amostra é só o ponto de partida');

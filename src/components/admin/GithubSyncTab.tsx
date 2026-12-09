@@ -423,7 +423,7 @@ export function GithubSyncTab() {
         )}
 
         {status && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-1">
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] p-3.5 space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Repositório &amp; Branch Base
@@ -434,6 +434,47 @@ export function GithubSyncTab() {
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Branch alvo dos PRs: <code>{status.baseBranch}</code>
               </p>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Versão Ancorada Local (VERSION.json)
+              </p>
+              {status.localAnchor ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <code className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                      {status.localAnchor.shortHash}
+                    </code>
+                    {status.baseCommit ? (
+                      status.localAnchor.commitHash === status.baseCommit.sha ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 dark:bg-[#003824] dark:text-[#6FFBBE]">
+                          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                          Alinhado com {status.baseBranch}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-900 dark:bg-[#472A00] dark:text-[#FFDDB8]">
+                          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                          Remoto avançou
+                        </span>
+                      )
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 line-clamp-1">
+                    {status.localAnchor.commitMessage || `Branch ${status.localAnchor.branch}`}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {status.localAnchor.syncSource} ·{' '}
+                    {formatCommitDate(
+                      status.localAnchor.syncedAtIso || status.localAnchor.commitDateIso,
+                    )}
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Nenhuma âncora registrada em <code>VERSION.json</code>.
+                </p>
+              )}
             </div>
 
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] p-3.5 space-y-1">

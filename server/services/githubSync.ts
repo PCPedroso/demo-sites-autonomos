@@ -80,6 +80,17 @@ export interface OpenPullRequestSummary {
   authorLogin: string;
 }
 
+export interface LocalVersionAnchor {
+  repository: string;
+  branch: string;
+  commitHash: string;
+  shortHash: string;
+  commitDateIso: string;
+  commitMessage: string;
+  syncedAtIso: string;
+  syncSource: string;
+}
+
 export interface GithubDiffResult {
   repoFullName: string;
   baseBranch: string;
@@ -457,7 +468,54 @@ export async function fetchOpenSyncPullRequests(
   }));
 }
 
-export async function getGithubSyncStatusSummary(): Promise<{
+export async function readLocalVersionAnchor(
+  rootDir: string = PROJECT_ROOT,
+): Promise<LocalVersionAnchor | null> {
+  try {
+    const resolvedRoot = path.resolve(rootDir);
+    const versionPath = path.resolve(resolvedRoot, 'VERSION.json');
+    if (!versionPath.startsWith(resolvedRoot + path.sep)) {
+      return null;
+    }
+    const raw = await fs.promises.readFile(versionPath, 'utf-8');
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const commitHash =
+      typeof parsed.commitHash === 'string' ? sanitizeLine(parsed.commitHash, 64) : '';
+    if (!/^[a-f0-9]{7,40}$/i.test(commitHash)) {
+      return null;
+    }
+    const shortHash =
+      typeof parsed.shortHash === 'string' && parsed.shortHash.trim()
+        ? sanitizeLine(parsed.shortHash, 12)
+        : commitHash.slice(0, 7);
+    return {
+      repository:
+        typeof parsed.repository === 'string'
+          ? sanitizeLine(parsed.repository, 120)
+          : DEFAULT_GITHUB_REPO,
+      branch:
+        typeof parsed.branch === 'string'
+          ? sanitizeLine(parsed.branch, 80)
+          : DEFAULT_GITHUB_BASE_BRANCH,
+      commitHash,
+      shortHash,
+      commitDateIso:
+        typeof parsed.commitDateIso === 'string' ? sanitizeLine(parsed.commitDateIso, 40) : '',
+      commitMessage:
+        typeof parsed.commitMessage === 'string' ? sanitizeLine(parsed.commitMessage, 180) : '',
+      syncedAtIso:
+        typeof parsed.syncedAtIso === 'string' ? sanitizeLine(parsed.syncedAtIso, 40) : '',
+      syncSource:
+        typeof parsed.syncSource === 'string' ? sanitizeLine(parsed.syncSource, 40) : 'manual',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getGithubSyncStatusSummary(
+  rootDir: string = PROJECT_ROOT,
+): Promise<{
   environment: 'development' | 'production';
   availableInThisEnv: boolean;
   repoFullName: string;
@@ -466,10 +524,12 @@ export async function getGithubSyncStatusSummary(): Promise<{
   connectionOk: boolean;
   connectionError: string | null;
   baseCommit: RemoteCommitSummary | null;
+  localAnchor: LocalVersionAnchor | null;
   openPullRequests: OpenPullRequestSummary[];
   ignoredRules: string[];
 }> {
   const cfg = getGithubSyncConfig();
+  const localAnchor = await readLocalVersionAnchor(rootDir);
   const ignoredRules = [
     '.env e .env.* (exceto .env.example)',
     'node_modules/, dist/, build/, coverage/',
@@ -487,6 +547,7 @@ export async function getGithubSyncStatusSummary(): Promise<{
       connectionOk: false,
       connectionError: cfg.configError,
       baseCommit: null,
+      localAnchor,
       openPullRequests: [],
       ignoredRules,
     };
@@ -506,6 +567,7 @@ export async function getGithubSyncStatusSummary(): Promise<{
       connectionOk: true,
       connectionError: null,
       baseCommit: head.summary,
+      localAnchor,
       openPullRequests: openPrs,
       ignoredRules,
     };
@@ -521,6 +583,7 @@ export async function getGithubSyncStatusSummary(): Promise<{
       connectionOk: false,
       connectionError: msg,
       baseCommit: null,
+      localAnchor,
       openPullRequests: [],
       ignoredRules,
     };

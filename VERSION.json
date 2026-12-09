@@ -1,0 +1,10 @@
+{
+  "repository": "PCPedroso/demo-sites-autonomos",
+  "branch": "main",
+  "commitHash": "e1be8aba0e6f9214dc7d05720e5d938a23af490b",
+  "shortHash": "e1be8ab",
+  "commitDateIso": "2026-12-08T14:39:37Z",
+  "commitMessage": "Merge pull request #4 from PCPedroso/aistudio-sync/vitrine-2026-12-08-1439 — feat(vitrine,app): atualiza Vitrine e Sites de Clientes e Aplicação (20 arquivos)",
+  "syncedAtIso": "2026-12-08T14:41:07Z",
+  "syncSource": "github_pull"
+}

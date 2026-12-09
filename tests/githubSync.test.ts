@@ -13,6 +13,7 @@ import {
   isIgnoredSyncPath,
   isSafeSyncRelativePath,
   isValidBranchName,
+  readLocalVersionAnchor,
   scanWorkspaceFiles,
 } from '../server/services/githubSync.ts';
 import {
@@ -191,5 +192,19 @@ describe('GitHub & Sync — Segurança, Diff SHA-1 e Fluxo de PR', () => {
       'feat(admin,server): adiciona aba GitHub & Sync com preenchimento automático',
     );
     expect(fromChangelog.prDescription).toContain('Destaques registrados no CHANGELOG');
+  });
+
+  it('lê a âncora VERSION.json do workspace e mantém CHANGELOG sincronizado', async () => {
+    const anchor = await readLocalVersionAnchor(process.cwd());
+    expect(anchor).not.toBeNull();
+    expect(anchor?.repository).toBe('PCPedroso/demo-sites-autonomos');
+    expect(anchor?.branch).toBe('main');
+    expect(anchor?.commitHash).toMatch(/^[a-f0-9]{40}$/);
+    expect(anchor?.shortHash).toBe(anchor?.commitHash.slice(0, 7));
+
+    const changelog = await fs.promises.readFile(path.join(process.cwd(), 'CHANGELOG.md'), 'utf-8');
+    expect(changelog).toContain(anchor!.shortHash);
+    const pending = extractChangelogPendingSuggestion(changelog);
+    expect(pending.suggestedCommit).toBeNull();
   });
 });
