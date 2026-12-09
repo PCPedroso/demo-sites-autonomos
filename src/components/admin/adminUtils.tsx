@@ -33,6 +33,17 @@ export interface GithubOpenPrSummary {
   authorLogin: string;
 }
 
+export interface GithubLocalVersionAnchor {
+  repository: string;
+  branch: string;
+  commitHash: string;
+  shortHash: string;
+  commitDateIso: string;
+  commitMessage: string;
+  syncedAtIso: string;
+  syncSource: string;
+}
+
 export interface GithubSyncStatusResponse {
   ok: boolean;
   environment: 'development' | 'production';
@@ -43,6 +54,7 @@ export interface GithubSyncStatusResponse {
   connectionOk: boolean;
   connectionError: string | null;
   baseCommit: GithubRemoteCommitSummary | null;
+  localAnchor?: GithubLocalVersionAnchor | null;
   openPullRequests: GithubOpenPrSummary[];
   ignoredRules: string[];
 }

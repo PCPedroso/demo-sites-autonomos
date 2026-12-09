@@ -1,18 +1,56 @@
 # Registro de Alterações e Controle de Commits (CHANGELOG)
 
-Este arquivo funciona como o **controle oficial de entregas entre o ambiente AI Studio e o GitHub**. Como o workspace do AI Studio não mantém histórico `.git` local, cada envio (*push*) para o GitHub é fechado aqui como um marco datado — permitindo que qualquer desenvolvedor ou agente saiba exatamente o que já está no repositório remoto e o que está pendente para o próximo commit.
+Este arquivo funciona em conjunto com `VERSION.json` como o **controle oficial de versões e entregas entre o ambiente AI Studio e o GitHub**. Como o workspace do AI Studio não mantém histórico `.git` local, cada pull do repositório remoto atualiza a âncora em `VERSION.json`, e cada envio (*push*) aprovado na `main` fecha aqui um marco datado com seu hash de referência — evitando conflitos de versão.
+
+> **Versão ancorada atual (`VERSION.json`):** `e1be8ab` (`e1be8aba0e6f9214dc7d05720e5d938a23af490b`) · branch `main` · sincronizado em `2026-12-08T14:41:07Z` via `github_pull`.
 
 ---
 
 ## [Em andamento — Próximo commit]
 
-**Mensagem sugerida para commit:**
-`feat(admin,server): adiciona aba GitHub & Sync com comparador e abertura de PR`
+Nenhuma alteração pendente registrada até o momento.
+
+---
+
+## [2026-12-08] — Commit e1be8ab (PR #4): Comandos de Voz, Vitrine e Solicitação de Site
+
+*Mergeado na branch `main` em `2026-12-08T14:39:37Z` (`PCPedroso/demo-sites-autonomos`).*
+
+### Recursos e Melhorias Funcionais
+- **Comandos de Voz e Assistente na Aplicação (`server/routes/voice.ts`, `src/voice/voiceCommands.ts`, `src/components/voice/VoiceCommandButton.tsx`):** rota `/api/voice` no Express (`server.ts`), interpretador de comandos por voz em português, controles na vitrine (`src/App.tsx`), integração com preferências (`src/preferences/visitorPreferences.ts`) e testes dedicados (`tests/voiceCommands.test.ts`, `tests/voiceUi.test.tsx`).
+- **Vitrine e Modal de Solicitação (`index.html`, `src/components/ProjectRequestModal.tsx`, `public/assets/aistudio/`):** atualizações visuais/assets na vitrine e fluxo aprimorado no modal de criação de site, além de regressões atualizadas em `tests/app.test.ts` e `tests/referralsStage3.test.ts`.
+
+---
+
+## [2026-12-06] — Commit 6d0b2a6 (PR #3): Vitrine, Sites de Clientes, Módulo Pix e Manuais
+
+*Mergeado na branch `main` em `2026-12-06T20:00:20Z` (`PCPedroso/demo-sites-autonomos`).*
+
+### Recursos e Melhorias Funcionais
+- **Módulo Receba por Pix (`server/pix/*`, `server/routes/pix.ts`, `src/pix/*`, `src/components/pix/*`, `src/components/admin/PixPaymentsTab.tsx`):** geração e gestão de cobranças Pix com QR Code (`qrcode`), painel administrativo dedicado (`PixPaymentsTab`), documentação técnica e manual do usuário (`docs/MANUAL_TECNICO_PIX_BANCOS.md`, `docs/MANUAL_USUARIO_RECEBA_PIX.md`) e testes em `tests/pix.test.ts`.
+- **Manuais no Painel Admin e Roadmap Stitch (`src/components/admin/AdminManualsTab.tsx`, `docs/PROXIMA_ETAPA_STITCH.md`, `tests/manualsViewer.test.tsx`):** visualizador integrado de guias e manuais operacionais dentro do painel administrativo.
+- **Vitrine, Sites de Clientes e Backend Express (`index.html`, `src/App.tsx`, `src/components/PartnerPortalEmbed.tsx`, `src/components/VisitorSettingsModal.tsx`):** sincronização completa de ajustes na vitrine, portal de parceiros e rotas/serviços do backend.
+
+---
+
+## [2026-12-05] — Commit 8ca59a1 (PR #1): Aba GitHub & Sync e Comparador SHA-1
+
+*Mergeado na branch `main` em `2026-12-05` (`cba28f4` / `8ca59a1`).*
 
 ### Recursos e Fluxo de Trabalho
 - **Adicionado** serviço `server/services/githubSync.ts` e rotas `server/routes/githubSync.ts` (`GET /api/github-sync/status`, `GET /api/github-sync/diff`, `POST /api/github-sync/create-pr`) protegidos por `requireAdmin`, usando comparação por SHA-1 e GitHub Git Data API sem execução de shell `git` e com bloqueio em produção.
-- **Adicionado** componente `src/components/admin/GithubSyncTab.tsx` integrado ao `AdminDashboard.tsx` com comparador de arquivos locais × `main`, formulário de Pull Request e guia operacional detalhado para desenvolvedores (Push via PR, Pull via chat do AI Studio e regras de segurança).
+- **Adicionado** componente `src/components/admin/GithubSyncTab.tsx` integrado ao `AdminDashboard.tsx` com comparador de arquivos locais × `main`, preenchimento inteligente via `src/analytics/githubSyncSuggestion.ts`, formulário de Pull Request e guia operacional detalhado para desenvolvedores.
 - **Atualizado** `.env.example`, `docs/GUIA_DESENVOLVEDORES.md` e suíte de testes (`tests/githubSync.test.ts`).
+
+---
+
+## [2026-12-05] — Commit bf70f40: Programa de Indicação (Etapas 1–7) e Painel Admin Stitch
+
+*Consolidado na branch `main` em `2026-12-05`.*
+
+### Recursos e Melhorias Funcionais
+- **Programa de Indicação Completo:** captura silenciosa de `?ref=CODIGO`, vínculo no login Google, cálculo bilateral de recompensas (1 mês grátis até 6 meses + 10% recorrente após completar os 6 meses para clientes ativos; 5% sobre base R$ 600 para afiliados), compartilhamento via WhatsApp e Telegram, widget embarcado nos sites gerados (`src/projects/clientReferralWidget.ts`), portal `PartnerPortalEmbed.tsx` e aba `ReferralsTab.tsx` no Admin.
+- **Painel Administrativo Stitch & Homologação:** tela de `Atendimentos` (`MessagesTab.tsx`), cabeçalho e layout responsivo (`tests/adminHeaderAndLayout.test.tsx`), ajuste no menu de fundo da capa e fluxo completo de staging/homologação.
 
 ---
 

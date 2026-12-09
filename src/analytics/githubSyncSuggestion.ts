@@ -96,6 +96,7 @@ const SCOPE_RULES: ScopeRule[] = [
     isMeta: true,
     match: (p) =>
       p === '.env.example' ||
+      p === 'VERSION.json' ||
       p === 'package.json' ||
       p === 'tsconfig.json' ||
       p === 'vite.config.ts' ||
@@ -132,7 +133,8 @@ export function extractChangelogPendingSuggestion(changelogText: string): {
   if (sepIdx !== -1) endIdx = Math.min(endIdx, sepIdx);
   if (nextSectionIdx !== -1) endIdx = Math.min(endIdx, nextSectionIdx);
 
-  const block = afterStart.slice(0, endIdx);
+  const rawBlock = afterStart.slice(0, endIdx);
+  const block = rawBlock.replace(/<!--[\s\S]*?-->/g, '');
 
   let suggestedCommit: string | null = null;
   const commitMatch = block.match(/\*\*Mensagem sugerida para commit:\*\*\s*\n+`([^`\n]+)`/i);
