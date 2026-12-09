@@ -1563,7 +1563,7 @@ ${faqLines}
 - **Foto profissional:** ${PHOTO_STATUS_LABELS[b.photoStatus]}${b.photoUrl ? ` (${b.photoUrl})` : ''}
 - **Pacote de referência:** ${pkgLabel}
 - **Recursos extras:** ${extras}
-- **Crédito discreto no rodapé:** ${b.acceptFooterCredit ? 'Incluir linha discreta "Desenvolvido por Paulo Cesar Pedroso" apontando para https://seusiteprofissional.ai.studio/' : 'Omitir crédito conforme solicitado'}
+- **Crédito discreto no rodapé:** ${b.acceptFooterCredit ? 'Incluir linha discreta "Desenvolvido por NexusLabs" apontando para https://seusiteprofissional.ai.studio/' : 'Omitir crédito conforme solicitado'}
 - **Observações adicionais do cliente:** ${b.additionalNotes || 'Nenhuma'}
 
 ## 6. Diretrizes Obrigatórias de Limpeza e Entrega

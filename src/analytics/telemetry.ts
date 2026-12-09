@@ -22,6 +22,7 @@ export interface DirectContactOpenOptions {
   profession?: string;
   packageInterest?: PackageInterest;
   topic?: string;
+  prefillMessage?: string;
   mode?: 'compose' | 'track';
   requireAuth?: boolean;
 }

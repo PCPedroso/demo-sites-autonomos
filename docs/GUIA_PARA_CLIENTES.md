@@ -131,8 +131,7 @@ Você pode enviar essas informações diretamente pelo **briefing interativo na 
 
 ## 7. Contato para Orçamento e Envio de Briefing
 
-**Paulo Cesar Pedroso** — Marau/RS  
+**NexusLabs** — Marau/RS  
 - **Briefing guiado na Aplicação Mestre (com conta Google):** [Montar briefing do meu site](https://seusiteprofissional.ai.studio/#solicitar-site) (rascunho na nuvem, linha do tempo da entrega e aprovação de textos)  
 - **Configurar recebimento por Pix (conta Google):** [Assistente Receba por Pix](https://seusiteprofissional.ai.studio/#receber-pix)  
-- **Atendimento direto pela Aplicação Mestre:** [Enviar mensagem ou solicitar orçamento no site](https://seusiteprofissional.ai.studio/#quero-meu-site) (gera protocolo e acompanhamento em tempo real na própria página)  
-- **E-mail:** [pclpedroso@gmail.com](mailto:pclpedroso@gmail.com)
+- **Atendimento direto pela Aplicação Mestre:** [Enviar mensagem ou solicitar orçamento no site](https://seusiteprofissional.ai.studio/#quero-meu-site) (gera protocolo e acompanhamento em tempo real na própria página)

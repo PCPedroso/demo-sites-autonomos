@@ -181,7 +181,7 @@ export function buildReferralPreviewMeta(options: {
   const firstName = sanitizePlainPreviewText(options.referrerFirstName || '', 32);
   const benefit =
     sanitizePlainPreviewText(options.benefitText || '', 140) || DEFAULT_BENEFIT_TEXT;
-  const siteName = 'Sites para Profissionais Autônomos — Paulo Cesar Pedroso';
+  const siteName = 'Sites para Profissionais Autônomos — NexusLabs';
 
   const shareUrl = cleanCode
     ? `${CANONICAL_SITE_ORIGIN}/?${paramKey}=${encodeURIComponent(cleanCode)}`
@@ -194,21 +194,21 @@ export function buildReferralPreviewMeta(options: {
   if (cleanCode && firstName) {
     title = `Indicação de ${firstName} — Sites para Profissionais Autônomos`;
     description = clampSentence(
-      `${firstName} indicou você! ${benefit}. Veja modelos iniciais no celular com Paulo Cesar Pedroso.`,
+      `${firstName} indicou você! ${benefit}. Veja modelos iniciais no celular com NexusLabs.`,
       160,
     );
     imageAlt = `Convite de indicação de ${firstName} (${cleanCode}) para criar seu site profissional leve com condição especial.`;
   } else if (cleanCode) {
     title = `Convite de Indicação (${cleanCode}) — Sites para Profissionais Autônomos`;
     description = clampSentence(
-      `Você recebeu uma indicação (${cleanCode}): ${benefit}. Veja modelos no celular com Paulo Cesar Pedroso.`,
+      `Você recebeu uma indicação (${cleanCode}): ${benefit}. Veja modelos no celular com NexusLabs.`,
       160,
     );
     imageAlt = `Convite de indicação (${cleanCode}) com condição especial para criar seu site profissional leve.`;
   } else {
     title = 'Convite de Indicação — Sites para Profissionais Autônomos';
     description = clampSentence(
-      `Acesse por um link de indicação e garanta ${benefit.toLowerCase()}. Veja modelos no celular com Paulo Cesar Pedroso.`,
+      `Acesse por um link de indicação e garanta ${benefit.toLowerCase()}. Veja modelos no celular com NexusLabs.`,
       160,
     );
     imageAlt =

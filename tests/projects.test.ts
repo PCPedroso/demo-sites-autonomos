@@ -109,6 +109,7 @@ describe('Briefing de Projetos, Simulação de Engenheiro e Geradores', () => {
     expect(prompt).toContain('#welcome-gate');
     expect(prompt).toContain('#quero-meu-site');
     expect(prompt).toContain('src/projects/');
+    expect(prompt).toContain('Desenvolvido por NexusLabs');
   });
 
   it('gera prévia HTML isolada do cliente sem elementos exclusivos da Aplicação Mestre e com escape XSS', () => {
@@ -126,7 +127,7 @@ describe('Briefing de Projetos, Simulação de Engenheiro e Geradores', () => {
     expect(html).toContain('--ac: #0369A1;');
     expect(html).toContain('opacity: 0.35;');
     expect(html).toContain('https://wa.me/5541991234567?text=');
-    expect(html).toContain('Desenvolvido por <a href="https://seusiteprofissional.ai.studio/"');
+    expect(html).toContain('Desenvolvido por <a href="https://seusiteprofissional.ai.studio/" target="_blank" rel="noopener noreferrer">NexusLabs</a>');
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
 

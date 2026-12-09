@@ -124,6 +124,9 @@ export function DirectContactWidget({
     if (initialOptions.topic) {
       setTopic(initialOptions.topic);
     }
+    if (typeof initialOptions.prefillMessage === 'string' && initialOptions.prefillMessage.trim()) {
+      setMessage(initialOptions.prefillMessage.trim());
+    }
     if (initialOptions.packageInterest) {
       setPackageInterest(initialOptions.packageInterest);
     }

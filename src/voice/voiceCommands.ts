@@ -30,6 +30,7 @@ export type VoiceSectionId =
   | 'inicio'
   | 'sobre'
   | 'servicos'
+  | 'agendamento'
   | 'como-funciona'
   | 'depoimentos'
   | 'duvidas'
@@ -43,6 +44,7 @@ export const VOICE_SECTION_IDS: readonly VoiceSectionId[] = [
   'inicio',
   'sobre',
   'servicos',
+  'agendamento',
   'como-funciona',
   'depoimentos',
   'duvidas',
@@ -57,6 +59,7 @@ export const VOICE_SECTION_LABELS: Record<VoiceSectionId, string> = {
   inicio: 'Início',
   sobre: 'Sobre',
   servicos: 'Serviços',
+  agendamento: 'Agendamento',
   'como-funciona': 'Como funciona',
   depoimentos: 'Depoimentos',
   duvidas: 'Dúvidas',
@@ -1063,7 +1066,7 @@ function extractPageSearchQuery(norm: string): string {
 function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
   // 0. Developer / page creator card (before generic "sobre"/"contato"/"desenvolvimento")
   if (
-    /\b(desenvolvedor|programador|criador|autor|paulo cesar|pedroso|marau|quem fez|quem criou|quem desenvolveu|responsavel pela pagina|dono da pagina|dono do site)\b/.test(
+    /\b(desenvolvedor|programador|criador|autor|nexuslabs|nexus labs|nexus|paulo cesar|pedroso|marau|quem fez|quem criou|quem desenvolveu|responsavel pela pagina|dono da pagina|dono do site)\b/.test(
       norm,
     ) &&
     !/\b(briefing|solicitar|montar|pedir)\b/.test(norm)
@@ -1145,7 +1148,7 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
   }
 
   if (
-    /\b(atendimento direto|falar direto|abrir chat|mandar mensagem|conversar|protocolo|agendar)\b/.test(
+    /\b(atendimento direto|falar direto|abrir chat|mandar mensagem|conversar|protocolo|agendar conversa)\b/.test(
       norm,
     )
   ) {
@@ -1198,6 +1201,10 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
     );
 
   const sectionRules: Array<{ id: VoiceSectionId; re: RegExp }> = [
+    {
+      id: 'agendamento',
+      re: /\b(agendamento|simular agenda|agenda online|marcar horario|horarios disponiveis|agendar consulta|agendar avaliacao|agendar aula|agendar visita|agendar reuniao|ir para agenda|abrir agenda|agendar)\b/,
+    },
     { id: 'servicos', re: /\b(servicos|areas de atuacao|especialidades)\b/ },
     { id: 'como-funciona', re: /\b(como funciona|passo a passo|etapas)\b/ },
     { id: 'depoimentos', re: /\b(depoimentos|relatos|avaliacoes)\b/ },

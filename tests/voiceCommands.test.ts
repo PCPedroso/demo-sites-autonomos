@@ -106,6 +106,12 @@ describe('Comandos de voz — Parser determinístico PT-BR', () => {
     expect(
       parseVoiceCommandLocally('encontre onde fala sobre certificado HTTPS', 'showcase').actions,
     ).toEqual([{ type: 'find_on_page', query: 'certificado https' }]);
+    expect(parseVoiceCommandLocally('Ir para agendamento', 'showcase').actions).toEqual([
+      { type: 'navigate_section', sectionId: 'agendamento' },
+    ]);
+    expect(parseVoiceCommandLocally('Simular agenda', 'showcase').actions).toEqual([
+      { type: 'navigate_section', sectionId: 'agendamento' },
+    ]);
   });
 
   it('interpreta menus, ações e preenchimento de campos no briefing', () => {

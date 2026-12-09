@@ -331,12 +331,14 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
     const { doc, win, errors } = bootDom({ savedProf: 'nutricionista' });
 
     const navLinks = Array.from(doc.querySelectorAll('.site-nav a'));
-    expect(navLinks.length).toBe(7);
+    expect(navLinks.length).toBe(8);
     expect(navLinks[0].getAttribute('href')).toBe('#inicio');
     expect(navLinks[0].classList.contains('nav-home')).toBe(true);
     expect(navLinks[0].querySelector('span')).toBeNull();
     expect(navLinks[0].querySelector('use')?.getAttribute('href')).toBe('#ico-home');
     expect(navLinks[1].getAttribute('href')).toBe('#sobre');
+    expect(navLinks[2].getAttribute('href')).toBe('#servicos');
+    expect(navLinks[3].getAttribute('href')).toBe('#agendamento');
 
     const hdr = doc.querySelector('.site-header') as HTMLElement;
     const inn = doc.querySelector('.site-header-inner') as HTMLElement;
@@ -469,8 +471,14 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
       'completo',
     ]);
 
-    // Abre o modal de demonstração e clica em "Quero um igual — falar direto!" -> fecha #dmb imediatamente
-    (doc.getElementById('hero-cta') as HTMLButtonElement).click();
+    // Hero CTA agora rola para #agendamento com o rótulo da profissão
+    const heroCta = doc.getElementById('hero-cta') as HTMLAnchorElement;
+    expect(heroCta.tagName).toBe('A');
+    expect(heroCta.getAttribute('href')).toBe('#agendamento');
+    expect(doc.getElementById('hero-cta-label')?.textContent).toBe('Agendar reunião');
+
+    // Botão ilustrativo abre o modal de demonstração e clica em "Quero um igual — falar direto!" -> fecha #dmb imediatamente
+    (doc.getElementById('contact-demo-msg-btn') as HTMLButtonElement).click();
     const modal = doc.getElementById('dmb') as HTMLElement;
     expect(modal.classList.contains('is-open')).toBe(true);
     const directModalBtn = doc.getElementById('modal-real-direct') as HTMLButtonElement;
@@ -791,6 +799,202 @@ describe('Sites para Profissionais Autônomos — Fluxo e Regressão', () => {
 
     expect(errors).toEqual([]);
   });
+
+  it('renderiza módulo simulado #agendamento com regras das 8 profissões, determinismo, acessibilidade e sem requisições externas', () => {
+    // Mock simples de IntersectionObserver para validar ocultação de #sticky-cta sobre #agendamento
+    const observedCallbacks = new Map<string, IntersectionObserverCallback>();
+    const OrigIO = globalThis.IntersectionObserver;
+    class MockIO {
+      cb: IntersectionObserverCallback;
+      constructor(cb: IntersectionObserverCallback) {
+        this.cb = cb;
+      }
+      observe(el: Element) {
+        if (el.id) observedCallbacks.set(el.id, this.cb);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+
+    const { doc, win, errors } = bootDom({ savedProf: 'advogado' });
+    // 1. Nenhuma biblioteca externa, script externo ou iframe renderizado no DOM
+    expect(doc.querySelectorAll('script[src^="http"]').length).toBe(0);
+    expect(doc.querySelectorAll('iframe').length).toBe(0);
+    expect(rawHtml).toContain('Agendamento online');
+    expect(doc.querySelector('.benefits-list')?.textContent).toContain('Agendamento online');
+    expect(doc.getElementById('agendamento')).not.toBeNull();
+    expect(doc.getElementById('ag-step-2')?.textContent).toContain('Horário de Brasília');
+
+    // Instala mock de IO e re-dispara para checar se sticky-cta existiria sem erro; validação direta com boot customizado:
+    (win as unknown as { IntersectionObserver: typeof IntersectionObserver }).IntersectionObserver =
+      MockIO as unknown as typeof IntersectionObserver;
+
+    // Checa especificidades éticas por profissão
+    const expectedLabels: Record<(typeof PROFESSIONS)[number], string> = {
+      advogado: 'Agendar consulta',
+      engenheiro: 'Agendar visita técnica',
+      fisioterapeuta: 'Agendar avaliação',
+      personal: 'Agendar aula experimental',
+      nutricionista: 'Agendar consulta',
+      psicologo: 'Agendar primeira sessão',
+      arquiteto: 'Agendar visita técnica',
+      contador: 'Agendar reunião',
+    };
+
+    const getVisibleSlots = () =>
+      Array.from(doc.querySelectorAll('#ag-slots .ag-slot-btn')).map((b) => ({
+        t: b.textContent,
+        disabled: (b as HTMLButtonElement).disabled,
+      }));
+
+    for (const prof of PROFESSIONS) {
+      const item = doc.querySelector(`#brand-prof-menu .pmi[data-prof="${prof}"]`) as HTMLButtonElement;
+      item.click();
+      expect(doc.getElementById('hero-cta-label')?.textContent).toBe(expectedLabels[prof]);
+      expect(doc.getElementById('mock-btn')?.textContent).toBe(expectedLabels[prof]);
+      expect(doc.getElementById('ag-step-1')?.hidden).toBe(false);
+
+      const fieldsHtml = doc.getElementById('ag-fields')?.innerHTML || '';
+      const noticeTxt = doc.getElementById('ag-form-notice')?.textContent || '';
+      if (prof === 'advogado') {
+        expect(noticeTxt).toContain('Não envie informações do seu caso');
+        expect(fieldsHtml).toContain('ag-in-area');
+      } else if (prof === 'psicologo') {
+        expect(fieldsHtml).not.toContain('motivo');
+      } else if (prof === 'fisioterapeuta') {
+        expect(doc.getElementById('ag-in-foco')?.tagName).toBe('SELECT');
+        expect((doc.getElementById('ag-in-foco') as HTMLSelectElement).required).toBe(false);
+      } else if (prof === 'personal') {
+        expect(doc.getElementById('ag-in-recorrencia')?.tagName).toBe('SELECT');
+        expect(doc.getElementById('ag-policy-box')?.textContent).toContain('12 horas');
+      } else if (prof === 'engenheiro' || prof === 'arquiteto') {
+        expect(fieldsHtml).toContain('ag-in-regiao');
+        expect(fieldsHtml).toContain('ag-in-tipoProjeto');
+      } else if (prof === 'contador') {
+        expect(doc.getElementById('ag-in-perfil')?.tagName).toBe('SELECT');
+        expect(noticeTxt).toContain('Imposto de Renda');
+      }
+    }
+
+    // Determinismo para advogado: mesmos horários em duas inicializações distintas
+    (doc.querySelector('#brand-prof-menu .pmi[data-prof="advogado"]') as HTMLButtonElement).click();
+    const advSlots1 = getVisibleSlots();
+    const { doc: doc2 } = bootDom({ savedProf: 'advogado' });
+    const advSlots2 = Array.from(doc2.querySelectorAll('#ag-slots .ag-slot-btn')).map((b) => ({
+      t: b.textContent,
+      disabled: (b as HTMLButtonElement).disabled,
+    }));
+    expect(advSlots1.length).toBeGreaterThan(0);
+    expect(advSlots1).toEqual(advSlots2);
+
+    // Fluxo completo por teclado e clique em Advogado (Step 1 -> 2 -> 3 -> Step 4)
+    const svcGroup = doc.getElementById('ag-svc-group') as HTMLElement;
+    const firstSvcBtn = svcGroup.querySelector('[role="radio"]') as HTMLButtonElement;
+    firstSvcBtn.focus();
+    svcGroup.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(doc.activeElement?.textContent).toContain('Análise documental prévia');
+    expect(doc.getElementById('ag-live')?.textContent).toContain('Análise documental prévia');
+
+    // Avança para o passo 2 e valida foco no heading #ag-h-2 e reuso de nós no grid
+    (doc.getElementById('ag-next-1') as HTMLButtonElement).click();
+    expect(doc.getElementById('ag-step-2')?.hidden).toBe(false);
+    expect(doc.activeElement?.id).toBe('ag-h-2');
+
+    const dayButtons = Array.from(doc.querySelectorAll('#ag-days .ag-day-btn')) as HTMLButtonElement[];
+    expect(dayButtons).toHaveLength(14);
+    expect(dayButtons.some((b) => b.disabled)).toBe(true); // sábados/domingos desabilitados
+    const firstDayNode = dayButtons[0];
+    const nextEnabledDay = dayButtons.find((b, idx) => idx > 0 && !b.disabled);
+    if (nextEnabledDay) nextEnabledDay.click();
+    expect(doc.querySelector('#ag-days .ag-day-btn')).toBe(firstDayNode); // DOM reutilizado
+
+    // Avança para o passo 3
+    (doc.getElementById('ag-next-2') as HTMLButtonElement).click();
+    expect(doc.getElementById('ag-step-3')?.hidden).toBe(false);
+    expect(doc.activeElement?.id).toBe('ag-h-3');
+
+    // Tenta enviar sem preencher -> erro claro; preenche e confirma
+    (doc.getElementById('ag-confirm-btn') as HTMLButtonElement).click();
+    expect(doc.getElementById('ag-err-3')?.textContent).toContain('Preencha o campo obrigatório');
+
+    (doc.getElementById('ag-in-nome') as HTMLInputElement).value = 'João da Silva';
+    (doc.getElementById('ag-in-telefone') as HTMLInputElement).value = '(54) 99999-0000';
+    (doc.getElementById('ag-in-email') as HTMLInputElement).value = 'joao@exemplo.com';
+    (doc.getElementById('ag-in-area') as HTMLSelectElement).value = 'Direito Civil e Contratos';
+    (doc.getElementById('ag-lgpd') as HTMLInputElement).checked = true;
+
+    (doc.getElementById('ag-confirm-btn') as HTMLButtonElement).click();
+    expect(doc.getElementById('ag-step-4')?.hidden).toBe(false);
+    expect(doc.activeElement?.id).toBe('ag-h-4');
+    expect(doc.getElementById('ag-step-4')?.textContent).toContain('Isto é uma demonstração');
+    expect(doc.getElementById('ag-summary')?.textContent).toContain('Análise documental prévia');
+
+    const wantSiteBtn = doc.getElementById('ag-want-site') as HTMLButtonElement;
+    expect(wantSiteBtn.classList.contains('js-open-direct-contact')).toBe(true);
+    expect(wantSiteBtn.getAttribute('data-prof')).toBe('advogado');
+    expect(wantSiteBtn.getAttribute('data-message')).toContain('Análise documental prévia');
+
+    // Agendar novamente retorna ao passo 1 com foco em #ag-h-1
+    (doc.getElementById('ag-restart') as HTMLButtonElement).click();
+    expect(doc.getElementById('ag-step-1')?.hidden).toBe(false);
+    expect(doc.activeElement?.id).toBe('ag-h-1');
+
+    // Restaura global IO
+    globalThis.IntersectionObserver = OrigIO;
+    expect(errors).toEqual([]);
+  });
+
+  it('oculta a barra fixa #sticky-cta quando #agendamento entra em tela via IntersectionObserver', () => {
+    const callbacks = new Map<string, IntersectionObserverCallback>();
+    const dom = new JSDOM(rawHtml, {
+      url: 'https://seusiteprofissional.ai.studio/',
+      runScripts: 'dangerously',
+      pretendToBeVisual: true,
+      beforeParse(win) {
+        win.localStorage.setItem('demo_prof_chosen', 'advogado');
+        win.scrollTo = () => {};
+        win.matchMedia = (() => ({
+          matches: true,
+          media: '',
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        })) as unknown as typeof win.matchMedia;
+        win.IntersectionObserver = class {
+          cb: IntersectionObserverCallback;
+          constructor(cb: IntersectionObserverCallback) {
+            this.cb = cb;
+          }
+          observe(el: Element) {
+            if (el.id) callbacks.set(el.id, this.cb);
+          }
+          unobserve() {}
+          disconnect() {}
+        } as unknown as typeof win.IntersectionObserver;
+      },
+    });
+
+    const sticky = dom.window.document.getElementById('sticky-cta') as HTMLElement;
+    const agSec = dom.window.document.getElementById('agendamento') as HTMLElement;
+    const agCb = callbacks.get('agendamento');
+    expect(agCb).toBeDefined();
+
+    agCb!(
+      [{ isIntersecting: true, target: agSec } as unknown as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    expect(sticky.classList.contains('is-hidden-ag')).toBe(true);
+
+    agCb!(
+      [{ isIntersecting: false, target: agSec } as unknown as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    expect(sticky.classList.contains('is-hidden-ag')).toBe(false);
+  });
 });
+
 
 

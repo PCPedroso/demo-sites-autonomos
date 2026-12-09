@@ -482,7 +482,7 @@ export function buildClientPreviewHtml(
       <span>${brandName}${council ? ` · ${council}` : ''} · ${cityState}</span>
       ${
         b.acceptFooterCredit
-          ? `<span class="credit">Desenvolvido por <a href="https://seusiteprofissional.ai.studio/" target="_blank" rel="noopener noreferrer">Paulo Cesar Pedroso</a></span>`
+          ? `<span class="credit">Desenvolvido por <a href="https://seusiteprofissional.ai.studio/" target="_blank" rel="noopener noreferrer">NexusLabs</a></span>`
           : ''
       }
     </div>

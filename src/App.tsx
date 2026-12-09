@@ -422,10 +422,14 @@ export default function App() {
         event.preventDefault();
         const pkg = directTrigger.getAttribute('data-pkg') as PackageInterest | null;
         const topic = directTrigger.getAttribute('data-topic') || undefined;
+        const prefillMessage = directTrigger.getAttribute('data-message') || undefined;
+        const prof = directTrigger.getAttribute('data-prof') || undefined;
         openDirectContact({
           mode: 'compose',
+          profession: prof,
           packageInterest: pkg || undefined,
           topic,
+          prefillMessage,
         });
       }
     };
