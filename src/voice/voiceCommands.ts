@@ -18,6 +18,11 @@ import {
   type ProjectProfessionKey,
   type ServiceModality,
 } from '../projects/projectBriefing.ts';
+import {
+  applyVoiceTextReplacements,
+  matchVoiceCustomRules,
+  type VoiceRuntimeConfig,
+} from './voiceRuntimeConfig.ts';
 
 export type VoiceContext = 'showcase' | 'briefing';
 
@@ -26,18 +31,26 @@ export type VoiceSectionId =
   | 'sobre'
   | 'servicos'
   | 'como-funciona'
+  | 'depoimentos'
   | 'duvidas'
   | 'contato'
-  | 'quero-meu-site';
+  | 'quero-meu-site'
+  | 'own-referral-card'
+  | 'own-commercial-params'
+  | 'own-developer-card';
 
 export const VOICE_SECTION_IDS: readonly VoiceSectionId[] = [
   'inicio',
   'sobre',
   'servicos',
   'como-funciona',
+  'depoimentos',
   'duvidas',
   'contato',
   'quero-meu-site',
+  'own-referral-card',
+  'own-commercial-params',
+  'own-developer-card',
 ] as const;
 
 export const VOICE_SECTION_LABELS: Record<VoiceSectionId, string> = {
@@ -45,9 +58,13 @@ export const VOICE_SECTION_LABELS: Record<VoiceSectionId, string> = {
   sobre: 'Sobre',
   servicos: 'Serviços',
   'como-funciona': 'Como funciona',
+  depoimentos: 'Depoimentos',
   duvidas: 'Dúvidas',
   contato: 'Contato',
   'quero-meu-site': 'Quero um site',
+  'own-referral-card': 'Programa de Indicação',
+  'own-commercial-params': 'Prazos e manutenção',
+  'own-developer-card': 'Desenvolvedor da página',
 };
 
 export type VoiceModalTarget =
@@ -102,8 +119,98 @@ export interface VoiceBriefingFieldPatch {
   additionalNotes?: string;
 }
 
+export type VoiceBriefingFieldKey = keyof VoiceBriefingFieldPatch;
+
+export const BRIEFING_FIELD_LABELS: Record<VoiceBriefingFieldKey, string> = {
+  professionKey: 'Área de atuação',
+  customProfessionLabel: 'Profissão / especialidade',
+  serviceModality: 'Modalidade de atendimento',
+  cityState: 'Cidade e Estado de atuação',
+  displayName: 'Nome completo ou nome do escritório',
+  councilCode: 'Registro no conselho profissional',
+  shortBrand: 'Nome curto para barra superior',
+  specialtyHeadline: 'Especialidade principal',
+  heroTitle: 'Título principal da capa',
+  heroSubtitle: 'Subtítulo de apoio da capa',
+  aboutBio: 'Sobre você / trajetória profissional',
+  whatsappNumber: 'WhatsApp oficial',
+  phoneNumber: 'Telefone fixo',
+  contactEmail: 'E-mail de contato',
+  fullAddress: 'Endereço completo',
+  serviceHours: 'Horários de atendimento',
+  domainPreference: 'Escolha do domínio',
+  desiredDomain: 'Domínio pretendido',
+  initialColorMode: 'Modo de cor inicial',
+  heroFxMode: 'Efeito visual da capa',
+  fontStyle: 'Estilo das letras',
+  packageInterest: 'Pacote pretendido',
+  additionalNotes: 'Observações adicionais',
+};
+
+export const VALID_BRIEFING_FIELD_KEYS: readonly VoiceBriefingFieldKey[] = Object.keys(
+  BRIEFING_FIELD_LABELS,
+) as VoiceBriefingFieldKey[];
+
+export const DOM_ID_TO_BRIEFING_FIELD: Record<string, VoiceBriefingFieldKey> = {
+  'cli-prof': 'professionKey',
+  'cli-modality': 'serviceModality',
+  'cli-custom-prof': 'customProfessionLabel',
+  'cli-city': 'cityState',
+  'cli-display-name': 'displayName',
+  'cli-council': 'councilCode',
+  'cli-short-brand': 'shortBrand',
+  'cli-specialty': 'specialtyHeadline',
+  'cli-hero-title': 'heroTitle',
+  'cli-hero-sub': 'heroSubtitle',
+  'cli-about-bio': 'aboutBio',
+  'cli-wa': 'whatsappNumber',
+  'cli-phone': 'phoneNumber',
+  'cli-email': 'contactEmail',
+  'cli-address': 'fullAddress',
+  'cli-hours': 'serviceHours',
+  'cli-domain-pref': 'domainPreference',
+  'cli-desired-domain': 'desiredDomain',
+  'cli-color-mode': 'initialColorMode',
+  'cli-fx': 'heroFxMode',
+  'cli-font-style': 'fontStyle',
+  'cli-pkg': 'packageInterest',
+  'cli-notes': 'additionalNotes',
+};
+
+export const BRIEFING_FIELD_TO_DOM_ID: Partial<Record<VoiceBriefingFieldKey, string>> = {
+  professionKey: 'cli-prof',
+  serviceModality: 'cli-modality',
+  customProfessionLabel: 'cli-custom-prof',
+  cityState: 'cli-city',
+  displayName: 'cli-display-name',
+  councilCode: 'cli-council',
+  shortBrand: 'cli-short-brand',
+  specialtyHeadline: 'cli-specialty',
+  heroTitle: 'cli-hero-title',
+  heroSubtitle: 'cli-hero-sub',
+  aboutBio: 'cli-about-bio',
+  whatsappNumber: 'cli-wa',
+  phoneNumber: 'cli-phone',
+  contactEmail: 'cli-email',
+  fullAddress: 'cli-address',
+  serviceHours: 'cli-hours',
+  domainPreference: 'cli-domain-pref',
+  desiredDomain: 'cli-desired-domain',
+  initialColorMode: 'cli-color-mode',
+  heroFxMode: 'cli-fx',
+  fontStyle: 'cli-font-style',
+  packageInterest: 'cli-pkg',
+  additionalNotes: 'cli-notes',
+};
+
+export interface VoiceParseOptions {
+  activeField?: VoiceBriefingFieldKey | null;
+  runtimeConfig?: VoiceRuntimeConfig | null;
+}
+
 export type VoiceAction =
   | { type: 'navigate_section'; sectionId: VoiceSectionId }
+  | { type: 'find_on_page'; query: string }
   | { type: 'switch_profession'; profession: ProfessionKey }
   | { type: 'open_modal'; modal: VoiceModalTarget }
   | { type: 'set_color_mode'; mode: 'dark' | 'light' }
@@ -122,6 +229,10 @@ export interface VoiceParseResult {
   matched: boolean;
   actions: VoiceAction[];
   feedback: string;
+  source?: 'custom_rule' | 'local';
+  rewrittenText?: string;
+  appliedReplacementIds?: string[];
+  matchedRuleId?: string;
 }
 
 const VALID_PACKAGE_INTERESTS: readonly PackageInterest[] = [
@@ -141,9 +252,49 @@ export function normalizeVoiceText(raw: string): string {
     .trim();
 }
 
-function cleanSpokenValue(raw: string, maxLen: number): string {
-  const collapsed = raw.trim().replace(/^[:,\-.\s]+|[,.\s]+$/g, '');
-  return sanitizeText(collapsed, maxLen);
+function cleanSpokenValue(
+  raw: string,
+  maxLen: number,
+  options: { keepTrailingSentencePunctuation?: boolean } = {},
+): string {
+  let text = raw.trim().replace(/^[:,\-.\s]+/, '');
+  // Strip wrapping quotes if user or STT enclosed the new value in quotes
+  for (let i = 0; i < 2; i += 1) {
+    text = text.replace(/^["'“”«»`]+|["'“”«»`]+$/g, '').trim();
+  }
+  text = options.keepTrailingSentencePunctuation
+    ? text.replace(/^[:,\-.\s]+/, '').trim()
+    : text.replace(/^[:,\-.\s]+|[,.\s]+$/g, '').trim();
+  // Re-strip quotes in case there was trailing punctuation after closing quote
+  text = text.replace(/^["'“”«»`]+|["'“”«»`]+$/g, '').trim();
+  return sanitizeText(text, maxLen);
+}
+
+function foldWithSourceIndex(rawInput: string): {
+  raw: string;
+  folded: string;
+  toRawIdx: number[];
+} {
+  const raw = rawInput.normalize('NFC');
+  let folded = '';
+  const toRawIdx: number[] = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    const base = ch
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+    for (let j = 0; j < base.length; j += 1) {
+      const c = base[j];
+      const safe = /[a-z0-9@._+\-:/]/.test(c) ? c : ' ';
+      folded += safe;
+      toRawIdx.push(i);
+    }
+  }
+
+  return { raw, folded, toRawIdx };
 }
 
 function matchProfessionAlias(norm: string): ProfessionKey | null {
@@ -158,10 +309,352 @@ function matchProfessionAlias(norm: string): ProfessionKey | null {
   return null;
 }
 
+const BRIEFING_FIELD_ALIAS_ITEMS: ReadonlyArray<{
+  field: VoiceBriefingFieldKey;
+  alias: string;
+  requiresContextVerb?: boolean;
+}> = [
+  { field: 'specialtyHeadline', alias: 'especialidade principal subtitulo curto' },
+  { field: 'displayName', alias: 'nome completo ou nome do escritorio' },
+  { field: 'customProfessionLabel', alias: 'qual e a sua profissao especialidade' },
+  { field: 'heroSubtitle', alias: 'subtitulo de apoio da capa' },
+  { field: 'shortBrand', alias: 'nome curto para barra superior' },
+  { field: 'shortBrand', alias: 'nome curto da barra superior' },
+  { field: 'aboutBio', alias: 'sobre voce trajetoria profissional' },
+  { field: 'desiredDomain', alias: 'dominio pretendido ou nome do link' },
+  { field: 'councilCode', alias: 'registro no conselho profissional' },
+  { field: 'professionKey', alias: 'area de atuacao modelo base' },
+  { field: 'cityState', alias: 'cidade e estado de atuacao' },
+  { field: 'domainPreference', alias: 'escolha do endereco dominio' },
+  { field: 'whatsappNumber', alias: 'whatsapp oficial com ddd' },
+  { field: 'heroTitle', alias: 'titulo principal da capa' },
+  { field: 'contactEmail', alias: 'e-mail de contato no site' },
+  { field: 'contactEmail', alias: 'email de contato no site' },
+  { field: 'serviceModality', alias: 'modalidade de atendimento' },
+  { field: 'serviceHours', alias: 'horarios de atendimento' },
+  { field: 'serviceHours', alias: 'horario de atendimento' },
+  { field: 'shortBrand', alias: 'nome na barra superior' },
+  { field: 'heroSubtitle', alias: 'texto de apoio da capa' },
+  { field: 'customProfessionLabel', alias: 'qual e a sua profissao' },
+  { field: 'aboutBio', alias: 'trajetoria profissional' },
+  { field: 'specialtyHeadline', alias: 'especialidade principal' },
+  { field: 'phoneNumber', alias: 'telefone fixo ligacao' },
+  { field: 'additionalNotes', alias: 'observacoes adicionais' },
+  { field: 'heroFxMode', alias: 'efeito visual da capa' },
+  { field: 'councilCode', alias: 'registro no conselho' },
+  { field: 'councilCode', alias: 'conselho profissional' },
+  { field: 'displayName', alias: 'meu nome profissional' },
+  { field: 'whatsappNumber', alias: 'numero do whatsapp' },
+  { field: 'heroSubtitle', alias: 'subtitulo de apoio' },
+  { field: 'heroSubtitle', alias: 'subtitulo da capa' },
+  { field: 'additionalNotes', alias: 'observacoes finais' },
+  { field: 'domainPreference', alias: 'escolha do dominio' },
+  { field: 'initialColorMode', alias: 'modo de cor inicial' },
+  { field: 'displayName', alias: 'nome do escritorio' },
+  { field: 'displayName', alias: 'nome profissional' },
+  { field: 'fontStyle', alias: 'estilo tipografico' },
+  { field: 'desiredDomain', alias: 'dominio pretendido' },
+  { field: 'packageInterest', alias: 'pacote pretendido' },
+  { field: 'additionalNotes', alias: 'notas adicionais' },
+  { field: 'cityState', alias: 'cidade de atuacao' },
+  { field: 'heroSubtitle', alias: 'subtitulo apoio' },
+  { field: 'specialtyHeadline', alias: 'subtitulo curto' },
+  { field: 'whatsappNumber', alias: 'whatsapp oficial' },
+  { field: 'heroTitle', alias: 'chamada principal' },
+  { field: 'heroTitle', alias: 'titulo principal' },
+  { field: 'contactEmail', alias: 'e-mail de contato' },
+  { field: 'contactEmail', alias: 'email de contato' },
+  { field: 'fullAddress', alias: 'endereco completo' },
+  { field: 'fontStyle', alias: 'estilo das letras' },
+  { field: 'desiredDomain', alias: 'endereco do site' },
+  { field: 'cityState', alias: 'cidade e estado' },
+  { field: 'heroTitle', alias: 'frase principal' },
+  { field: 'customProfessionLabel', alias: 'outra profissao' },
+  { field: 'heroTitle', alias: 'titulo da capa' },
+  { field: 'displayName', alias: 'nome completo' },
+  { field: 'phoneNumber', alias: 'telefone fixo' },
+  { field: 'professionKey', alias: 'area de atuacao' },
+  { field: 'heroFxMode', alias: 'efeito de fundo' },
+  { field: 'heroFxMode', alias: 'efeito da capa' },
+  { field: 'aboutBio', alias: 'minha historia' },
+  { field: 'desiredDomain', alias: 'nome do link' },
+  { field: 'fullAddress', alias: 'endereco fisico' },
+  { field: 'shortBrand', alias: 'barra superior' },
+  { field: 'professionKey', alias: 'modelo base' },
+  { field: 'customProfessionLabel', alias: 'outra area' },
+  { field: 'initialColorMode', alias: 'tema inicial' },
+  { field: 'heroSubtitle', alias: 'subtitulo', requiresContextVerb: true },
+  { field: 'aboutBio', alias: 'sobre voce' },
+  { field: 'aboutBio', alias: 'apresentacao', requiresContextVerb: true },
+  { field: 'additionalNotes', alias: 'observacoes' },
+  { field: 'additionalNotes', alias: 'observacao' },
+  { field: 'shortBrand', alias: 'nome curto' },
+  { field: 'displayName', alias: 'meu nome' },
+  { field: 'professionKey', alias: 'minha area' },
+  { field: 'aboutBio', alias: 'trajetoria' },
+  { field: 'aboutBio', alias: 'sobre mim' },
+  { field: 'aboutBio', alias: 'biografia' },
+  { field: 'serviceModality', alias: 'modalidade' },
+  { field: 'specialtyHeadline', alias: 'especialidade', requiresContextVerb: true },
+  { field: 'packageInterest', alias: 'pacote', requiresContextVerb: true },
+  { field: 'desiredDomain', alias: 'dominio' },
+  { field: 'fullAddress', alias: 'endereco' },
+  { field: 'serviceHours', alias: 'horarios' },
+  { field: 'serviceHours', alias: 'horario' },
+  { field: 'phoneNumber', alias: 'telefone' },
+  { field: 'whatsappNumber', alias: 'whatsapp' },
+  { field: 'contactEmail', alias: 'e-mail' },
+  { field: 'contactEmail', alias: 'email' },
+  { field: 'councilCode', alias: 'registro' },
+  { field: 'councilCode', alias: 'conselho' },
+  { field: 'heroTitle', alias: 'titulo', requiresContextVerb: true },
+  { field: 'cityState', alias: 'cidade' },
+  { field: 'whatsappNumber', alias: 'whats' },
+  { field: 'whatsappNumber', alias: 'celular' },
+  { field: 'shortBrand', alias: 'marca' },
+  { field: 'fontStyle', alias: 'tipografia', requiresContextVerb: true },
+  { field: 'fontStyle', alias: 'fonte', requiresContextVerb: true },
+  { field: 'heroFxMode', alias: 'efeito', requiresContextVerb: true },
+  { field: 'whatsappNumber', alias: 'zap' },
+  { field: 'aboutBio', alias: 'sobre', requiresContextVerb: true },
+];
+
+const BRIEFING_FIELD_ALIASES = [...BRIEFING_FIELD_ALIAS_ITEMS].sort(
+  (a, b) => b.alias.length - a.alias.length,
+);
+
+const EDIT_VERB_PATTERN =
+  '(?:substitu[ae]|substituir|troque|trocar|atualize|atualizar|altere|alterar|mude|mudar|edite|editar|modifique|modificar|corrija|corrigir|ajuste|ajustar|preencha|preencher|coloque|colocar|escreva|escrever|digite|digitar|defina|definir|insira|inserir|informe|informar|ponha|reponha)';
+
+const EXPLICIT_EDIT_PREFIX_RE = new RegExp(
+  `^\\s*(?:por favor\\s+)?(?:(?<verb>${EDIT_VERB_PATTERN})\\s+)?(?:(?:o|a|os|as)\\s+(?:conteudo|texto|valor|informacao|dados|frase|descricao|nome|numero)\\s+)?(?:(?:do|da|dos|das|no|na|nos|nas|em|de|o|a)\\s+)?(?:(?:campo|caixa|bloco|item)\\s+)?(?:de\\s+|do\\s+|da\\s+|o\\s+|a\\s+)?`,
+);
+
+const ACTIVE_FIELD_EDIT_RE = new RegExp(
+  `^\\s*(?:por favor\\s+)?${EDIT_VERB_PATTERN}\\s+(?:(?:(?:o|a|este|esse|deste|desse|neste|nesse)\\s+)?(?:conteudo|texto|valor|informacao|frase|descricao|campo(?:\\s+(?:atual|selecionado))?)\\s+)?(?:(?:d[eo]s?t[ea]|ness[ea]|nest[ea])\\s+(?:campo|caixa|area)\\s+|aqui\\s+|isso\\s+)?(?:(?:para|por|como|com|em)\\s*[:=\\-]?|[:=])?\\s*(.+)$`,
+);
+
+const PROSE_FIELDS = new Set<VoiceBriefingFieldKey>([
+  'heroTitle',
+  'heroSubtitle',
+  'aboutBio',
+  'additionalNotes',
+  'fullAddress',
+]);
+
+const FIELD_MAX_LENGTHS: Record<VoiceBriefingFieldKey, number> = {
+  professionKey: 40,
+  customProfessionLabel: 80,
+  serviceModality: 40,
+  cityState: 80,
+  displayName: 120,
+  councilCode: 80,
+  shortBrand: 60,
+  specialtyHeadline: 140,
+  heroTitle: 180,
+  heroSubtitle: 360,
+  aboutBio: 1000,
+  whatsappNumber: 40,
+  phoneNumber: 40,
+  contactEmail: 140,
+  fullAddress: 200,
+  serviceHours: 120,
+  domainPreference: 40,
+  desiredDomain: 140,
+  initialColorMode: 20,
+  heroFxMode: 30,
+  fontStyle: 40,
+  packageInterest: 40,
+  additionalNotes: 1000,
+};
+
+function applyValueToBriefingField(
+  field: VoiceBriefingFieldKey,
+  rawValue: string,
+): VoiceBriefingFieldPatch | null {
+  const maxLen = FIELD_MAX_LENGTHS[field] ?? 180;
+  const cleaned = cleanSpokenValue(rawValue, maxLen, {
+    keepTrailingSentencePunctuation: PROSE_FIELDS.has(field),
+  });
+  if (!cleaned) return null;
+
+  const normVal = normalizeVoiceText(cleaned);
+  if (!normVal) return null;
+
+  if (field === 'professionKey') {
+    const prof = matchProfessionAlias(normVal);
+    if (prof) {
+      return { professionKey: prof };
+    }
+    if (cleaned.length >= 3) {
+      return { professionKey: 'outro', customProfessionLabel: cleaned };
+    }
+    return null;
+  }
+
+  if (field === 'serviceModality') {
+    if (/\b(hibrido|presencial e online|online e presencial)\b/.test(normVal)) {
+      return { serviceModality: 'hibrido' };
+    }
+    if (/\bonline\b/.test(normVal)) {
+      return { serviceModality: 'online' };
+    }
+    if (/\bpresencial\b/.test(normVal)) {
+      return { serviceModality: 'presencial' };
+    }
+    return null;
+  }
+
+  if (field === 'initialColorMode') {
+    if (/\b(claro|light|branco)\b/.test(normVal)) {
+      return { initialColorMode: 'light' };
+    }
+    if (/\b(escuro|dark|noturno)\b/.test(normVal)) {
+      return { initialColorMode: 'dark' };
+    }
+    return null;
+  }
+
+  if (field === 'heroFxMode') {
+    if (/\bconstelacao\b/.test(normVal)) return { heroFxMode: 'constelacao' };
+    if (/\bgrade\b/.test(normVal)) return { heroFxMode: 'grade3d' };
+    if (/\baurora\b/.test(normVal)) return { heroFxMode: 'aurora' };
+    if (/\b(estatico|sem efeito)\b/.test(normVal)) return { heroFxMode: 'estatico' };
+    if (/\bhibrido\b/.test(normVal)) return { heroFxMode: 'hibrido' };
+    return null;
+  }
+
+  if (field === 'fontStyle') {
+    if (/\b(serif|editorial|classica|elegante)\b/.test(normVal)) {
+      return { fontStyle: 'editorial_serif' };
+    }
+    if (/\b(sans|tecnica|moderna|geometrica|limpa|padrao)\b/.test(normVal)) {
+      return { fontStyle: 'tecnica_sans' };
+    }
+    return null;
+  }
+
+  if (field === 'packageInterest') {
+    if (/\bessencial\b/.test(normVal)) return { packageInterest: 'essencial' };
+    if (/\bprofissional\b/.test(normVal)) return { packageInterest: 'profissional' };
+    if (/\bcompleto\b/.test(normVal)) return { packageInterest: 'completo' };
+    if (/\b(nao definido|decidir depois|sem preferencia)\b/.test(normVal)) {
+      return { packageInterest: 'nao_definido' };
+    }
+    return null;
+  }
+
+  if (field === 'domainPreference') {
+    if (/\b(proprio|com br|meu dominio)\b/.test(normVal)) {
+      return { domainPreference: 'dominio_proprio' };
+    }
+    if (/\b(subdominio|gratuito|ai studio)\b/.test(normVal)) {
+      return { domainPreference: 'ai_studio_gratuito' };
+    }
+    return null;
+  }
+
+  if (field === 'whatsappNumber' || field === 'phoneNumber') {
+    if (cleaned.replace(/\D/g, '').length < 8) return null;
+  }
+
+  if (field === 'contactEmail') {
+    const emailMatch = cleaned.match(/\b([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})\b/i);
+    if (!emailMatch?.[1]) return null;
+    return { contactEmail: emailMatch[1].toLowerCase() };
+  }
+
+  if (field === 'desiredDomain') {
+    const domain = cleaned.toLowerCase().replace(/\s+/g, '');
+    return {
+      desiredDomain: domain,
+      domainPreference: 'dominio_proprio',
+    };
+  }
+
+  if (cleaned.length < 2) return null;
+  return { [field]: cleaned } as VoiceBriefingFieldPatch;
+}
+
+function buildAliasPattern(alias: string): string {
+  return alias
+    .split(' ')
+    .map((tok) => tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[\\s/().,-]+');
+}
+
+function extractExplicitFieldEdit(rawText: string): VoiceBriefingFieldPatch | null {
+  const { raw, folded, toRawIdx } = foldWithSourceIndex(rawText);
+  const prefixMatch = EXPLICIT_EDIT_PREFIX_RE.exec(folded);
+  if (!prefixMatch) return null;
+
+  const hasVerb = Boolean(prefixMatch.groups?.verb);
+  const afterPrefixIdx = prefixMatch[0].length;
+  const remainderFolded = folded.slice(afterPrefixIdx);
+
+  for (const spec of BRIEFING_FIELD_ALIASES) {
+    if (spec.requiresContextVerb && !hasVerb) {
+      continue;
+    }
+
+    const aliasEndLookahead = hasVerb
+      ? '(?:\\s+(?:para|por|como|com|em|e)\\s*[:=\\-]?\\s*|\\s*[:=]\\s*)'
+      : '(?:\\s*[:=]\\s*|\\s+(?:para|por|como|e)\\s*[:=\\-]?\\s*)';
+
+    const aliasRe = new RegExp(
+      `^\\s*${buildAliasPattern(spec.alias)}${aliasEndLookahead}(.+)$`,
+    );
+    const match = aliasRe.exec(remainderFolded);
+    if (!match) continue;
+
+    // Locate where capture group 1 starts in remainderFolded
+    const valueFoldedOffset =
+      afterPrefixIdx + match[0].length - match[1].length;
+    const rawStart = toRawIdx[valueFoldedOffset];
+    if (rawStart === undefined) continue;
+
+    const rawValue = raw.slice(rawStart);
+    const patch = applyValueToBriefingField(spec.field, rawValue);
+    if (patch) return patch;
+  }
+
+  return null;
+}
+
+function extractActiveFieldEdit(
+  rawText: string,
+  activeField: VoiceBriefingFieldKey,
+): VoiceBriefingFieldPatch | null {
+  const { raw, folded, toRawIdx } = foldWithSourceIndex(rawText);
+  const match = ACTIVE_FIELD_EDIT_RE.exec(folded);
+  if (!match?.[1]) return null;
+
+  const valueFoldedOffset = match[0].length - match[1].length;
+  const rawStart = toRawIdx[valueFoldedOffset];
+  if (rawStart === undefined) return null;
+
+  const rawValue = raw.slice(rawStart);
+  const normVal = normalizeVoiceText(rawValue);
+  if (
+    !normVal ||
+    /^(?:a\s+)?(?:etapa|passo|bloco|aba|menu)\s*[1-6]?\b/.test(normVal) ||
+    /^(?:area|identidade|contato|conteudo|visual|escopo)$/.test(normVal)
+  ) {
+    return null;
+  }
+
+  return applyValueToBriefingField(activeField, rawValue);
+}
+
 function extractBriefingFieldsLocally(
   originalText: string,
   norm: string,
 ): VoiceBriefingFieldPatch {
+  const explicitPatch = extractExplicitFieldEdit(originalText);
+  if (explicitPatch) {
+    return explicitPatch;
+  }
+
   const fields: VoiceBriefingFieldPatch = {};
 
   // Profession assignment inside briefing
@@ -228,7 +721,7 @@ function extractBriefingFieldsLocally(
 
   // Specialty headline
   const specMatch = originalText.match(
-    /(?:especialidade(?:\s+principal)?(?:\s+[eé])?|subt[ií]tulo(?:\s+[eé])?)\s+(.+)$/i,
+    /(?:especialidade(?:\s+principal)?(?:\s+[eé])?|subt[ií]tulo\s+curto(?:\s+[eé])?)\s+(.+)$/i,
   );
   if (specMatch?.[1] && !fields.professionKey) {
     const val = cleanSpokenValue(specMatch[1], 140);
@@ -347,32 +840,41 @@ function summarizeFieldsPatch(fields: VoiceBriefingFieldPatch): string {
         ? `área ${fields.customProfessionLabel}`
         : `área ${PROFESSION_LABELS[fields.professionKey as ProfessionKey] || fields.professionKey}`,
     );
+  } else if (fields.customProfessionLabel) {
+    parts.push(`profissão "${fields.customProfessionLabel}"`);
   }
   if (fields.serviceModality) parts.push(`modalidade ${fields.serviceModality}`);
   if (fields.cityState) parts.push(`cidade "${fields.cityState}"`);
   if (fields.displayName) parts.push(`nome "${fields.displayName}"`);
   if (fields.shortBrand) parts.push(`marca "${fields.shortBrand}"`);
   if (fields.specialtyHeadline) parts.push(`especialidade "${fields.specialtyHeadline}"`);
+  if (fields.heroTitle) parts.push(`título da capa "${fields.heroTitle}"`);
+  if (fields.heroSubtitle) parts.push(`subtítulo da capa "${fields.heroSubtitle}"`);
+  if (fields.aboutBio) parts.push('texto sobre você');
   if (fields.councilCode) parts.push(`registro "${fields.councilCode}"`);
   if (fields.whatsappNumber) parts.push(`WhatsApp ${fields.whatsappNumber}`);
   if (fields.phoneNumber) parts.push(`telefone ${fields.phoneNumber}`);
   if (fields.contactEmail) parts.push(`e-mail ${fields.contactEmail}`);
   if (fields.desiredDomain) parts.push(`domínio ${fields.desiredDomain}`);
+  else if (fields.domainPreference) parts.push('preferência de domínio');
   if (fields.fullAddress) parts.push('endereço');
   if (fields.serviceHours) parts.push('horários');
   if (fields.initialColorMode) {
     parts.push(fields.initialColorMode === 'light' ? 'tema claro' : 'tema escuro');
   }
   if (fields.heroFxMode) parts.push(`efeito ${fields.heroFxMode}`);
+  if (fields.fontStyle) parts.push(`fonte ${fields.fontStyle}`);
   if (fields.packageInterest) {
     parts.push(`pacote ${PACKAGE_LABELS[fields.packageInterest]}`);
   }
+  if (fields.additionalNotes) parts.push('observações adicionais');
   return parts.length > 0 ? `Preenchido: ${parts.join(', ')}.` : 'Campos atualizados.';
 }
 
 function parseBriefingCommandLocally(
   rawText: string,
   norm: string,
+  options?: VoiceParseOptions,
 ): VoiceParseResult {
   // 1. Explicit actions
   if (/\b(fechar|sair|cancelar)\b/.test(norm) && !/\b(salvar|enviar)\b/.test(norm)) {
@@ -415,15 +917,26 @@ function parseBriefingCommandLocally(
     };
   }
 
-  // 2. Field extraction before ambiguous keyword step jumps (e.g. "meu whatsapp e ...")
+  // 2. Explicit field extraction before ambiguous keyword step jumps
   const fields = extractBriefingFieldsLocally(rawText, norm);
-  const hasFields = Object.keys(fields).length > 0;
-  if (hasFields) {
+  if (Object.keys(fields).length > 0) {
     return {
       matched: true,
       actions: [{ type: 'fill_fields', fields }],
       feedback: summarizeFieldsPatch(fields),
     };
+  }
+
+  // 2b. Edit command referencing the currently focused/active field
+  if (options?.activeField) {
+    const activePatch = extractActiveFieldEdit(rawText, options.activeField);
+    if (activePatch && Object.keys(activePatch).length > 0) {
+      return {
+        matched: true,
+        actions: [{ type: 'fill_fields', fields: activePatch }],
+        feedback: summarizeFieldsPatch(activePatch),
+      };
+    }
   }
 
   // 3. Relative step navigation
@@ -484,8 +997,124 @@ function parseBriefingCommandLocally(
   return { matched: false, actions: [], feedback: '' };
 }
 
+const SEARCH_STOP_WORDS = new Set([
+  'encontre',
+  'encontrar',
+  'procure',
+  'procurar',
+  'localizar',
+  'localize',
+  'busque',
+  'buscar',
+  'mostre',
+  'mostrar',
+  'ver',
+  'ir',
+  'va',
+  'para',
+  'a',
+  'o',
+  'as',
+  'os',
+  'um',
+  'uma',
+  'uns',
+  'umas',
+  'de',
+  'da',
+  'do',
+  'das',
+  'dos',
+  'na',
+  'no',
+  'nas',
+  'nos',
+  'em',
+  'por',
+  'com',
+  'que',
+  'onde',
+  'fica',
+  'esta',
+  'estao',
+  'fala',
+  'falam',
+  'falando',
+  'diz',
+  'sobre',
+  'parte',
+  'secao',
+  'bloco',
+  'area',
+  'trecho',
+  'texto',
+  'pagina',
+  'site',
+]);
+
+function extractPageSearchQuery(norm: string): string {
+  const tokens = norm
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !SEARCH_STOP_WORDS.has(t));
+  return sanitizeText(tokens.join(' '), 80);
+}
+
 function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
-  // 1. Modals
+  // 0. Developer / page creator card (before generic "sobre"/"contato"/"desenvolvimento")
+  if (
+    /\b(desenvolvedor|programador|criador|autor|paulo cesar|pedroso|marau|quem fez|quem criou|quem desenvolveu|responsavel pela pagina|dono da pagina|dono do site)\b/.test(
+      norm,
+    ) &&
+    !/\b(briefing|solicitar|montar|pedir)\b/.test(norm)
+  ) {
+    return {
+      matched: true,
+      actions: [{ type: 'navigate_section', sectionId: 'own-developer-card' }],
+      feedback: 'Mostrando o desenvolvedor da página.',
+    };
+  }
+
+  // 1. Referral: either scroll to the on-page section or open the referral modal
+  if (
+    /\b(indicac(?:ao|oes)?|indique|programa de indicacao|meses gratis|comissao|meu codigo|compartilhar codigo)\b/.test(
+      norm,
+    )
+  ) {
+    const wantsPageSection =
+      /\b(encontr[ae]|procur[ae]|localiz[ae]|busque|onde|parte|secao|bloco|texto|ler|fala|explica|regras)\b/.test(
+        norm,
+      ) && !/\b(abrir|meu codigo|meus links|compartilhar)\b/.test(norm);
+
+    if (wantsPageSection) {
+      return {
+        matched: true,
+        actions: [{ type: 'navigate_section', sectionId: 'own-referral-card' }],
+        feedback: 'Mostrando a parte sobre Indicação na página.',
+      };
+    }
+
+    return {
+      matched: true,
+      actions: [{ type: 'open_modal', modal: 'referral' }],
+      feedback: 'Abrindo Indicações.',
+    };
+  }
+
+  // 2. Commercial parameters (delivery estimate & maintenance)
+  if (
+    /\b(prazo(?:s)? de entrega|prazo|manutencao|acompanhamento mensal|suporte mensal)\b/.test(
+      norm,
+    )
+  ) {
+    return {
+      matched: true,
+      actions: [{ type: 'navigate_section', sectionId: 'own-commercial-params' }],
+      feedback: 'Mostrando prazos e manutenção na página.',
+    };
+  }
+
+  // 3. Modals
   if (
     /\b(abrir|montar|solicitar|criar|pedir|iniciar|fazer|ir para)\b.*\b(briefing|meu site|site novo|solicitacao)\b/.test(
       norm,
@@ -496,14 +1125,6 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
       matched: true,
       actions: [{ type: 'open_modal', modal: 'project_request' }],
       feedback: 'Abrindo o briefing guiado do seu site.',
-    };
-  }
-
-  if (/\b(indicac|indique|programa de indicacao|meu codigo|compartilhar codigo)\b/.test(norm)) {
-    return {
-      matched: true,
-      actions: [{ type: 'open_modal', modal: 'referral' }],
-      feedback: 'Abrindo Indicações.',
     };
   }
 
@@ -535,7 +1156,7 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
     };
   }
 
-  // 2. Welcome gate
+  // 4. Welcome gate
   if (/\b(tela inicial|escolher area|escolher profissao|modelos iniciais|lista de profissoes)\b/.test(norm)) {
     return {
       matched: true,
@@ -544,7 +1165,7 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
     };
   }
 
-  // 3. Color mode
+  // 5. Color mode
   if (/\b(modo escuro|tema escuro|escuro)\b/.test(norm) && /\b(modo|tema|cor|ativar|mudar|trocar)\b/.test(norm)) {
     return {
       matched: true,
@@ -560,7 +1181,7 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
     };
   }
 
-  // 4. Profession switching
+  // 6. Profession switching
   const prof = matchProfessionAlias(norm);
   if (prof) {
     return {
@@ -570,16 +1191,33 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
     };
   }
 
-  // 5. Showcase menu / section navigation
+  // 7. Showcase menu / section navigation
+  const isSearchQuery =
+    /\b(encontr[ae]|procur[ae]|localiz[ae]|busque|onde fala|onde fica|onde esta|parte que fala|parte onde)\b/.test(
+      norm,
+    );
+
   const sectionRules: Array<{ id: VoiceSectionId; re: RegExp }> = [
-    { id: 'sobre', re: /\b(sobre|quem e|biografia|perfil)\b/ },
     { id: 'servicos', re: /\b(servicos|areas de atuacao|especialidades)\b/ },
     { id: 'como-funciona', re: /\b(como funciona|passo a passo|etapas)\b/ },
+    { id: 'depoimentos', re: /\b(depoimentos|relatos|avaliacoes)\b/ },
     { id: 'duvidas', re: /\b(duvidas|perguntas|faq)\b/ },
     { id: 'contato', re: /\b(contato|endereco|telefone|localizacao|fale)\b/ },
     { id: 'quero-meu-site', re: /\b(quero meu site|quero um site|meu site|pacotes|precos|valores)\b/ },
     { id: 'inicio', re: /\b(inicio|topo|comeco|capa|voltar ao inicio)\b/ },
   ];
+
+  // Only match "sobre" when it is NOT just the preposition in "fala sobre X" / "encontre ... sobre X"
+  const explicitSobre =
+    /\b(quem e|biografia|perfil)\b/.test(norm) ||
+    (/\bsobre\b/.test(norm) && !isSearchQuery && !/\bfala sobre\b/.test(norm));
+  if (explicitSobre) {
+    return {
+      matched: true,
+      actions: [{ type: 'navigate_section', sectionId: 'sobre' }],
+      feedback: `Indo para ${VOICE_SECTION_LABELS.sobre}.`,
+    };
+  }
 
   for (const rule of sectionRules) {
     if (rule.re.test(norm)) {
@@ -591,24 +1229,85 @@ function parseShowcaseCommandLocally(norm: string): VoiceParseResult {
     }
   }
 
+  // 8. Generic on-page discovery ("encontre ...", "onde fala sobre ...")
+  if (isSearchQuery) {
+    const query = extractPageSearchQuery(norm);
+    if (query.length >= 2) {
+      return {
+        matched: true,
+        actions: [{ type: 'find_on_page', query }],
+        feedback: `Localizando "${query}" na página.`,
+      };
+    }
+  }
+
   return { matched: false, actions: [], feedback: '' };
 }
 
 export function parseVoiceCommandLocally(
   rawText: string,
   context: VoiceContext,
+  options?: VoiceParseOptions,
 ): VoiceParseResult {
   const trimmed = rawText.trim();
   if (!trimmed) {
     return { matched: false, actions: [], feedback: '' };
   }
-  const norm = normalizeVoiceText(trimmed);
+
+  const runtimeCfg = options?.runtimeConfig;
+  const runtimeEnabled = runtimeCfg ? runtimeCfg.enabled : false;
+  const replaced = runtimeEnabled && runtimeCfg && runtimeCfg.textReplacements.length > 0
+    ? applyVoiceTextReplacements(trimmed, context, runtimeCfg.textReplacements)
+    : { text: trimmed, appliedIds: [] as string[] };
+
+  const effectiveText = replaced.text || trimmed;
+  const norm = normalizeVoiceText(effectiveText);
   if (!norm) {
-    return { matched: false, actions: [], feedback: '' };
+    return {
+      matched: false,
+      actions: [],
+      feedback: '',
+      rewrittenText: effectiveText,
+      appliedReplacementIds: replaced.appliedIds,
+    };
   }
-  return context === 'briefing'
-    ? parseBriefingCommandLocally(trimmed, norm)
-    : parseShowcaseCommandLocally(norm);
+
+  if (runtimeEnabled && runtimeCfg && runtimeCfg.customRules.length > 0) {
+    const customMatch = matchVoiceCustomRules(
+      effectiveText,
+      norm,
+      context,
+      runtimeCfg.customRules,
+      options?.activeField,
+      applyValueToBriefingField,
+    );
+    if (customMatch) {
+      const safeActions = sanitizeVoiceActions(customMatch.actions, context);
+      if (safeActions.length > 0) {
+        return {
+          matched: true,
+          actions: safeActions,
+          feedback: customMatch.feedback,
+          source: 'custom_rule',
+          rewrittenText: effectiveText,
+          appliedReplacementIds: replaced.appliedIds,
+          matchedRuleId: customMatch.ruleId,
+        };
+      }
+    }
+  }
+
+  const baseResult =
+    context === 'briefing'
+      ? parseBriefingCommandLocally(effectiveText, norm, options)
+      : parseShowcaseCommandLocally(norm);
+
+  return {
+    ...baseResult,
+    source: baseResult.matched ? 'local' : undefined,
+    rewrittenText: effectiveText,
+    appliedReplacementIds: replaced.appliedIds,
+  };
 }
 
 function sanitizeFieldPatch(raw: unknown): VoiceBriefingFieldPatch {
@@ -726,6 +1425,12 @@ export function sanitizeVoiceActions(
         (VOICE_SECTION_IDS as readonly string[]).includes(obj.sectionId)
       ) {
         safe.push({ type: 'navigate_section', sectionId: obj.sectionId as VoiceSectionId });
+      } else if (
+        type === 'find_on_page' &&
+        typeof obj.query === 'string' &&
+        obj.query.trim().length >= 2
+      ) {
+        safe.push({ type: 'find_on_page', query: sanitizeText(obj.query, 80) });
       } else if (
         type === 'switch_profession' &&
         typeof obj.profession === 'string' &&

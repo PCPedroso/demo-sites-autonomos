@@ -21,6 +21,8 @@ const mockFns = vi.hoisted(() => ({
   createOrToggleProjectShareLink: vi.fn(),
   fetchAuthenticatedStagingHtml: vi.fn(),
   redeemManualReferralCodeForUser: vi.fn(),
+  saveVoiceRuntimeConfig: vi.fn(),
+  subscribeVoiceRuntimeConfig: vi.fn(),
 }));
 
 vi.mock('../src/firebase/client', () => ({
@@ -29,7 +31,14 @@ vi.mock('../src/firebase/client', () => ({
 }));
 
 import { ProjectRequestModal } from '../src/components/ProjectRequestModal';
+import { VoiceTrainingTab } from '../src/components/admin/VoiceTrainingTab';
 import { VoiceCommandButton } from '../src/components/voice/VoiceCommandButton';
+import {
+  clearVoiceTrainingLog,
+  DEFAULT_VOICE_RUNTIME_CONFIG,
+  readVoiceTrainingLog,
+  type VoiceRuntimeConfig,
+} from '../src/voice/voiceRuntimeConfig';
 
 class MockSpeechRecognition {
   static lastInstance: MockSpeechRecognition | null = null;
@@ -123,6 +132,12 @@ beforeEach(() => {
     },
   );
   mockFns.saveClientProjectDraft.mockResolvedValue('draft_voice_1');
+  mockFns.saveVoiceRuntimeConfig.mockImplementation(async (input: Record<string, unknown>) => ({
+    ...input,
+    updatedBy: 'admin@exemplo.com',
+    updatedAtMs: Date.now(),
+  }));
+  clearVoiceTrainingLog();
 });
 
 afterEach(() => {
@@ -154,6 +169,9 @@ describe('UI de Comandos de Voz — Vitrine (não logado) e Briefing Guiado', ()
 
     const trigger = el.querySelector('#voice-showcase-trigger') as HTMLButtonElement | null;
     expect(trigger).not.toBeNull();
+    const floatingWrapper = trigger?.parentElement;
+    expect(floatingWrapper?.className).toContain('sm:bottom-[4.5rem]');
+    expect(floatingWrapper?.className).toContain('z-[46]');
     expect(trigger?.textContent?.trim()).toBe('');
     expect(trigger?.querySelector('svg')).not.toBeNull();
     expect(trigger?.getAttribute('aria-label')).toBe('Ativar navegação por comando de voz');
@@ -260,5 +278,157 @@ describe('UI de Comandos de Voz — Vitrine (não logado) e Briefing Guiado', ()
     expect(mockFns.saveClientProjectDraft).toHaveBeenCalledTimes(1);
     const savedDraft = mockFns.saveClientProjectDraft.mock.calls[0][1];
     expect(savedDraft.whatsappNumber).toBe('(41) 98888-7777');
+  });
+
+  it('mantém referência do campo em foco ao clicar no microfone e substitui campos como Subtítulo de apoio da capa por voz', async () => {
+    const el = mount(
+      <ProjectRequestModal
+        isOpen
+        user={MOCK_USER}
+        authChecking={false}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const voiceBtn = el.querySelector('#briefing-voice-btn') as HTMLButtonElement | null;
+    expect(voiceBtn).not.toBeNull();
+
+    // Go to Step 2 (Identidade)
+    clickEl(voiceBtn);
+    await act(async () => {
+      MockSpeechRecognition.lastInstance?.emitFinal('Etapa 2');
+    });
+
+    const heroSubInput = el.querySelector('#cli-hero-sub') as HTMLTextAreaElement | null;
+    expect(heroSubInput).not.toBeNull();
+
+    // Focus #cli-hero-sub
+    await act(async () => {
+      heroSubInput!.focus();
+    });
+    expect(document.activeElement).toBe(heroSubInput);
+
+    // Mousedown on #briefing-voice-btn should be defaultPrevented so focus is preserved
+    let mousedownEvent: MouseEvent | null = null;
+    act(() => {
+      mousedownEvent = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      voiceBtn!.dispatchEvent(mousedownEvent);
+    });
+    expect(mousedownEvent!.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(heroSubInput);
+
+    // Speak explicit field replacement command
+    clickEl(voiceBtn);
+    await act(async () => {
+      MockSpeechRecognition.lastInstance?.emitFinal(
+        'substitua o conteúdo do campo "Subtítulo de apoio da capa" para: "algum outro texto qualquer"',
+      );
+    });
+    expect((el.querySelector('#cli-hero-sub') as HTMLTextAreaElement).value).toBe(
+      'algum outro texto qualquer',
+    );
+
+    // Speak implicit replacement targeting the currently focused field (#cli-hero-sub)
+    clickEl(voiceBtn);
+    await act(async () => {
+      MockSpeechRecognition.lastInstance?.emitFinal(
+        'Troque o conteúdo deste campo para: Projetos estruturais seguindo normas da ABNT.',
+      );
+    });
+    expect((el.querySelector('#cli-hero-sub') as HTMLTextAreaElement).value).toBe(
+      'Projetos estruturais seguindo normas da ABNT.',
+    );
+  });
+
+  it('aplica regras personalizadas em tempo de execução, registra histórico e permite editar/salvar no VoiceTrainingTab', async () => {
+    const customConfig: VoiceRuntimeConfig = {
+      ...DEFAULT_VOICE_RUNTIME_CONFIG,
+      enabled: true,
+      version: 2,
+      textReplacements: [],
+      customRules: [
+        {
+          id: 'rule_custom_dev',
+          enabled: true,
+          context: 'showcase',
+          matchMode: 'contains',
+          trigger: 'ir pro criador',
+          actionType: 'navigate_section',
+          targetValue: 'own-developer-card',
+          fixedValue: '',
+          feedback: 'Indo para o cartão do criador.',
+        },
+      ],
+      aiGuideMarkdown: '# Guia Inicial\n- Teste',
+    };
+
+    const onExecute = vi.fn();
+    const el = mount(
+      <VoiceCommandButton
+        context="showcase"
+        variant="floating"
+        triggerId="voice-showcase-trigger"
+        runtimeConfig={customConfig}
+        onExecuteActions={onExecute}
+      />,
+    );
+
+    clickEl(el.querySelector('#voice-showcase-trigger'));
+    await act(async () => {
+      MockSpeechRecognition.lastInstance?.emitFinal('ir pro criador');
+    });
+
+    expect(onExecute).toHaveBeenCalledWith(
+      [{ type: 'navigate_section', sectionId: 'own-developer-card' }],
+      'ir pro criador',
+      'Indo para o cartão do criador.',
+    );
+    const logs = readVoiceTrainingLog();
+    expect(logs.length).toBeGreaterThanOrEqual(1);
+    expect(logs[0].transcript).toBe('ir pro criador');
+    expect(logs[0].source).toBe('custom_rule');
+
+    // Now mount Admin VoiceTrainingTab, simulate, add a replacement, and save
+    const onConfigSaved = vi.fn();
+    const tabEl = mount(
+      <VoiceTrainingTab
+        runtimeConfig={customConfig}
+        onConfigSaved={onConfigSaved}
+      />,
+    );
+
+    expect(tabEl.textContent).toContain('ir pro criador');
+
+    const repFrom = tabEl.querySelector('#voice-rep-from') as HTMLInputElement;
+    const repTo = tabEl.querySelector('#voice-rep-to') as HTMLInputElement;
+    const setReactInput = (input: HTMLInputElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    await act(async () => {
+      setReactInput(repFrom, 'saite');
+      setReactInput(repTo, 'site');
+    });
+    await act(async () => {
+      const form = repFrom.closest('form')!;
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(tabEl.textContent).toContain('saite');
+    expect(tabEl.textContent).toContain('site');
+
+    clickEl(tabEl.querySelector('#voice-training-save-btn'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockFns.saveVoiceRuntimeConfig).toHaveBeenCalledTimes(1);
+    const savedArg = mockFns.saveVoiceRuntimeConfig.mock.calls[0][0];
+    expect(savedArg.version).toBe(3);
+    expect(savedArg.textReplacements).toHaveLength(1);
+    expect(savedArg.textReplacements[0].from).toBe('saite');
+    expect(onConfigSaved).toHaveBeenCalledTimes(1);
   });
 });

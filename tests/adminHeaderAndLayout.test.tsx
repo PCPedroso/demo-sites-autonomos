@@ -39,6 +39,19 @@ const firebaseMocks = vi.hoisted(() => ({
     onData({ excludedIps: [], excludedBrowserIds: [] });
     return () => {};
   }),
+  subscribeVoiceRuntimeConfig: vi.fn((onData: (cfg: unknown) => void) => {
+    onData({
+      enabled: true,
+      version: 1,
+      textReplacements: [],
+      customRules: [],
+      aiGuideMarkdown: '# Teste',
+      updatedBy: 'sistema',
+      updatedAtMs: 0,
+    });
+    return () => {};
+  }),
+  saveVoiceRuntimeConfig: vi.fn().mockResolvedValue(undefined),
   deleteVisitRecordsByIds: vi.fn().mockResolvedValue(0),
   saveTelemetryExclusions: vi.fn().mockResolvedValue(undefined),
 }));

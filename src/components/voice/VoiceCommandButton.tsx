@@ -1,11 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, MicOff, Square, X } from 'lucide-react';
 import {
+  BRIEFING_FIELD_LABELS,
   parseVoiceCommandLocally,
   type BriefingStepNumber,
   type VoiceAction,
+  type VoiceBriefingFieldKey,
   type VoiceContext,
 } from '../../voice/voiceCommands';
+import {
+  DEFAULT_VOICE_RUNTIME_CONFIG,
+  recordVoiceTrainingLog,
+  type VoiceRuntimeConfig,
+} from '../../voice/voiceRuntimeConfig';
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -54,7 +61,10 @@ interface VoiceCommandButtonProps {
   variant: 'inline' | 'floating';
   triggerId: string;
   currentStep?: BriefingStepNumber;
+  activeField?: VoiceBriefingFieldKey | null;
+  preserveFocus?: boolean;
   active?: boolean;
+  runtimeConfig?: VoiceRuntimeConfig | null;
   getAuthToken?: () => Promise<string | null>;
   onExecuteActions: (
     actions: VoiceAction[],
@@ -115,7 +125,10 @@ export function VoiceCommandButton({
   variant,
   triggerId,
   currentStep,
+  activeField = null,
+  preserveFocus = false,
   active = true,
+  runtimeConfig = DEFAULT_VOICE_RUNTIME_CONFIG,
   getAuthToken,
   onExecuteActions,
 }: VoiceCommandButtonProps) {
@@ -209,7 +222,9 @@ export function VoiceCommandButton({
 
   const fallbackExamples =
     context === 'briefing'
-      ? 'Tente dizer: "Etapa 2", "Contato", "Meu nome é...", "Sugestões" ou "Salvar rascunho".'
+      ? activeField
+        ? `Campo em foco: ${BRIEFING_FIELD_LABELS[activeField]}. Diga "Substitua para: ..." ou "Troque o subtítulo de apoio da capa para: ...".`
+        : 'Tente dizer: "Etapa 2", "Troque o subtítulo de apoio da capa para...", "Meu nome é..." ou "Salvar rascunho".'
       : 'Tente dizer: "Serviços", "Dúvidas", "Engenheiro", "Abrir briefing" ou "Modo claro".';
 
   const sendToServer = useCallback(
@@ -237,6 +252,7 @@ export function VoiceCommandButton({
           body: JSON.stringify({
             context,
             currentStep,
+            activeField: activeField ?? undefined,
             ...payload,
           }),
         });
@@ -256,11 +272,23 @@ export function VoiceCommandButton({
         }
 
         if (!res.ok || !data.ok) {
-          if (data.code === 'AI_UNAVAILABLE') {
-            setErrorMsg(`Comando não reconhecido diretamente. ${fallbackExamples}`);
-          } else {
-            setErrorMsg(data.error || 'Não foi possível processar o comando de voz.');
+          const errText =
+            data.code === 'AI_UNAVAILABLE'
+              ? `Comando não reconhecido diretamente. ${fallbackExamples}`
+              : data.error || 'Não foi possível processar o comando de voz.';
+          if (data.transcript || payload.transcript) {
+            recordVoiceTrainingLog({
+              context,
+              currentStep,
+              activeField,
+              transcript: data.transcript || payload.transcript || '',
+              normalizedTranscript: '',
+              source: 'unrecognized',
+              feedback: errText,
+              actionsSummary: '',
+            });
           }
+          setErrorMsg(errText);
           setPanelOpen(true);
           scheduleAutoHide();
           return;
@@ -268,8 +296,21 @@ export function VoiceCommandButton({
 
         const actions = Array.isArray(data.actions) ? data.actions : [];
         const msg = data.feedback || 'Comando processado.';
+        const resolvedSpoken = data.transcript || payload.transcript || '';
+        if (resolvedSpoken) {
+          recordVoiceTrainingLog({
+            context,
+            currentStep,
+            activeField,
+            transcript: resolvedSpoken,
+            normalizedTranscript: '',
+            source: actions.length > 0 ? 'gemini' : 'unrecognized',
+            feedback: msg,
+            actionsSummary: actions.map((a) => a.type).join(', '),
+          });
+        }
         if (actions.length > 0) {
-          onExecuteActions(actions, data.transcript || payload.transcript || '', msg);
+          onExecuteActions(actions, resolvedSpoken, msg);
         }
         setFeedback(msg);
         setPanelOpen(true);
@@ -285,7 +326,15 @@ export function VoiceCommandButton({
         }
       }
     },
-    [context, currentStep, fallbackExamples, getAuthToken, onExecuteActions, scheduleAutoHide],
+    [
+      activeField,
+      context,
+      currentStep,
+      fallbackExamples,
+      getAuthToken,
+      onExecuteActions,
+      scheduleAutoHide,
+    ],
   );
 
   const handleResolvedTranscript = useCallback(
@@ -299,8 +348,21 @@ export function VoiceCommandButton({
         return;
       }
 
-      const local = parseVoiceCommandLocally(clean, context);
+      const local = parseVoiceCommandLocally(clean, context, {
+        activeField,
+        runtimeConfig: runtimeConfig ?? DEFAULT_VOICE_RUNTIME_CONFIG,
+      });
       if (local.matched) {
+        recordVoiceTrainingLog({
+          context,
+          currentStep,
+          activeField,
+          transcript: clean,
+          normalizedTranscript: '',
+          source: local.source === 'custom_rule' ? 'custom_rule' : 'local',
+          feedback: local.feedback,
+          actionsSummary: local.actions.map((a) => a.type).join(', '),
+        });
         onExecuteActions(local.actions, clean, local.feedback);
         setErrorMsg(null);
         setFeedback(local.feedback);
@@ -312,7 +374,15 @@ export function VoiceCommandButton({
 
       await sendToServer({ transcript: clean });
     },
-    [context, onExecuteActions, scheduleAutoHide, sendToServer],
+    [
+      activeField,
+      context,
+      currentStep,
+      onExecuteActions,
+      runtimeConfig,
+      scheduleAutoHide,
+      sendToServer,
+    ],
   );
 
   const startMediaRecorder = useCallback(async () => {
@@ -504,7 +574,7 @@ export function VoiceCommandButton({
 
   if (variant === 'floating') {
     return (
-      <div className="fixed bottom-16 left-3 sm:bottom-5 sm:left-5 z-40">
+      <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-3 sm:bottom-[4.5rem] sm:left-5 z-[46]">
         {panelOpen && (
           <div
             role="status"
@@ -579,11 +649,20 @@ export function VoiceCommandButton({
       <button
         type="button"
         id={triggerId}
+        onMouseDown={(e) => {
+          if (preserveFocus) e.preventDefault();
+        }}
         onClick={handleToggleVoice}
         disabled={status === 'processing'}
         aria-pressed={isBusy}
         aria-label={buttonLabel}
-        title={isBusy || status === 'processing' ? buttonLabel : 'Comando de voz'}
+        title={
+          isBusy || status === 'processing'
+            ? buttonLabel
+            : activeField
+              ? `Comando de voz (campo ativo: ${BRIEFING_FIELD_LABELS[activeField]})`
+              : 'Comando de voz'
+        }
         className={`w-10 h-10 p-0 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer disabled:opacity-60 ${
           isBusy
             ? 'border-red-500 bg-red-600 text-white'
@@ -609,10 +688,17 @@ export function VoiceCommandButton({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-slate-900 dark:text-white">
-              {isBusy ? 'Fale um menu ou campo...' : 'Comando de voz'}
+              {isBusy
+                ? activeField
+                  ? `Editando: ${BRIEFING_FIELD_LABELS[activeField]}`
+                  : 'Fale um menu ou campo...'
+                : 'Comando de voz'}
             </span>
             <button
               type="button"
+              onMouseDown={(e) => {
+                if (preserveFocus) e.preventDefault();
+              }}
               onClick={() => setPanelOpen(false)}
               aria-label="Fechar retorno de voz"
               className="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"

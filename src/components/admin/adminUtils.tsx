@@ -10,6 +10,7 @@ export type AdminTab =
   | 'pix'
   | 'messages'
   | 'alerts'
+  | 'voice'
   | 'admins'
   | 'github'
   | 'manuals';

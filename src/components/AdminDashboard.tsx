@@ -14,6 +14,7 @@ import {
   Inbox,
   Layers,
   LogOut,
+  Mic,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
@@ -54,7 +55,12 @@ import {
   subscribeContactMessages,
   subscribeContactPublicConfig,
   subscribeTelemetryExclusions,
+  subscribeVoiceRuntimeConfig,
 } from '../firebase/client';
+import {
+  DEFAULT_VOICE_RUNTIME_CONFIG,
+  type VoiceRuntimeConfig,
+} from '../voice/voiceRuntimeConfig';
 import { formatFirestoreActionError } from '../firebase/errors';
 import type {
   ReferralLedgerEntry,
@@ -79,6 +85,7 @@ import { MessagesTab } from './admin/MessagesTab';
 import { OverviewTab } from './admin/OverviewTab';
 import { PixPaymentsTab } from './admin/PixPaymentsTab';
 import { ReferralsTab } from './admin/ReferralsTab';
+import { VoiceTrainingTab } from './admin/VoiceTrainingTab';
 
 interface AdminDashboardProps {
   user: User;
@@ -218,6 +225,9 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
   const [referralLedger, setReferralLedger] = useState<ReferralLedgerEntry[]>([]);
   const [loadingReferrals, setLoadingReferrals] = useState<boolean>(true);
   const [referralsError, setReferralsError] = useState<string | null>(null);
+  const [voiceRuntimeConfig, setVoiceRuntimeConfig] = useState<VoiceRuntimeConfig>(
+    DEFAULT_VOICE_RUNTIME_CONFIG,
+  );
 
   const seenMessageIdsRef = useRef<Set<string> | null>(null);
 
@@ -391,6 +401,9 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
       (rows) => setReferralLedger(rows),
       (err) => setReferralsError((prev) => prev || err.message),
     );
+    const unsubVoiceConfig = subscribeVoiceRuntimeConfig((cfg) => {
+      setVoiceRuntimeConfig(cfg);
+    });
 
     return () => {
       unsubMessages();
@@ -400,6 +413,7 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
       unsubReferrals();
       unsubRefProfiles();
       unsubRefLedger();
+      unsubVoiceConfig();
     };
   }, [browserAlertEnabled, handleLoadError, soundAlertEnabled]);
 
@@ -547,6 +561,12 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
       key: 'alerts',
       label: 'Alertas e Atendimento',
       icon: <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      key: 'voice',
+      id: 'admin-tab-voice',
+      label: 'Voz & Treinamento',
+      icon: <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />,
     },
     {
       key: 'admins',
@@ -919,6 +939,13 @@ export default function AdminDashboard({ user, onClose }: AdminDashboardProps) {
             serverAlertError={serverAlertError}
             onRefreshServerAlerts={loadServerAlertStatus}
             publicConfig={publicConfig}
+          />
+        )}
+
+        {activeTab === 'voice' && (
+          <VoiceTrainingTab
+            runtimeConfig={voiceRuntimeConfig}
+            onConfigSaved={setVoiceRuntimeConfig}
           />
         )}
 
